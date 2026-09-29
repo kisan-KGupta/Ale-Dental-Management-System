@@ -62,8 +62,8 @@ export function HeroSection({ children }: { children: ReactNode }) {
       );
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        element.style.setProperty("--tooth-x", `${x * 17}px`);
-        element.style.setProperty("--tooth-y", `${y * 12}px`);
+        element.style.setProperty("--tooth-x", `${x * 24}px`);
+        element.style.setProperty("--tooth-y", `${y * 16}px`);
         element.style.setProperty("--tooth-rx", `${-y * 6}deg`);
         element.style.setProperty("--tooth-ry", `${x * 9}deg`);
       });
@@ -154,13 +154,14 @@ export function HeroSection({ children }: { children: ReactNode }) {
           <button
             type="button"
             className="hero-motion-toggle"
+            aria-pressed={!paused}
             onClick={() => setMotionMode(paused ? "on" : "off")}
           >
             {paused
               ? motionMode === "system"
-                ? "Enable animation"
-                : "Resume animation"
-              : "Pause animation"}
+                ? "Play tooth animation"
+                : "Resume tooth animation"
+              : "Pause tooth animation"}
           </button>
         </div>
       </div>

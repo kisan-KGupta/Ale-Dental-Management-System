@@ -131,6 +131,15 @@ Current routes: `/`, `/services`, `/branches`, `/about`, `/contact`, `/privacy`,
 
 **Next task:** Loop F8 — Services & pricing catalog, interactive invoice line items, receipt generation, and partial/full payment recording (integer-paisa calculations).
 
+## Frontend polish loop — 2026-09-29
+
+- Objective: make public pages easier to read and more consistent, while keeping the hero wave across the entire hero and giving the tooth clear motion and pointer response.
+- Changed the public layout to use a scoped type, colour, spacing, and responsive scale; enlarged navigation, cards, descriptions, buttons, form labels, notices, and footer text. The public style rules do not change the staff workspace.
+- Strengthened the hero tooth's floating and pointer movement, retained the full-width animated wave, and made the play/pause control visible. System reduced-motion preference remains the default; visitors can explicitly play the animation. The control exposes its state through `aria-pressed`.
+- Replaced undersized inline booking-intro text with shared styles and clarified that the appointment form is a preview without real patient data.
+- Verification: TypeScript, ESLint, all 35 unit tests, and a production build passed after the final changes. All eight public routes returned HTTP 200 from the local production server (smoke check before the last copy/style refinement). Browser visual inspection is still pending because the in-app browser connection exits during setup; do not treat source inspection as visual approval.
+- Next: inspect desktop/mobile rendered pages when browser access works, then continue the remaining frontend workflow before backend/database work.
+
 ## Open decisions — not blockers for initial frontend work
 
 - Official public name: the project discussion says hospital; the supplied logo says "The Ale Dental Clinic". Use "Ale Dental" until official wording is confirmed.

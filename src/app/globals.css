@@ -4,7 +4,7 @@
   --color-brand: #24358b;
   --color-ink: #0f172a;
   --color-accent: #f58220;
-  --font-sans: var(--font-sans), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
 }
 
 :root {
@@ -471,10 +471,10 @@ img {
 .hero-btn-primary {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, #e06222 0%, #ea580c 100%) !important;
+  background: linear-gradient(135deg, #e06222 0%, #ea580c 100%);
   color: #fff !important;
-  padding: 13px 22px !important;
-  font-size: 13.5px !important;
+  padding: 13px 22px;
+  font-size: 16px;
   font-weight: 600 !important;
   border-radius: 8px !important;
   border: 0 !important;
@@ -515,12 +515,12 @@ img {
 }
 
 .hero-btn-secondary {
-  background: #ffffff !important;
+  background: #ffffff;
   border: 1.5px solid #cbd5e1 !important;
   color: #0f2b5c !important;
-  font-size: 13.5px !important;
+  font-size: 16px;
   font-weight: 600 !important;
-  padding: 12px 20px !important;
+  padding: 12px 20px;
   border-radius: 8px !important;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.04);
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
@@ -543,7 +543,7 @@ img {
 }
 
 .hero-btn-link {
-  font-size: 13px !important;
+  font-size: 16px;
   font-weight: 600 !important;
   color: #0f2b5c !important;
   display: inline-flex;

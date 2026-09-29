@@ -140,10 +140,10 @@
 @keyframes dental-float {
   0%,
   100% {
-    transform: translateY(5px) rotate(-3deg);
+    transform: translateY(8px) rotate(-4deg);
   }
   50% {
-    transform: translateY(-8px) rotate(1deg);
+    transform: translateY(-16px) rotate(2deg);
   }
 }
 @keyframes dental-shadow {

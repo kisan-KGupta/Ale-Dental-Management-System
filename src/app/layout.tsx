@@ -5,7 +5,7 @@ import { DemoSessionProvider } from "@/features/workspace/demo-session";
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  variable: "--font-sans",
+  variable: "--font-jakarta",
   display: "swap",
 });
 

@@ -1,0 +1,676 @@
+/* A readable type and spacing scale for the public pages. */
+.public-site {
+  --muted: #42526b;
+  color: #16213b;
+  font-family: var(--font-jakarta), system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.65;
+}
+.public-site .container {
+  width: min(1280px, calc(100% - 96px));
+}
+.public-site :is(h1, h2, h3) {
+  color: #172451;
+  font-weight: 650;
+}
+.public-site h2 {
+  font-size: clamp(30px, 3vw, 42px);
+  line-height: 1.22;
+  letter-spacing: -0.035em;
+}
+.public-site h3 {
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+.public-site
+  :is(
+    .section-heading p,
+    .service-card p,
+    .journey-layout > div > p,
+    .journey-steps p,
+    .branch-content p,
+    .faq-list details p,
+    .values-grid p,
+    .about-statement p,
+    .contact-card p,
+    .prose p,
+    .booking-intro p,
+    .staff-entry-copy > p
+  ) {
+  font-size: 17px;
+  line-height: 1.75;
+  color: var(--muted);
+}
+.public-site :is(.page-intro > p, .hero-copy > p) {
+  font-size: 18px;
+  line-height: 1.8;
+  color: #34445e;
+}
+.public-site :is(.eyebrow, .overline, .hero-top-badge) {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  line-height: 1.6;
+  color: #35477c;
+}
+.public-site
+  :is(
+    .draft-caption,
+    .preview-notice,
+    .field-hint,
+    .label-note,
+    .form-step-note,
+    .service-number,
+    .step-number
+  ) {
+  font-size: 14px;
+  line-height: 1.65;
+  color: #50617a;
+}
+.public-site .button {
+  min-height: 48px;
+  padding: 13px 20px;
+  gap: 12px;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.public-site .text-link {
+  min-height: 44px;
+  gap: 10px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.public-site :is(a, button, input, select, textarea):focus-visible {
+  outline: 3px solid #24358b;
+  outline-offset: 4px;
+}
+
+.public-site .header-inner {
+  min-height: 88px;
+  height: auto;
+  padding-block: 16px;
+  gap: 24px;
+}
+.public-site .desktop-nav {
+  gap: 24px;
+}
+.public-site .desktop-nav a {
+  font-size: 15px;
+  font-weight: 600;
+  color: #43516a;
+  white-space: nowrap;
+}
+.public-site .desktop-nav a[aria-current],
+.public-site .desktop-nav a:hover {
+  color: #24358b;
+}
+.public-site .header-actions {
+  gap: 12px;
+}
+.public-site .header-actions .button {
+  padding-inline: 16px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.public-site .brand > span {
+  font-size: 25px;
+}
+.public-site .brand small {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: #465780;
+}
+.public-site .announcement-inner {
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.public-site
+  :is(
+    .site-announcement,
+    .announcement-pill,
+    .announcement-text,
+    .announcement-link
+  ) {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.public-site .announcement-link {
+  color: #ffb775;
+}
+
+.public-site .hero {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 48px;
+  padding-block: 64px;
+}
+.public-site .hero-copy {
+  padding: 0;
+  min-width: 0;
+}
+.public-site .hero h1 {
+  margin: 24px 0 32px;
+  font-size: clamp(48px, 5.45vw, 78px);
+  line-height: 1.12;
+  letter-spacing: -0.055em;
+  font-weight: 650;
+}
+.public-site .hero-top-badge {
+  color: #a33e0a;
+  background: #fff4e9;
+  border-color: #edc4a4;
+}
+.public-site .hero-copy > p {
+  max-width: 56ch;
+}
+.public-site .hero-copy .desktop-break {
+  display: none;
+}
+.public-site .hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 30px;
+}
+.public-site .hero-btn-primary {
+  background: #be460b;
+  border-color: #be460b;
+  box-shadow: 0 6px 18px #be460b20;
+}
+.public-site .hero-btn-primary:hover {
+  background: #9f3908;
+  border-color: #9f3908;
+}
+.public-site .hero-btn-secondary {
+  background: #fff;
+  color: #172451;
+}
+.public-site .hero-btn-link {
+  flex-basis: 100%;
+}
+.public-site .hero-footnote {
+  margin-top: 24px;
+  gap: 12px;
+  max-width: 52ch;
+  font-size: 14px;
+  color: #42526b;
+  line-height: 1.65;
+}
+.public-site .hero-tooth-scene {
+  height: 560px;
+  margin: 0;
+}
+.public-site .hero-wave-field {
+  opacity: 0.72;
+  mask-image: linear-gradient(90deg, #0003 0%, #0003 39%, #000 66%, #000);
+}
+.public-site .hero-scene-label {
+  inset: 12px 24px auto;
+  font-size: 12px;
+  color: #465780;
+}
+.public-site .hero-scene-kicker {
+  font-size: 11px;
+  color: #465780;
+  letter-spacing: 0.09em;
+}
+.public-site .hero-scene-footer {
+  bottom: 76px;
+  left: 24px;
+  right: 24px;
+}
+.public-site .hero-scene-footer p {
+  font-size: 23px;
+  line-height: 1.4;
+  color: #172451;
+}
+.public-site .hero-tooth-position {
+  inset: 34px 4px 128px;
+}
+.public-site .hero-tooth-shadow {
+  bottom: 140px;
+}
+.public-site .hero-motion-toggle {
+  right: 24px;
+  bottom: 12px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid #aebbd7;
+  border-radius: 24px;
+  background: #fff;
+  color: #24358b;
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.public-site .hero-motion-toggle:hover {
+  background: #edf1fc;
+}
+
+.public-site .section {
+  padding-block: 80px;
+}
+.public-site .section-top {
+  align-items: end;
+  gap: 24px;
+  margin-bottom: 32px;
+}
+.public-site .section-heading p {
+  max-width: 58ch;
+  margin-top: 16px;
+}
+.public-site :is(.services-grid, .branch-grid, .contact-grid) {
+  gap: 24px;
+}
+.public-site :is(.service-card, .contact-card) {
+  padding: 28px;
+}
+.public-site .service-card h3 {
+  font-size: 24px;
+}
+.public-site .service-card .text-link {
+  padding-top: 18px;
+  font-size: 16px;
+}
+.public-site .map-label {
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: #304772;
+}
+.public-site .map-illustration-label {
+  font-size: 12px;
+  color: #425777;
+}
+.public-site .branch-content h3 {
+  font-size: 24px;
+}
+.public-site .care-strip {
+  margin-top: 0;
+  padding-block: 28px;
+  gap: 16px;
+}
+.public-site .care-strip-card {
+  align-items: flex-start;
+  padding: 20px 16px;
+}
+.public-site .care-strip-card strong {
+  font-size: 16px;
+  line-height: 1.45;
+}
+.public-site .care-strip-card small {
+  margin-top: 6px;
+  font-size: 14px;
+  color: #50617a;
+  line-height: 1.6;
+}
+.public-site .journey-layout {
+  gap: 64px;
+}
+.public-site .journey-steps h3 {
+  font-size: 21px;
+}
+.public-site .journey-steps article {
+  gap: 20px;
+  padding-block: 28px;
+}
+.public-site .faq-list summary {
+  min-height: 44px;
+  font-size: 18px;
+  line-height: 1.55;
+  font-weight: 600;
+}
+.public-site .faq-list details {
+  padding-block: 22px;
+}
+.public-site .faq-list details p {
+  padding-top: 14px;
+}
+.public-site .page-intro {
+  padding-block: 64px 40px;
+}
+.public-site .page-intro h1 {
+  font-size: clamp(38px, 4.5vw, 58px);
+  line-height: 1.18;
+  letter-spacing: -0.04em;
+}
+.public-site .visit-cta {
+  padding: 48px;
+  margin-bottom: 72px;
+  gap: 36px;
+}
+.public-site .visit-cta h2,
+.public-site .staff-art h1 {
+  color: #fff;
+}
+.public-site .visit-cta p {
+  font-size: 17px;
+  line-height: 1.7;
+  color: #e5eaff;
+}
+.public-site .eyebrow.light {
+  color: #e0e7ff;
+}
+.public-site .footer-grid {
+  gap: 32px;
+}
+.public-site .footer-grid h3 {
+  font-size: 17px;
+  color: #fff;
+}
+.public-site .footer-grid > div > p,
+.public-site .footer-grid > div > a:not(.brand) {
+  font-size: 15px;
+  line-height: 1.75;
+  color: #d3dcf3;
+}
+.public-site .footer-bottom {
+  font-size: 13px;
+  color: #c2cee9;
+}
+.public-site .brand-light small,
+.public-site .footer-note .overline {
+  font-size: 11px;
+  color: #c2cee9;
+}
+.public-site .brand-light > span {
+  color: #fff;
+}
+
+.public-site .booking-card {
+  padding: 32px;
+}
+.public-site .booking-intro-translation {
+  margin-top: 4px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #172451;
+}
+.public-site .booking-intro-notice {
+  margin-top: 18px;
+  padding: 18px 20px;
+  border: 1px solid #bed0e9;
+  border-radius: 12px;
+  background: #f4f7fc;
+}
+.public-site .booking-intro-notice strong {
+  color: #9f3908;
+  font-size: 16px;
+}
+.public-site .booking-intro-notice p {
+  margin-top: 6px;
+  color: #42526b;
+  font-size: 16px;
+  line-height: 1.65;
+}
+.public-site :is(.receipt-lead, .receipt-reference, .review-heading button) {
+  font-size: 16px;
+  line-height: 1.6;
+}
+.public-site .receipt-actions .button {
+  font-size: 16px;
+}
+.public-site
+  :is(
+    .field > label,
+    .branch-choices legend,
+    .booking-steps li,
+    .booking-steps li > span,
+    .checkbox-label,
+    .review-details > div,
+    .branch-choice strong,
+    .form-heading p,
+    .form-actions .button
+  ) {
+  font-size: 16px;
+}
+.public-site :is(.field input, .field select, .field textarea) {
+  min-height: 48px;
+  border-color: #aebbd0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.public-site :is(input, textarea)::placeholder {
+  color: #596983;
+  opacity: 1;
+}
+.public-site :is(.field-error, .error-summary) {
+  font-size: 15px;
+  color: #9f2525;
+}
+.public-site
+  :is(
+    .branch-choice small,
+    .info-note p,
+    .booking-aside > p,
+    .aside-points p,
+    .aside-preview p,
+    .aside-preview strong,
+    .aside-preview a,
+    .checkbox-label,
+    .review-details dt,
+    .booking-steps li
+  ) {
+  font-size: 14px;
+  color: #465772;
+}
+.public-site .review-heading h3 {
+  font-size: 18px;
+}
+.public-site .booking-steps .current {
+  color: #24358b;
+}
+.public-site
+  :is(
+    .demo-role-grid legend,
+    .demo-role-grid strong,
+    .selected-account strong
+  ) {
+  font-size: 16px;
+}
+.public-site
+  :is(
+    .demo-role-grid label > span,
+    .selected-account small,
+    .demo-login-note,
+    .login-help,
+    .login-help p
+  ) {
+  font-size: 14px;
+  line-height: 1.65;
+  color: #42526b;
+}
+.public-site .staff-art > p {
+  font-size: 17px;
+  color: #e0e7ff;
+}
+.public-site .staff-flow span {
+  font-size: 16px;
+  color: #e0e7ff;
+}
+
+@media (max-width: 1199px) {
+  .public-site .desktop-nav {
+    display: none;
+  }
+  .public-site .menu-button {
+    display: inline-flex;
+  }
+  .public-site .header-actions {
+    margin-left: auto;
+  }
+  .public-site .hero {
+    gap: 24px;
+  }
+  .public-site .hero h1 {
+    font-size: clamp(46px, 5.4vw, 64px);
+  }
+  .public-site .hero-tooth-scene {
+    height: 520px;
+  }
+  .public-site .care-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .public-site .journey-layout {
+    gap: 32px;
+  }
+  .public-site .footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .public-site .container {
+    width: calc(100% - 40px);
+  }
+  .public-site .header-inner {
+    min-height: 76px;
+    padding-block: 12px;
+    gap: 12px;
+  }
+  .public-site .header-actions {
+    display: none;
+  }
+  .public-site .brand > span {
+    font-size: 23px;
+  }
+  .public-site .brand small {
+    font-size: 9px;
+  }
+  .public-site .mobile-nav {
+    padding-inline: 20px;
+  }
+  .public-site .mobile-nav a {
+    font-size: 17px;
+  }
+  .public-site .announcement-pill {
+    font-size: 11px;
+  }
+  .public-site .hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 40px 24px;
+    gap: 28px;
+  }
+  .public-site .hero h1 {
+    margin-block: 22px 30px;
+    font-size: clamp(42px, 10vw, 62px);
+  }
+  .public-site .smile-word {
+    margin-left: 0;
+  }
+  .public-site .hero h1 > br {
+    display: block;
+  }
+  .public-site .hero-copy > p {
+    max-width: none;
+    font-size: 17px;
+  }
+  .public-site .hero-top-badge {
+    font-size: 11px;
+    white-space: normal;
+  }
+  .public-site .hero-actions {
+    gap: 12px;
+  }
+  .public-site .hero-actions .button {
+    flex: 1 1 220px;
+    font-size: 16px;
+  }
+  .public-site .hero-tooth-scene {
+    height: 460px;
+  }
+  .public-site .hero-scene-label {
+    inset-inline: 8px;
+    font-size: 11px;
+  }
+  .public-site .hero-scene-footer {
+    left: 8px;
+    right: 8px;
+  }
+  .public-site .hero-scene-footer p {
+    font-size: 21px;
+  }
+  .public-site .hero-scene-kicker {
+    font-size: 10px;
+  }
+  .public-site .hero-motion-toggle {
+    right: 8px;
+  }
+  .public-site .hero-wave-field {
+    mask-image: linear-gradient(#0002 0%, #0002 48%, #000 75%);
+  }
+  .public-site .section,
+  .public-site .journey-section {
+    padding-block: 52px;
+  }
+  .public-site .section-top {
+    align-items: start;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .public-site
+    :is(
+      .services-grid,
+      .branch-grid,
+      .contact-grid,
+      .values-grid,
+      .journey-layout,
+      .faq-layout,
+      .booking-layout,
+      .staff-entry
+    ) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .public-site
+    :is(
+      .service-card,
+      .contact-card,
+      .booking-card,
+      .about-statement,
+      .visit-cta
+    ) {
+    padding: 24px;
+  }
+  .public-site .visit-cta {
+    margin-bottom: 48px;
+  }
+  .public-site .booking-steps {
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .public-site .booking-aside {
+    padding-inline: 0;
+  }
+  .public-site .form-actions {
+    flex-wrap: wrap;
+  }
+  .public-site .field .label-note {
+    display: block;
+    margin: 4px 0 0;
+  }
+}
+@media (max-width: 480px) {
+  .public-site .care-strip,
+  .public-site .footer-grid,
+  .public-site .form-two,
+  .public-site .branch-choices,
+  .public-site .demo-role-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .public-site .footer-note {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .public-site .hero-tooth-scene {
+    height: 420px;
+  }
+  .public-site .hero-top-badge {
+    padding-inline: 12px;
+  }
+}
+@media print {
+  .public-site .container {
+    width: 100%;
+  }
+}
