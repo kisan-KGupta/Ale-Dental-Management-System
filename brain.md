@@ -21,7 +21,9 @@ Remaining frontend: administration/permissions behaviour, remaining scheduling a
 
 Git: initial frontend commit saved on `main`; private GitHub repository created at https://github.com/kisan-KGupta/Ale-Dental-Management-System on 29 September. Push verification is recorded in the task output. The `.git` directory was created by the sandbox account; elevated Git needs a command-scoped `-c safe.directory=D:/Dental-Management_System`. Do not change global Git trust. The local patient workbook, PDFs, environment files, screenshots and temporary scripts are ignored. Never stage real patient imports.
 
-Next action: restore browser verification, review remaining frontend gaps, finish GitHub publishing, and keep the older checklist below aligned with the actual implementation.
+GitHub push completed: `main` tracks `origin/main` in the private repository. The production preview is served at http://127.0.0.1:3000 using `npm run start -- --port 3000`. Starting `next dev` encountered an internal Turbopack task-cache panic; production startup succeeded. Investigate the development cache before the next dev loop, without deleting source or user data.
+
+Next action: restore browser verification, review remaining frontend gaps, and keep the older checklist below aligned with the actual implementation.
 
 ## Start here
 
