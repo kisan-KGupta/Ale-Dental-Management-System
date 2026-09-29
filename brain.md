@@ -19,7 +19,7 @@ Verification: on 29 September `npm run check` passed strict TypeScript, ESLint w
 
 Remaining frontend: administration/permissions behaviour, remaining scheduling and clinical validation, patient/doctor activity reports, full desktop/mobile/keyboard/print acceptance. An attempted activity-report patch was rejected before execution by the tool approval usage limit; it is not implemented. F8 is implemented in code and unit-tested, with browser acceptance outstanding. Backend starts only after the frontend gate and after explaining the proposed architecture to the user.
 
-Git: repository was initialised locally on `main`; GitHub creation/push is still pending as of this entry. The `.git` directory was created by the sandbox account; elevated Git needs a command-scoped `-c safe.directory=D:/Dental-Management_System`. Do not change global Git trust. The local patient workbook, PDFs, environment files, screenshots and temporary scripts are ignored. Never stage real patient imports.
+Git: initial frontend commit saved on `main`; private GitHub repository created at https://github.com/kisan-KGupta/Ale-Dental-Management-System on 29 September. Push verification is recorded in the task output. The `.git` directory was created by the sandbox account; elevated Git needs a command-scoped `-c safe.directory=D:/Dental-Management_System`. Do not change global Git trust. The local patient workbook, PDFs, environment files, screenshots and temporary scripts are ignored. Never stage real patient imports.
 
 Next action: restore browser verification, review remaining frontend gaps, finish GitHub publishing, and keep the older checklist below aligned with the actual implementation.
 
