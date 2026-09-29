@@ -1,0 +1,145 @@
+.rx-panel {
+  min-width: 0;
+}
+.rx-search {
+  display: grid;
+  gap: 8px;
+  padding: 12px 22px 20px;
+  font-size: 13px;
+  color: #61708a;
+}
+.rx-form {
+  display: grid;
+  gap: 20px;
+}
+.rx-form label {
+  display: grid;
+  gap: 7px;
+  font-size: 14px;
+  color: #18243d;
+  font-weight: 550;
+}
+.rx-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.rx-form input,
+.rx-form select,
+.rx-form textarea {
+  width: 100%;
+  min-width: 0;
+}
+.rx-form :disabled {
+  background: #f1f4f9;
+  color: #52617a;
+  opacity: 1;
+}
+.rx-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rx-section-heading h3 {
+  margin: 0;
+}
+.rx-medicine {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid #e2e7f0;
+  border-radius: 12px;
+}
+.rx-medicine legend {
+  padding: 0 8px;
+  font-weight: 650;
+  color: #24358b;
+  font-size: 14px;
+}
+.rx-medicine > button {
+  margin-top: 14px;
+}
+.rx-demo-notice {
+  font-size: 13px;
+  line-height: 1.6;
+  background: #f0f4fb;
+  border-radius: 8px;
+  padding: 12px 14px;
+  color: #50617e;
+  margin: 0 0 20px;
+}
+.rx-error {
+  color: #a52a20;
+  font-size: 14px;
+}
+.rx-print-sheet h2 {
+  margin: 16px 0 8px;
+  color: #24358b;
+}
+.rx-demo-stamp {
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: #914513;
+  border: 1px solid #e9c5a9;
+  border-radius: 4px;
+  padding: 5px 8px;
+  display: inline-block;
+}
+.rx-print-medicines {
+  padding-left: 25px;
+  margin: 22px 0;
+}
+.rx-print-medicines li {
+  padding: 12px 0;
+  border-bottom: 1px solid #e2e7f0;
+}
+.rx-print-medicines p {
+  margin: 6px 0;
+  font-size: 14px;
+}
+@media (max-width: 600px) {
+  .rx-form-grid {
+    grid-template-columns: 1fr;
+  }
+  .rx-section-heading {
+    align-items: flex-start;
+  }
+  .rx-panel .ws-panel-header-actions {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+}
+@media print {
+  body:has(.rx-print-sheet) * {
+    visibility: hidden;
+  }
+  body:has(.rx-print-sheet) .rx-print-sheet,
+  body:has(.rx-print-sheet) .rx-print-sheet * {
+    visibility: visible;
+  }
+  body:has(.rx-print-sheet) .ws-dialog:has(.rx-print-sheet) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    overflow: visible;
+    border: 0;
+    box-shadow: none;
+    margin: 0;
+    padding: 0;
+  }
+  body:has(.rx-print-sheet) .ws-dialog::backdrop {
+    display: none;
+  }
+  body:has(.rx-print-sheet) .ws-dialog-head,
+  body:has(.rx-print-sheet) .ws-dialog-foot,
+  body:has(.rx-print-sheet) .modal-actions {
+    display: none;
+  }
+  .rx-print-sheet {
+    background: white;
+    color: black;
+    padding: 12mm;
+  }
+}

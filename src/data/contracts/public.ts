@@ -1,0 +1,38 @@
+export type ServiceId =
+  | "general"
+  | "cleaning"
+  | "orthodontics"
+  | "restorative"
+  | "root-canal"
+  | "children";
+export type BranchId = "butwal" | "tansen";
+export type TimePreference = "morning" | "afternoon" | "flexible";
+
+export interface AppointmentInput {
+  branch: string;
+  service: string;
+  date: string;
+  time: string;
+  name: string;
+  phone: string;
+  note: string;
+  acknowledged: boolean;
+}
+
+export type FieldErrors = Partial<Record<keyof AppointmentInput, string>>;
+export interface AppointmentReceipt {
+  reference: string;
+  createdAt: string;
+  request: AppointmentInput;
+  status: "demo-only";
+}
+export type RequestResult =
+  | { ok: true; receipt: AppointmentReceipt }
+  | { ok: false; errors?: FieldErrors; message: string };
+
+export interface PublicBookingAdapter {
+  requestAppointment(
+    input: AppointmentInput,
+    idempotencyKey: string,
+  ): Promise<RequestResult>;
+}

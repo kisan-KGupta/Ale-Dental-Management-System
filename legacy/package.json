@@ -1,0 +1,7 @@
+{
+  "name": "ale-dental-wireframe",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local, UI-only Ale Dental management prototype",
+  "scripts": { "dev": "node server.mjs", "check": "node --check app.js && node --check server.mjs && node scripts/check-prototype.mjs" }
+}

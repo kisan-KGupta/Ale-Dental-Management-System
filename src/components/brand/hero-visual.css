@@ -1,0 +1,202 @@
+.hero-section {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 88% 20%, #fff8ef, transparent 48%), #f5f8fc;
+}
+.hero-section .hero {
+  position: relative;
+  z-index: 1;
+}
+.hero-section .hero-tooth-scene {
+  border-radius: 28px;
+  background: transparent;
+  border: 0;
+  overflow: visible;
+  box-shadow: none;
+  min-width: 0;
+  perspective: 1100px;
+}
+.hero-section .hero-tooth-scene:hover {
+  transform: none;
+  box-shadow: none;
+}
+.hero-scene-label {
+  position: absolute;
+  z-index: 3;
+  inset: 30px 30px auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #667799;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+}
+.hero-wave-field {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.hero-wave-ribbon {
+  transform-origin: center;
+  animation: dental-wave 13s ease-in-out infinite alternate;
+}
+.hero-wave-echo {
+  transform-origin: center;
+  animation: dental-wave 17s ease-in-out -5s infinite alternate-reverse;
+}
+.hero-tooth-position {
+  position: absolute;
+  inset: 48px 18px 91px;
+  transform: translate3d(var(--tooth-x, 0px), var(--tooth-y, 0px), 0)
+    rotateX(var(--tooth-rx, 0deg)) rotateY(var(--tooth-ry, 0deg));
+  transition: transform 450ms cubic-bezier(0.2, 0.65, 0.3, 1);
+  will-change: transform;
+  pointer-events: none;
+  z-index: 2;
+}
+.hero-tooth-float {
+  width: 100%;
+  height: 100%;
+  animation: dental-float 6s ease-in-out infinite;
+}
+.hero-molar-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(14px 22px 19px #24358b18);
+  user-select: none;
+}
+.hero-tooth-shadow {
+  position: absolute;
+  width: 42%;
+  height: 19px;
+  bottom: 98px;
+  left: 30%;
+  border-radius: 50%;
+  background: #24358b12;
+  filter: blur(10px);
+  animation: dental-shadow 6s ease-in-out infinite;
+}
+.hero-scene-footer {
+  position: absolute;
+  bottom: 37px;
+  left: 28px;
+  right: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  z-index: 3;
+}
+.hero-scene-kicker {
+  color: #75809c;
+  font-size: 9px;
+  letter-spacing: 1.4px;
+  font-weight: 700;
+}
+.hero-scene-footer p {
+  font-size: 19px;
+  color: #172451;
+  font-weight: 600;
+  margin-top: 6px;
+  letter-spacing: -0.5px;
+}
+.hero-scene-link {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: white;
+  background: #24358b;
+  flex-shrink: 0;
+}
+.hero-motion-toggle {
+  position: absolute;
+  z-index: 4;
+  right: 23px;
+  bottom: 9px;
+  color: #5b6884;
+  font-size: 11px;
+  padding: 5px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@keyframes dental-wave {
+  from {
+    transform: translate(-22px, -12px) rotate(-3deg) scale(1.04);
+  }
+  to {
+    transform: translate(18px, 18px) rotate(3deg) scale(1.1);
+  }
+}
+@keyframes dental-float {
+  0%,
+  100% {
+    transform: translateY(5px) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(1deg);
+  }
+}
+@keyframes dental-shadow {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.8;
+  }
+  50% {
+    transform: scaleX(0.85);
+    opacity: 0.5;
+  }
+}
+.motion-paused .hero-tooth-float,
+.motion-paused .hero-wave-ribbon,
+.motion-paused .hero-wave-echo,
+.motion-paused .hero-tooth-shadow {
+  animation-play-state: paused;
+}
+@media (max-width: 760px) {
+  .hero-tooth-scene {
+    border-radius: 22px;
+  }
+  .hero-scene-label {
+    inset: 25px 23px auto;
+    font-size: 9px;
+  }
+  .hero-tooth-position {
+    inset: 48px 3px 91px;
+  }
+  .hero-scene-footer {
+    left: 23px;
+    right: 23px;
+  }
+}
+/* An explicit opt-in can enable decorative motion even when the OS reduces it. */
+.hero-section.motion-enabled .hero-wave-ribbon {
+  animation: dental-wave 13s ease-in-out infinite alternate !important;
+}
+.hero-section.motion-enabled .hero-wave-echo {
+  animation: dental-wave 17s ease-in-out -5s infinite alternate-reverse !important;
+}
+.hero-section.motion-enabled .hero-tooth-float {
+  animation: dental-float 6s ease-in-out infinite !important;
+}
+.hero-section.motion-enabled .hero-tooth-shadow {
+  animation: dental-shadow 6s ease-in-out infinite !important;
+}
+.hero-section.motion-enabled .hero-tooth-position {
+  transition: transform 450ms cubic-bezier(0.2, 0.65, 0.3, 1) !important;
+}
+.hero-section.motion-paused .hero-tooth-position {
+  transform: none;
+  transition: none;
+  will-change: auto;
+}

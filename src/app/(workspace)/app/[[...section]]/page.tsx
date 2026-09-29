@@ -1,0 +1,45 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Workspace } from "@/features/workspace/workspace";
+import type { WorkspaceSection } from "@/data/fixtures/workspace";
+
+export const metadata: Metadata = { title: "Clinic workspace" };
+const sections: WorkspaceSection[] = [
+  "overview",
+  "patients",
+  "appointments",
+  "billing",
+  "reports",
+  "settings",
+  "org-units",
+  "system-security",
+  "user-management",
+  "followups",
+  "prescriptions",
+  "services-mgmt",
+  "expenses",
+];
+
+export default async function WorkspacePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ section?: string[] }>;
+  searchParams: Promise<{ q?: string }>;
+}) {
+  const { section } = await params;
+  const selected = section?.[0] || "overview";
+  if (
+    (section?.length ?? 0) > 1 ||
+    !sections.includes(selected as WorkspaceSection)
+  )
+    notFound();
+  const query = (await searchParams).q || "";
+  return (
+    <Workspace
+      key={`${selected}:${query}`}
+      section={selected as WorkspaceSection}
+      initialQuery={query}
+    />
+  );
+}

@@ -1,0 +1,20 @@
+node_modules/
+.next/
+out/
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo
+.env*
+!.env.example
+npm-debug.log*
+
+# Keep local patient imports, credentials, and generated verification artifacts off GitHub.
+*.xlsx
+*.xls
+*.csv
+*.pdf
+*.pem
+*.key
+docs/screenshots/
+tmp/
