@@ -213,6 +213,13 @@ When resuming in another editor: "Read brain.md, docs/architecture.md, docs/fron
 - Verification: clinical database integration 5/5 passed; visit database regression 7/7 passed; browser visit journey with clinical save/refresh and receptionist denial 1/1 passed; TypeScript, ESLint, Prisma migration status, and production build passed. Five migrations are applied locally.
 - Unresolved clinical policy: define who may amend a saved note, whether a completed visit permits new notes, and the retention/sign-off rules before production use. Next recommended task: Phase 4B — Treatment Plans and Procedures.
 
+## Phase 4B — treatment plans and procedures (2026-10-04)
+
+- Linked persistent plans to a saved visit, patient, branch, assigned dentist and authenticated creator. Procedures reference the existing service catalogue and snapshot the branch's standard estimated price without creating an invoice or payment. Plan and item creation/status changes write audit events in transactions.
+- The saved visit workspace now shows current and same-patient, same-branch historical plans. Authorized clinical staff can create a plan, add multiple service procedures with optional tooth/area and notes, and progress existing `PROPOSED`, `ACCEPTED`, `COMPLETED`, `DEFERRED` statuses. The synthetic demo is separate.
+- Verified locally: treatment database integration 5/5, clinical-note regression 5/5, one browser visit/clinical/treatment journey with persistence after refresh and receptionist denial, TypeScript, ESLint, six applied Prisma migrations, and production build all passed. The first browser attempt exposed only an overly exact test locator; the corrected test passed.
+- Pending clinic policy: approval authority, deferral/reactivation, whether new items may be added after acceptance, completion/sign-off rules, and how estimates should be communicated. The current status transitions are a conservative provisional implementation. The migration was applied to a local database with no existing saved treatment plans/items; review any populated environment before deployment. Next recommended task: Phase 4C — Prescriptions and Follow-ups.
+
 ## Decision log
 
 | Date       | Decision / evidence                                                                                                                                                                                     |

@@ -40,6 +40,11 @@ test.afterAll(async () => {
   const appointmentIds = (await db.query<{ id: string }>('SELECT "subjectId" AS "id" FROM "AuditEvent" WHERE "actorId" = $1 AND "action" = $2', [receptionistId, "appointment.created"])).rows.map((row) => row.id);
   const visitIds = (await db.query<{ id: string }>('SELECT "id" FROM "Visit" WHERE "appointmentId" = ANY($1::text[])', [appointmentIds])).rows.map((row) => row.id);
   const noteIds = (await db.query<{ id: string }>('SELECT "id" FROM "ClinicalNote" WHERE "visitId" = ANY($1::text[])', [visitIds])).rows.map((row) => row.id);
+  const planIds = (await db.query<{ id: string }>('SELECT "id" FROM "TreatmentPlan" WHERE "visitId" = ANY($1::text[])', [visitIds])).rows.map((row) => row.id);
+  const itemIds = (await db.query<{ id: string }>('SELECT "id" FROM "TreatmentItem" WHERE "planId" = ANY($1::text[])', [planIds])).rows.map((row) => row.id);
+  await db.query('DELETE FROM "AuditEvent" WHERE "subjectId" = ANY($1::text[]) OR "subjectId" = ANY($2::text[])', [planIds, itemIds]);
+  await db.query('DELETE FROM "TreatmentItem" WHERE "id" = ANY($1::text[])', [itemIds]);
+  await db.query('DELETE FROM "TreatmentPlan" WHERE "id" = ANY($1::text[])', [planIds]);
   await db.query('DELETE FROM "AuditEvent" WHERE "subjectId" = ANY($1::text[])', [noteIds]);
   await db.query('DELETE FROM "ClinicalNote" WHERE "id" = ANY($1::text[])', [noteIds]);
   await db.query('DELETE FROM "AuditEvent" WHERE "subjectId" = ANY($1::text[]) OR "subjectId" = ANY($2::text[]) OR "actorId" = ANY($3::text[])', [appointmentIds, visitIds, users]);
@@ -61,6 +66,7 @@ async function login(page: import("@playwright/test").Page, email: string) {
 }
 
 test("check-in creates a saved visit that a dentist can open, complete, and reload", async ({ page }) => {
+  test.setTimeout(60_000);
   await login(page, receptionistEmail);
   await page.getByRole("link", { name: "Appointments" }).click();
   const booking = page.getByRole("region", { name: "Book appointment" });
@@ -94,9 +100,23 @@ test("check-in creates a saved visit that a dentist can open, complete, and relo
   await clinical.getByLabel("Dentist clinical note").fill("Synthetic assessment recorded by dentist");
   await clinical.getByRole("button", { name: "Save clinical note" }).click();
   await expect(clinical.getByRole("status")).toContainText("Clinical note saved");
+  const treatment = page.getByRole("region", { name: "Treatment plans" });
+  await treatment.getByRole("button", { name: "Create treatment plan" }).click();
+  await expect(treatment.getByRole("status")).toContainText("Treatment plan created");
+  await treatment.getByRole("combobox", { name: /Procedure/ }).selectOption({ index: 1 });
+  await treatment.getByLabel("Tooth or area (optional)").fill("16");
+  await treatment.getByRole("button", { name: "Add procedure" }).click();
+  await expect(treatment.getByRole("status")).toContainText("Procedure added");
+  await treatment.getByRole("button", { name: "Accept plan" }).click();
+  await treatment.getByRole("button", { name: "Accept procedure" }).click();
+  await treatment.getByRole("button", { name: "Mark procedure completed" }).click();
+  await treatment.getByRole("button", { name: "Complete plan" }).click();
+  await expect(treatment).toContainText("Plan COMPLETED");
   await page.getByRole("button", { name: "Complete visit" }).click();
   await expect(page.getByRole("region", { name: "Visit details" })).toContainText("COMPLETED");
   await page.reload();
   await expect(page.getByRole("region", { name: "Visit details" })).toContainText("COMPLETED");
   await expect(page.getByRole("region", { name: "Clinical documentation" })).toContainText("Synthetic assessment recorded by dentist");
+  await expect(page.getByRole("region", { name: "Treatment plans" })).toContainText("Plan COMPLETED");
+  await expect(page.getByRole("region", { name: "Treatment plans" })).toContainText("Tooth/area 16");
 });

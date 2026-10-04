@@ -139,6 +139,8 @@ model User {
   setupTokens   StaffSetupToken[]
   auditEvents   AuditEvent[]
   authoredClinicalNotes ClinicalNote[] @relation("ClinicalNoteAuthor")
+  authoredTreatmentPlans TreatmentPlan[] @relation("TreatmentPlanAuthor")
+  authoredTreatmentItems TreatmentItem[] @relation("TreatmentItemAuthor")
 
   @@unique([id, branchId])
   @@index([branchId])
@@ -321,6 +323,7 @@ model Visit {
   doctor        StaffProfile   @relation(fields: [doctorId, branchId], references: [id, branchId], onDelete: Restrict)
   appointment   Appointment?   @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
   notes         ClinicalNote[]
+  treatmentPlans TreatmentPlan[]
 
   @@index([branchId, visitDate])
   @@unique([id, branchId, patientId])
@@ -357,10 +360,16 @@ model TreatmentPlan {
   branchId     String
   patientId    String
   doctorId     String
+  visitId      String
+  authorId     String
+  status       TreatmentItemStatus @default(PROPOSED)
   createdAt    DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime        @updatedAt @db.Timestamptz(3)
   branch       Branch          @relation(fields: [branchId], references: [id], onDelete: Restrict)
   registration BranchPatient   @relation(fields: [branchId, patientId], references: [branchId, patientId], onDelete: Restrict)
   doctor       StaffProfile    @relation(fields: [doctorId, branchId], references: [id, branchId], onDelete: Restrict)
+  visit        Visit           @relation(fields: [visitId, branchId, patientId], references: [id, branchId, patientId], onDelete: Restrict)
+  author       User            @relation("TreatmentPlanAuthor", fields: [authorId], references: [id], onDelete: Restrict)
   items        TreatmentItem[]
 
   @@index([branchId, patientId])
@@ -369,6 +378,8 @@ model TreatmentPlan {
 model TreatmentItem {
   id                 String              @id @default(cuid())
   planId             String
+  serviceId          String
+  authorId           String
   toothNumber        String?
   procedure          String
   estimatedCostPaisa BigInt
@@ -376,7 +387,11 @@ model TreatmentItem {
   dateProposed       DateTime            @db.Date
   dateCompleted      DateTime?           @db.Date
   notes              String?
+  createdAt          DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime            @updatedAt @db.Timestamptz(3)
   plan               TreatmentPlan       @relation(fields: [planId], references: [id], onDelete: Restrict)
+  service            Service             @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  author             User                @relation("TreatmentItemAuthor", fields: [authorId], references: [id], onDelete: Restrict)
 }
 
 model Prescription {
@@ -479,6 +494,7 @@ model Service {
   prices              BranchPrice[]
   appointmentRequests AppointmentRequest[]
   appointments        Appointment[]
+  treatmentItems      TreatmentItem[]
   invoiceLines        InvoiceLine[]
 }
 

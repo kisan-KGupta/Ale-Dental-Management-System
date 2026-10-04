@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { LiveClinicalNotes } from "./live-clinical-notes";
+import { LiveTreatmentPlans } from "./live-treatment-plans";
 import "./live-patients.css";
 import "./live-appointments.css";
 
@@ -91,6 +92,7 @@ export function LiveVisits({ branches, initialBranchId, initialDate, patientId, 
             {canWrite && selected.status === "CHECKED_IN" && <button type="button" disabled={saving} onClick={() => void update("start")}>{saving ? "Saving…" : "Start visit"}</button>}
             {canWrite && selected.status === "IN_PROGRESS" && <button type="button" disabled={saving} onClick={() => void update("complete")}>{saving ? "Saving…" : "Complete visit"}</button>}
             <LiveClinicalNotes key={selected.id} visitId={selected.id} canWrite={canWrite} />
+            <LiveTreatmentPlans key={`plan-${selected.id}`} visitId={selected.id} canWrite={canWrite} />
           </> : <p>Select a visit to see its details.</p>}
         </section>
       </div>
