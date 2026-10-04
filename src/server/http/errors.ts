@@ -4,6 +4,7 @@ import { PatientInputError } from "@/server/patients/register-patient";
 import { StaffSetupError } from "@/server/auth/staff-setup";
 import { SchedulingError } from "@/server/scheduling/appointments";
 import { VisitError } from "@/server/visits/visits";
+import { ClinicalNoteError } from "@/server/clinical/notes";
 
 export function errorResponse(error: unknown): Response {
   if (error instanceof AccessError) {
@@ -28,6 +29,9 @@ export function errorResponse(error: unknown): Response {
     return Response.json({ error: error.message }, { status: error.status });
   }
   if (error instanceof VisitError) {
+    return Response.json({ error: error.message }, { status: error.status });
+  }
+  if (error instanceof ClinicalNoteError) {
     return Response.json({ error: error.message }, { status: error.status });
   }
   console.error("API request failed", error);

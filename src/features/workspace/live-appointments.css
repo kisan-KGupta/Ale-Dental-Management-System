@@ -9,3 +9,13 @@
 .live-visits-details { display: grid; grid-template-columns: 95px 1fr; gap: 12px; margin: 20px 0; font-size: 14px; }
 .live-visits-details dt { color: #52627f; font-weight: 700; }
 .live-visits-details dd { margin: 0; color: #172451; }
+.live-clinical-workspace { margin-top: 28px; border-top: 1px solid #e2e7f0; padding-top: 20px; }
+.live-clinical-workspace h3, .live-clinical-workspace h4 { color: #172451; }
+.live-clinical-workspace form { display: grid; gap: 14px; margin-bottom: 25px; }
+.live-clinical-workspace label { display: grid; gap: 6px; color: #172451; font-weight: 700; }
+.live-clinical-workspace textarea { width: 100%; min-height: 74px; padding: 10px; border: 1px solid #9cabc4; border-radius: 8px; font: inherit; color: #172451; resize: vertical; }
+.live-clinical-note { border: 1px solid #e2e7f0; border-radius: 10px; padding: 14px; margin: 12px 0; overflow-wrap: anywhere; }
+.live-clinical-note p { margin: 0 0 10px; }
+.live-clinical-note dl { display: grid; grid-template-columns: 110px 1fr; gap: 7px 12px; margin: 0; }
+.live-clinical-note dt { font-weight: 700; color: #52627f; }
+.live-clinical-note dd { margin: 0; white-space: pre-wrap; }

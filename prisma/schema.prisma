@@ -138,6 +138,7 @@ model User {
   accounts      Account[]
   setupTokens   StaffSetupToken[]
   auditEvents   AuditEvent[]
+  authoredClinicalNotes ClinicalNote[] @relation("ClinicalNoteAuthor")
 
   @@unique([id, branchId])
   @@index([branchId])
@@ -322,6 +323,7 @@ model Visit {
   notes         ClinicalNote[]
 
   @@index([branchId, visitDate])
+  @@unique([id, branchId, patientId])
 }
 
 model ClinicalNote {
@@ -329,19 +331,23 @@ model ClinicalNote {
   branchId           String
   patientId          String
   doctorId           String
-  visitId            String?
+  visitId            String
+  authorId           String
   date               DateTime      @db.Date
   title              String
   chiefComplaint     String?
   diagnosis          String?
   clinicalFindings   String?
+  noteText           String
   procedurePerformed String?
   nextVisitDate      DateTime?     @db.Date
   createdAt          DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime      @updatedAt @db.Timestamptz(3)
   branch             Branch        @relation(fields: [branchId], references: [id], onDelete: Restrict)
   registration       BranchPatient @relation(fields: [branchId, patientId], references: [branchId, patientId], onDelete: Restrict)
   doctor             StaffProfile  @relation(fields: [doctorId, branchId], references: [id, branchId], onDelete: Restrict)
-  visit              Visit?        @relation(fields: [visitId], references: [id], onDelete: SetNull)
+  author             User          @relation("ClinicalNoteAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  visit              Visit         @relation(fields: [visitId, branchId, patientId], references: [id, branchId, patientId], onDelete: Restrict)
 
   @@index([branchId, patientId, date])
 }

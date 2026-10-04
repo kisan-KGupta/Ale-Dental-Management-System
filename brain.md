@@ -206,6 +206,13 @@ Use labelled synthetic data where these details are missing. Do not invent publi
 
 When resuming in another editor: "Read brain.md, docs/architecture.md, docs/frontend-plan.md, and docs/backend-plan-explained.md. Inspect actual files before coding. Continue the persistent backend workflows without replacing the synthetic demo by a fallback. Update brain.md with implementation and verification results."
 
+## Phase 4A — clinical notes and diagnosis (2026-10-04)
+
+- Added append-only clinical documentation for saved visits: chief complaint, findings, diagnosis, and dentist note text. PostgreSQL links each note to its visit, patient, branch, assigned dentist, and authenticated author. A composite visit foreign key prevents cross-patient or cross-branch note links. Clinical creation and its audit event share a transaction.
+- Added protected clinical-note read/create routes and the live visit documentation panel. Current-visit notes and previous records from the same patient at the same branch are displayed; the synthetic demo remains separate. No update route was added because a clinical amendment policy is not yet approved.
+- Verification: clinical database integration 5/5 passed; visit database regression 7/7 passed; browser visit journey with clinical save/refresh and receptionist denial 1/1 passed; TypeScript, ESLint, Prisma migration status, and production build passed. Five migrations are applied locally.
+- Unresolved clinical policy: define who may amend a saved note, whether a completed visit permits new notes, and the retention/sign-off rules before production use. Next recommended task: Phase 4B — Treatment Plans and Procedures.
+
 ## Decision log
 
 | Date       | Decision / evidence                                                                                                                                                                                     |

@@ -39,6 +39,9 @@ test.afterAll(async () => {
   const users = [receptionistId, dentistId];
   const appointmentIds = (await db.query<{ id: string }>('SELECT "subjectId" AS "id" FROM "AuditEvent" WHERE "actorId" = $1 AND "action" = $2', [receptionistId, "appointment.created"])).rows.map((row) => row.id);
   const visitIds = (await db.query<{ id: string }>('SELECT "id" FROM "Visit" WHERE "appointmentId" = ANY($1::text[])', [appointmentIds])).rows.map((row) => row.id);
+  const noteIds = (await db.query<{ id: string }>('SELECT "id" FROM "ClinicalNote" WHERE "visitId" = ANY($1::text[])', [visitIds])).rows.map((row) => row.id);
+  await db.query('DELETE FROM "AuditEvent" WHERE "subjectId" = ANY($1::text[])', [noteIds]);
+  await db.query('DELETE FROM "ClinicalNote" WHERE "id" = ANY($1::text[])', [noteIds]);
   await db.query('DELETE FROM "AuditEvent" WHERE "subjectId" = ANY($1::text[]) OR "subjectId" = ANY($2::text[]) OR "actorId" = ANY($3::text[])', [appointmentIds, visitIds, users]);
   await db.query('DELETE FROM "Visit" WHERE "id" = ANY($1::text[])', [visitIds]);
   await db.query('DELETE FROM "Appointment" WHERE "id" = ANY($1::text[])', [appointmentIds]);
@@ -71,6 +74,9 @@ test("check-in creates a saved visit that a dentist can open, complete, and relo
   const row = page.getByRole("row", { name: /SYN-0001/ });
   await row.getByRole("button", { name: "Check in" }).click();
   await expect(row).toContainText("CHECKED IN");
+  await page.goto("/app/live-visits");
+  await expect(page.getByRole("heading", { name: "Access unavailable" })).toBeVisible();
+  await page.goto("/app/live-appointments");
   await page.getByRole("button", { name: "Sign out" }).click();
   await login(page, dentistEmail);
   await page.getByRole("link", { name: "Appointments" }).click();
@@ -81,8 +87,16 @@ test("check-in creates a saved visit that a dentist can open, complete, and relo
   await expect(page.getByRole("region", { name: "Visit details" })).toContainText("Synthetic Patient One");
   await page.getByRole("button", { name: "Start visit" }).click();
   await expect(page.getByRole("region", { name: "Visit details" })).toContainText("IN PROGRESS");
+  const clinical = page.getByRole("region", { name: "Clinical documentation" });
+  await clinical.getByLabel("Chief complaint").fill("Synthetic tooth pain");
+  await clinical.getByLabel("Clinical findings").fill("Synthetic tenderness on examination");
+  await clinical.getByLabel("Diagnosis").fill("Synthetic dental diagnosis");
+  await clinical.getByLabel("Dentist clinical note").fill("Synthetic assessment recorded by dentist");
+  await clinical.getByRole("button", { name: "Save clinical note" }).click();
+  await expect(clinical.getByRole("status")).toContainText("Clinical note saved");
   await page.getByRole("button", { name: "Complete visit" }).click();
   await expect(page.getByRole("region", { name: "Visit details" })).toContainText("COMPLETED");
   await page.reload();
   await expect(page.getByRole("region", { name: "Visit details" })).toContainText("COMPLETED");
+  await expect(page.getByRole("region", { name: "Clinical documentation" })).toContainText("Synthetic assessment recorded by dentist");
 });

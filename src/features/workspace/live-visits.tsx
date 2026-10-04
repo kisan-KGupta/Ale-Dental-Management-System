@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { LiveClinicalNotes } from "./live-clinical-notes";
 import "./live-patients.css";
 import "./live-appointments.css";
 
@@ -89,6 +90,7 @@ export function LiveVisits({ branches, initialBranchId, initialDate, patientId, 
           {selected ? <><dl className="live-visits-details"><dt>Patient</dt><dd>{selected.patientNumber} · {selected.patientName}</dd><dt>Branch</dt><dd>{selected.branchName}</dd><dt>Dentist</dt><dd>{selected.doctorName}</dd><dt>Appointment</dt><dd>{selected.date}{selected.startTime ? `, ${selected.startTime}–${selected.endTime}` : ""}</dd><dt>Status</dt><dd>{selected.status.replace("_", " ")}</dd></dl>
             {canWrite && selected.status === "CHECKED_IN" && <button type="button" disabled={saving} onClick={() => void update("start")}>{saving ? "Saving…" : "Start visit"}</button>}
             {canWrite && selected.status === "IN_PROGRESS" && <button type="button" disabled={saving} onClick={() => void update("complete")}>{saving ? "Saving…" : "Complete visit"}</button>}
+            <LiveClinicalNotes key={selected.id} visitId={selected.id} canWrite={canWrite} />
           </> : <p>Select a visit to see its details.</p>}
         </section>
       </div>
