@@ -52,7 +52,7 @@ The staff workspace includes **interactive, in-memory sample workflows**: patien
 
 The backend foundation now has PostgreSQL, Prisma migrations, Better Auth email/password sessions, and server-side permission/branch checks. Public staff signup is disabled. `/login` offers real staff sign-in alongside the labelled demo. `/app/live-patients` reads and registers saved PostgreSQL patients; `/app/live-staff` lets authorised administrators create a staff account and issue a one-time password setup link. The original `/app` screens remain a separate synthetic frontend demo. No real patient data should be entered yet.
 
-The home hero has waves across its entire background, a floating tooth and cursor movement. Use Pause/Resume animation; when your system requests reduced motion, use Enable animation to opt in. Asset details are in [hero-asset.md](docs/hero-asset.md).
+The home hero has waves across its entire background, a floating tooth and cursor movement. Use the visible play/pause tooth animation control; reduced motion is respected by default. Asset details are in [hero-asset.md](docs/hero-asset.md).
 
 ## Explore the preview
 
