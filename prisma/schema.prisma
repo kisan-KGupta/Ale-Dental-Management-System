@@ -1,0 +1,583 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RoleScope {
+  CENTRAL
+  BRANCH
+}
+
+enum AppointmentRequestStatus {
+  PENDING
+  CONFIRMED
+  DECLINED
+}
+
+enum AppointmentStatus {
+  CONFIRMED
+  CHECKED_IN
+  IN_TREATMENT
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum TreatmentItemStatus {
+  PROPOSED
+  ACCEPTED
+  COMPLETED
+  DEFERRED
+}
+
+enum DiagnosticStatus {
+  REQUESTED
+  RESULT_PENDING
+  REVIEWED
+  CANCELLED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  VOID
+}
+
+enum FollowUpStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+model Branch {
+  id                  String               @id @default(cuid())
+  code                String               @unique
+  name                String
+  district            String?
+  address             String?
+  active              Boolean              @default(true)
+  createdAt           DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime             @updatedAt @db.Timestamptz(3)
+  users               User[]
+  staff               StaffProfile[]
+  departments         Department[]
+  registrations       BranchPatient[]
+  appointmentRequests AppointmentRequest[]
+  appointments        Appointment[]
+  visits              Visit[]
+  clinicalNotes       ClinicalNote[]
+  treatmentPlans      TreatmentPlan[]
+  prescriptions       Prescription[]
+  followUps           FollowUp[]
+  testRequests        TestRequest[]
+  documents           Document[]
+  prices              BranchPrice[]
+  invoices            Invoice[]
+  payments            Payment[]
+  expenses            Expense[]
+  auditEvents         AuditEvent[]
+}
+
+model Department {
+  id       String  @id @default(cuid())
+  branchId String
+  code     String
+  name     String
+  active   Boolean @default(true)
+  branch   Branch  @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  @@unique([branchId, code])
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  code        String           @unique
+  name        String
+  scope       RoleScope
+  active      Boolean          @default(true)
+  users       User[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  id    String           @id @default(cuid())
+  code  String           @unique
+  roles RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+// These four auth models are reserved for Better Auth's Prisma adapter.
+// Clinic permissions and branch scope remain application-owned.
+model User {
+  id            String        @id
+  name          String
+  email         String        @unique
+  emailVerified Boolean       @default(false)
+  image         String?
+  createdAt     DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @db.Timestamptz(3)
+  active        Boolean       @default(true)
+  roleId        String
+  branchId      String?
+  role          Role          @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  branch        Branch?       @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  staffProfile  StaffProfile?
+  sessions      Session[]
+  accounts      Account[]
+  setupTokens   StaffSetupToken[]
+  auditEvents   AuditEvent[]
+
+  @@unique([id, branchId])
+  @@index([branchId])
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime @db.Timestamptz(3)
+  token     String   @unique
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(3)
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(3)
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([identifier])
+}
+
+model StaffSetupToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model StaffProfile {
+  id             String          @id @default(cuid())
+  userId         String          @unique
+  branchId       String
+  designation    String
+  specialty      String?
+  licenseNumber  String?
+  active         Boolean         @default(true)
+  user           User            @relation(fields: [userId, branchId], references: [id, branchId], onDelete: Restrict)
+  branch         Branch          @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  appointments   Appointment[]
+  visits         Visit[]
+  clinicalNotes  ClinicalNote[]
+  treatmentPlans TreatmentPlan[]
+  prescriptions  Prescription[]
+  followUps      FollowUp[]
+  testRequests   TestRequest[]
+
+  @@unique([id, branchId])
+  @@unique([userId, branchId])
+  @@index([branchId])
+}
+
+model Patient {
+  id            String          @id @default(cuid())
+  patientNumber String          @unique
+  name          String
+  phone         String?
+  birthDate     DateTime?       @db.Date
+  gender        String?
+  address       String?
+  medicalAlerts String?
+  createdAt     DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime        @updatedAt @db.Timestamptz(3)
+  registrations BranchPatient[]
+
+  @@index([phone])
+}
+
+model BranchPatient {
+  branchId          String
+  patientId         String
+  registeredAt      DateTime        @default(now()) @db.Timestamptz(3)
+  identityCheckedAt DateTime?       @db.Timestamptz(3)
+  branch            Branch          @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  patient           Patient         @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  appointments      Appointment[]
+  visits            Visit[]
+  notes             ClinicalNote[]
+  plans             TreatmentPlan[]
+  prescriptions     Prescription[]
+  followUps         FollowUp[]
+  tests             TestRequest[]
+  documents         Document[]
+  invoices          Invoice[]
+  payments          Payment[]
+
+  @@id([branchId, patientId])
+  @@index([patientId])
+}
+
+model AppointmentRequest {
+  id             String                   @id @default(cuid())
+  reference      String                   @unique
+  idempotencyKey String                   @unique
+  branchId       String
+  serviceId      String?
+  preferredDate  DateTime                 @db.Date
+  timePreference String
+  patientName    String
+  patientPhone   String
+  note           String?
+  status         AppointmentRequestStatus @default(PENDING)
+  createdAt      DateTime                 @default(now()) @db.Timestamptz(3)
+  reviewedAt     DateTime?                @db.Timestamptz(3)
+  branch         Branch                   @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  service        Service?                 @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  appointment    Appointment?
+
+  @@index([branchId, status, preferredDate])
+}
+
+model Appointment {
+  id           String              @id @default(cuid())
+  branchId     String
+  patientId    String
+  doctorId     String
+  requestId    String?             @unique
+  serviceId    String?
+  date         DateTime            @db.Date
+  startTime    DateTime            @db.Time(0)
+  endTime      DateTime            @db.Time(0)
+  status       AppointmentStatus   @default(CONFIRMED)
+  createdAt    DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime            @updatedAt @db.Timestamptz(3)
+  branch       Branch              @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  registration BranchPatient       @relation(fields: [branchId, patientId], references: [branchId, patientId], onDelete: Restrict)
+  doctor       StaffProfile        @relation(fields: [doctorId, branchId], references: [id, branchId], onDelete: Restrict)
+  request      AppointmentRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  service      Service?            @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  visit        Visit?
+
+  @@index([branchId, date, status])
+  @@index([doctorId, date, startTime])
+}
+
+model Visit {
+  id            String         @id @default(cuid())
+  branchId      String
+  patientId     String
+  doctorId      String
+  appointmentId String?        @unique
+  visitDate     DateTime       @db.Date
+  startedAt     DateTime?      @db.Timestamptz(3)
+  completedAt   DateTime?      @db.Timestamptz(3)
+  branch        Branch         @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  registration  BranchPatient  @relation(fields: [branchId, patientId], references: [branchId, patientId], onDelete: Restrict)
+  doctor        StaffProfile   @relation(fields: [doctorId, branchId], references: [id, branchId], onDelete: Restrict)
+  appointment   Appointment?   @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  notes         ClinicalNote[]
+
+  @@index([branchId, visitDate])
+}
+
+model ClinicalNote {
+  id                 String        @id @default(cuid())
+  branchId           String
+  patientId          String
+  doctorId           String
+  visitId            String?
+  date               DateTime      @db.Date
+  title              String
+  chiefComplaint     String?
+  diagnosis          String?
+  clinicalFindings   String?
+  procedurePerformed String?
+  nextVisitDate      DateTime?     @db.Date
+  createdAt          DateTime      @default(now()) @db.Timestamptz(3)
+  branch             Branch        @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  registration       BranchPatient @relation(fields: [branchId, patientId], references: [branchId, patientId], onDelete: Restrict)
+  doctor             StaffProfile  @relation(fields: [doctorId, branchId], references: [id, branchId], onDelete: Restrict)
+  visit              Visit?        @relation(fields: [visitId], references: [id], onDelete: SetNull)
+
+  @@index([branchId, patientId, date])
+}
+
+model TreatmentPlan {
+  id           String          @id @default(cuid())
+  branchId     String
+  patientId    String
+  doctorId     String
+  createdAt    DateTime        @default(now()) @db.Timestamptz(3)
+  branch       Branch          @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  registration BranchPatient   @relation(fields: [branchId, patientId], references: [branchId, patientId], onDelete: Restrict)
+  doctor       StaffProfile    @relation(fields: [doctorId, branchId], references: [id, branchId], onDelete: Restrict)
+  items        TreatmentItem[]
+
+  @@index([branchId, patientId])
+}
+
+model TreatmentItem {
+  id                 String              @id @default(cuid())
+  planId             String
+  toothNumber        String?
+  procedure          String
+  estimatedCostPaisa BigInt
+  status             TreatmentItemStatus @default(PROPOSED)
+  dateProposed       DateTime            @db.Date
+  dateCompleted      DateTime?           @db.Date
+  notes              String?
+  plan               TreatmentPlan       @relation(fields: [planId], references: [id], onDelete: Restrict)
+}
+
+model Prescription {
+  id           String             @id @default(cuid())
+  branchId     String
+  patientId    String
+  doctorId     String
+  date         DateTime           @db.Date
+  notes        String?
+  createdAt    DateTime           @default(now()) @db.Timestamptz(3)
+  branch       Branch             @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  registration BranchPatient      @relation(fields: [branchId, patientId], references: [branchId, patientId], onDelete: Restrict)
+  doctor       StaffProfile       @relation(fields: [doctorId, branchId], references: [id, branchId], onDelete: Restrict)
+  medicines    PrescriptionItem[]
+
+  @@index([branchId, patientId, date])
+}
+
+model PrescriptionItem {
+  id             String       @id @default(cuid())
+  prescriptionId String
+  name           String
+  dosage         String
+  frequency      String
+  duration       String
+  instructions   String?
+  prescription   Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Restrict)
+}
+
+model FollowUp {
+  id           String         @id @default(cuid())
+  branchId     String
+  patientId    String
+  doctorId     String?
+  date         DateTime       @db.Date
+  status       FollowUpStatus @default(SCHEDULED)
+  notes        String?
+  branch       Branch         @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  registration BranchPatient  @relation(fields: [branchId, patientId], references: [branchId, patientId], onDelete: Restrict)
+  doctor       StaffProfile?  @relation(fields: [doctorId, branchId], references: [id, branchId], onDelete: Restrict)
+
+  @@index([branchId, date, status])
+}
+
+model TestRequest {
+  id           String           @id @default(cuid())
+  branchId     String
+  patientId    String
+  doctorId     String
+  name         String
+  status       DiagnosticStatus @default(REQUESTED)
+  requestedAt  DateTime         @default(now()) @db.Timestamptz(3)
+  branch       Branch           @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  registration BranchPatient    @relation(fields: [branchId, patientId], references: [branchId, patientId], onDelete: Restrict)
+  doctor       StaffProfile     @relation(fields: [doctorId, branchId], references: [id, branchId], onDelete: Restrict)
+  result       TestResult?
+
+  @@index([branchId, patientId, status])
+}
+
+model TestResult {
+  id            String      @id @default(cuid())
+  testRequestId String      @unique
+  summary       String?
+  reviewedAt    DateTime?   @db.Timestamptz(3)
+  request       TestRequest @relation(fields: [testRequestId], references: [id], onDelete: Restrict)
+}
+
+model Document {
+  id           String           @id @default(cuid())
+  branchId     String
+  patientId    String
+  name         String
+  type         String
+  status       DiagnosticStatus @default(RESULT_PENDING)
+  storageKey   String?          @unique
+  mimeType     String?
+  notes        String?
+  createdAt    DateTime         @default(now()) @db.Timestamptz(3)
+  branch       Branch           @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  registration BranchPatient    @relation(fields: [branchId, patientId], references: [branchId, patientId], onDelete: Restrict)
+
+  @@index([branchId, patientId])
+}
+
+model ServiceCategory {
+  id       String    @id @default(cuid())
+  code     String    @unique
+  name     String
+  services Service[]
+}
+
+model Service {
+  id                  String               @id @default(cuid())
+  code                String               @unique
+  name                String
+  categoryId          String?
+  active              Boolean              @default(true)
+  category            ServiceCategory?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  prices              BranchPrice[]
+  appointmentRequests AppointmentRequest[]
+  appointments        Appointment[]
+  invoiceLines        InvoiceLine[]
+}
+
+model BranchPrice {
+  branchId    String
+  serviceId   String
+  amountPaisa BigInt
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+  branch      Branch   @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  service     Service  @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+
+  @@id([branchId, serviceId])
+}
+
+model Invoice {
+  id             String              @id @default(cuid())
+  reference      String              @unique
+  idempotencyKey String              @unique
+  branchId       String
+  patientId      String
+  invoiceDate    DateTime            @db.Date
+  status         InvoiceStatus       @default(DRAFT)
+  subtotalPaisa  BigInt
+  discountPaisa  BigInt              @default(0)
+  totalPaisa     BigInt
+  discountReason String?
+  createdAt      DateTime            @default(now()) @db.Timestamptz(3)
+  branch         Branch              @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  registration   BranchPatient       @relation(fields: [branchId, patientId], references: [branchId, patientId], onDelete: Restrict)
+  lines          InvoiceLine[]
+  allocations    PaymentAllocation[]
+
+  @@unique([id, branchId, patientId])
+  @@index([branchId, invoiceDate, status])
+}
+
+model InvoiceLine {
+  id             String   @id @default(cuid())
+  invoiceId      String
+  serviceId      String?
+  serviceCode    String
+  description    String
+  quantity       Int
+  unitPricePaisa BigInt
+  totalPaisa     BigInt
+  invoice        Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  service        Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+}
+
+model Payment {
+  id             String              @id @default(cuid())
+  reference      String              @unique
+  idempotencyKey String              @unique
+  branchId       String
+  patientId      String
+  paidDate       DateTime            @db.Date
+  method         String
+  amountPaisa    BigInt
+  createdAt      DateTime            @default(now()) @db.Timestamptz(3)
+  branch         Branch              @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  registration   BranchPatient       @relation(fields: [branchId, patientId], references: [branchId, patientId], onDelete: Restrict)
+  allocations    PaymentAllocation[]
+
+  @@unique([id, branchId, patientId])
+  @@index([branchId, paidDate])
+}
+
+model PaymentAllocation {
+  id          String  @id @default(cuid())
+  branchId    String
+  patientId   String
+  paymentId   String
+  invoiceId   String
+  amountPaisa BigInt
+  payment     Payment @relation(fields: [paymentId, branchId, patientId], references: [id, branchId, patientId], onDelete: Restrict)
+  invoice     Invoice @relation(fields: [invoiceId, branchId, patientId], references: [id, branchId, patientId], onDelete: Restrict)
+
+  @@unique([paymentId, invoiceId])
+  @@index([invoiceId])
+}
+
+model Expense {
+  id          String   @id @default(cuid())
+  branchId    String
+  date        DateTime @db.Date
+  category    String
+  description String
+  amountPaisa BigInt
+  paidBy      String?
+  branch      Branch   @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  @@index([branchId, date])
+}
+
+model AuditEvent {
+  id        String   @id @default(cuid())
+  actorId   String?
+  branchId  String?
+  action    String
+  subject   String
+  subjectId String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  branch    Branch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
+
+  @@index([branchId, createdAt])
+  @@index([subject, subjectId])
+}

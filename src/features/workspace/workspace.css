@@ -1042,6 +1042,66 @@
   width: 100%;
   margin-top: 24px;
 }
+.real-login-form {
+  display: grid;
+  gap: 14px;
+  margin-top: 22px;
+}
+.real-login-form label {
+  display: grid;
+  gap: 7px;
+  color: #172451;
+  font-size: 14px;
+  font-weight: 650;
+}
+.real-login-form input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 13px;
+  border: 1px solid #bac6d8;
+  border-radius: 9px;
+  background: #fff;
+  color: #18243d;
+  font: inherit;
+}
+.real-login-form input:focus-visible {
+  outline: 2px solid #24358b;
+  outline-offset: 2px;
+}
+.real-login-form .button {
+  justify-content: center;
+  min-height: 47px;
+}
+.real-login-error {
+  color: #aa2020 !important;
+  font-size: 13px !important;
+  margin: 0 !important;
+}
+.real-login-success {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #eaf8ef;
+  color: #1b663c !important;
+  font-size: 13px !important;
+}
+.login-mode-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 26px 0 12px;
+  color: #52627f;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.login-mode-divider::before,
+.login-mode-divider::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: #cbd5e1;
+}
 .demo-role-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

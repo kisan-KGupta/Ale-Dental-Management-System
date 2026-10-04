@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
+import { headers } from "next/headers";
+import { auth } from "@/server/auth/auth";
 import { Workspace } from "@/features/workspace/workspace";
 import type { WorkspaceSection } from "@/data/fixtures/workspace";
 
@@ -34,6 +37,9 @@ export default async function WorkspacePage({
     !sections.includes(selected as WorkspaceSection)
   )
     notFound();
+  if (selected === "appointments" && await auth.api.getSession({ headers: await headers() })) {
+    redirect("/app/live-appointments");
+  }
   const query = (await searchParams).q || "";
   return (
     <Workspace

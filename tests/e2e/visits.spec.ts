@@ -1,0 +1,88 @@
+import "dotenv/config";
+import { randomUUID } from "node:crypto";
+import { hashPassword } from "better-auth/crypto";
+import { expect, test } from "@playwright/test";
+import { Client } from "pg";
+
+const receptionistId = randomUUID();
+const dentistId = randomUUID();
+const receptionistEmail = `${receptionistId}@example.invalid`;
+const dentistEmail = `${dentistId}@example.invalid`;
+const password = "SyntheticVisitBrowser!123456789";
+const date = "2036-07-10";
+const connectionString = process.env.DATABASE_URL;
+if (!connectionString) throw new Error("DATABASE_URL is required for visit browser acceptance.");
+const db = new Client({ connectionString });
+
+test.beforeAll(async () => {
+  await db.connect();
+  const branch = await db.query<{ id: string }>('SELECT "id" FROM "Branch" WHERE "code" = $1', ["B1"]);
+  const roles = await db.query<{ id: string; code: string }>('SELECT "id", "code" FROM "Role" WHERE "code" = ANY($1::text[])', [["RECEPTIONIST", "DENTIST"]]);
+  const branchId = branch.rows[0]?.id;
+  const receptionistRole = roles.rows.find((role) => role.code === "RECEPTIONIST")?.id;
+  const dentistRole = roles.rows.find((role) => role.code === "DENTIST")?.id;
+  if (!branchId || !receptionistRole || !dentistRole) throw new Error("Synthetic branch and roles are required.");
+  for (const [id, name, email, roleId] of [
+    [receptionistId, "Synthetic visit receptionist", receptionistEmail, receptionistRole],
+    [dentistId, "Synthetic visit dentist", dentistEmail, dentistRole],
+  ]) {
+    await db.query('INSERT INTO "User" ("id", "name", "email", "roleId", "branchId", "updatedAt") VALUES ($1, $2, $3, $4, $5, NOW())',
+      [id, name, email, roleId, branchId]);
+    await db.query('INSERT INTO "Account" ("id", "providerId", "accountId", "userId", "password", "updatedAt") VALUES ($1, $2, $3, $4, $5, NOW())',
+      [randomUUID(), "credential", id, id, await hashPassword(password)]);
+  }
+  await db.query('INSERT INTO "StaffProfile" ("id", "userId", "branchId", "designation") VALUES ($1, $2, $3, $4)',
+    [randomUUID(), dentistId, branchId, "Dentist"]);
+});
+
+test.afterAll(async () => {
+  const users = [receptionistId, dentistId];
+  const appointmentIds = (await db.query<{ id: string }>('SELECT "subjectId" AS "id" FROM "AuditEvent" WHERE "actorId" = $1 AND "action" = $2', [receptionistId, "appointment.created"])).rows.map((row) => row.id);
+  const visitIds = (await db.query<{ id: string }>('SELECT "id" FROM "Visit" WHERE "appointmentId" = ANY($1::text[])', [appointmentIds])).rows.map((row) => row.id);
+  await db.query('DELETE FROM "AuditEvent" WHERE "subjectId" = ANY($1::text[]) OR "subjectId" = ANY($2::text[]) OR "actorId" = ANY($3::text[])', [appointmentIds, visitIds, users]);
+  await db.query('DELETE FROM "Visit" WHERE "id" = ANY($1::text[])', [visitIds]);
+  await db.query('DELETE FROM "Appointment" WHERE "id" = ANY($1::text[])', [appointmentIds]);
+  await db.query('DELETE FROM "StaffProfile" WHERE "userId" = $1', [dentistId]);
+  await db.query('DELETE FROM "Session" WHERE "userId" = ANY($1::text[])', [users]);
+  await db.query('DELETE FROM "Account" WHERE "userId" = ANY($1::text[])', [users]);
+  await db.query('DELETE FROM "User" WHERE "id" = ANY($1::text[])', [users]);
+  await db.end();
+});
+
+async function login(page: import("@playwright/test").Page, email: string) {
+  await page.goto("/login");
+  await page.getByLabel("Staff email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Sign in to saved records" }).click();
+  await expect(page).toHaveURL(/\/app\/live-patients$/, { timeout: 15000 });
+}
+
+test("check-in creates a saved visit that a dentist can open, complete, and reload", async ({ page }) => {
+  await login(page, receptionistEmail);
+  await page.getByRole("link", { name: "Appointments" }).click();
+  const booking = page.getByRole("region", { name: "Book appointment" });
+  await booking.getByLabel("Registered patient").selectOption({ label: "SYN-0001 · Synthetic Patient One" });
+  await booking.getByLabel("Dentist").selectOption({ label: "Synthetic visit dentist" });
+  await booking.getByLabel("Appointment date").fill(date);
+  await booking.getByLabel("Start time").fill("13:00");
+  await booking.getByLabel("End time").fill("13:30");
+  await booking.getByRole("button", { name: "Book appointment" }).click();
+  await expect(page.getByRole("status")).toContainText("Appointment booked");
+  const row = page.getByRole("row", { name: /SYN-0001/ });
+  await row.getByRole("button", { name: "Check in" }).click();
+  await expect(row).toContainText("CHECKED IN");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await login(page, dentistEmail);
+  await page.getByRole("link", { name: "Appointments" }).click();
+  await page.getByLabel("Date in Nepal").fill(date);
+  await page.getByRole("button", { name: "Show appointments" }).click();
+  await page.getByRole("row", { name: /SYN-0001/ }).getByRole("link", { name: "Open visit" }).click();
+  await expect(page.getByRole("heading", { name: "Patient visits" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Visit details" })).toContainText("Synthetic Patient One");
+  await page.getByRole("button", { name: "Start visit" }).click();
+  await expect(page.getByRole("region", { name: "Visit details" })).toContainText("IN PROGRESS");
+  await page.getByRole("button", { name: "Complete visit" }).click();
+  await expect(page.getByRole("region", { name: "Visit details" })).toContainText("COMPLETED");
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Visit details" })).toContainText("COMPLETED");
+});

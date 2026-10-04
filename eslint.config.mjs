@@ -5,5 +5,5 @@ import nextTypescript from "eslint-config-next/typescript";
 export default defineConfig([
   ...nextVitals,
   ...nextTypescript,
-  globalIgnores([".next/**", "legacy/**", "next-env.d.ts"]),
+  globalIgnores([".next/**", "legacy/**", "src/generated/prisma/**", "next-env.d.ts"]),
 ]);

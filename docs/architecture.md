@@ -1,6 +1,6 @@
 # Ale Dental system architecture
 
-Status updated 28 September 2026: the frontend includes interactive in-memory patient, scheduling, clinical, prescription and payment workflows. Backend, database, real authentication and hosting remain planned. See `manual-alignment-review.md` for incomplete business rules. The earlier vanilla prototype is preserved under `legacy/`.
+Status updated 30 September 2026: the synthetic workspace remains separate from the first persistent patient workflow. Local PostgreSQL, Prisma migrations, Better Auth sessions, protected patient and staff Route Handlers, and database-enforced branch/finance/scheduling constraints are in place. Authorised administrators provision staff accounts with a hashed, single-use, 30-minute password setup token; public staff signup is disabled. Real staff use `/app/live-patients`, while `/app/patients` remains a labelled demo. Hosting remains planned. See `manual-alignment-review.md` for incomplete business rules. The earlier vanilla prototype is preserved under `legacy/`.
 
 ## One application, two main experiences
 
@@ -46,7 +46,7 @@ Public pages live in `src/app/(public)`, including `/login` for the demo account
 
 Public booking uses `src/data/contracts/public.ts` and an asynchronous in-memory adapter. Workspace views use typed contracts, the reactive `workspaceStore`, and scope/finance functions in `src/lib/workspace.ts`. Keep changes in the shared mock store so records and reports update consistently; do not mutate imported fixture arrays.
 
-There are no API routes, migrations, auth sessions, uploads, or production writes. Public demo requests now feed the mock staff review queue within the same app session.
+Real API routes now cover Better Auth, scoped patient listing/registration, existing-ID branch attachment, and authorised staff provisioning. Protected calls check a database-backed session, active account, role permissions, and branch scope on the server. Patient and branch registration and audit writes use transactions. The public booking and original demo workspace still use synthetic in-memory adapters; they are not used as a backend fallback. No private uploads or production deployment exist.
 
 ## Planned expanded folder structure
 

@@ -1,23 +1,23 @@
 # Backend and database plan, explained
 
-Status: proposed plan, 29 September 2026. No backend, database or paid hosting has been created. Finish and verify the first-release frontend before implementing this plan. The user has requested an explanation before backend work starts.
+Status: implementation started 29 September 2026 at the user's request. Local PostgreSQL, Prisma migrations, synthetic seeds, Better Auth session endpoints, server permission checks, and the first persistent patient API are implemented. The existing demo UI remains separate while each workflow is integrated. No hosting or paid service has been created.
 
 ## 1. What each part does
 
-| Part | Proposed tool | Purpose in this project |
-| --- | --- | --- |
-| Frontend | Existing Next.js, React and TypeScript | Pages, forms, tables, calendar and dashboard that staff use. |
-| Backend | Next.js Route Handlers and server-only domain services | Check access, validate inputs, apply clinic rules and save records. Keep it in this same repository. |
-| Database | PostgreSQL | One central, permanent source of truth for all branches. Each operational record belongs to a branch. |
-| Database access | Prisma | Typed database queries and versioned migrations. Migrations describe database changes that can be applied consistently. |
-| Login | Better Auth, proposed | Email/password login, hashed passwords and database-backed sessions. Clinic permissions remain our own server-side rules. |
-| Input validation | Zod, proposed | Check request fields on the server, even if the browser already checked them. |
-| File storage | Private S3-compatible object storage | Store X-rays and documents outside the database; keep ownership and storage keys in PostgreSQL. |
-| Local development | Docker Compose with PostgreSQL | Run a local database for development and integration tests. Use synthetic patients. |
-| Hosting | Render Node web service + managed PostgreSQL, proposed | Run the Next.js server and database with separate development/staging/production configuration. |
-| Source and checks | Private GitHub repository + GitHub Actions | Keep code history, run tests and build before changes reach staging. |
+| Part              | Proposed tool                                          | Purpose in this project                                                                                                   |
+| ----------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| Frontend          | Existing Next.js, React and TypeScript                 | Pages, forms, tables, calendar and dashboard that staff use.                                                              |
+| Backend           | Next.js Route Handlers and server-only domain services | Check access, validate inputs, apply clinic rules and save records. Keep it in this same repository.                      |
+| Database          | PostgreSQL                                             | One central, permanent source of truth for all branches. Each operational record belongs to a branch.                     |
+| Database access   | Prisma                                                 | Typed database queries and versioned migrations. Migrations describe database changes that can be applied consistently.   |
+| Login             | Better Auth, proposed                                  | Email/password login, hashed passwords and database-backed sessions. Clinic permissions remain our own server-side rules. |
+| Input validation  | Zod, proposed                                          | Check request fields on the server, even if the browser already checked them.                                             |
+| File storage      | Private S3-compatible object storage                   | Store X-rays and documents outside the database; keep ownership and storage keys in PostgreSQL.                           |
+| Local development | Docker Compose with PostgreSQL                         | Run a local database for development and integration tests. Use synthetic patients.                                       |
+| Hosting           | Render Node web service + managed PostgreSQL, proposed | Run the Next.js server and database with separate development/staging/production configuration.                           |
+| Source and checks | Private GitHub repository + GitHub Actions             | Keep code history, run tests and build before changes reach staging.                                                      |
 
-The initial roadmap named Auth.js. Better Auth is a proposed alternative for clinic-managed email/password accounts and database sessions; it has not been installed. We will verify compatibility and lock tested dependency versions before implementation. The existing Next.js version remains unchanged for this plan. Hosting and file-storage providers remain proposals; choosing them does not create accounts or incur charges.
+The initial roadmap named Auth.js. Better Auth is now installed at a pinned version for clinic-managed email/password sessions. Staff sign-up is disabled, and permanent account provisioning and the real login screen are the next step. The existing Next.js version remains unchanged. Hosting and file-storage providers remain proposals; choosing them does not create accounts or incur charges.
 
 ## 2. How a request moves through the application
 
@@ -61,17 +61,17 @@ Better Auth will handle login/session mechanics; it will not automatically under
 
 ## 5. Main database records
 
-| Records | What they represent |
-| --- | --- |
-| User, Session, Role, Permission, StaffProfile | Login identity, access and branch assignment |
-| Branch, Department | Clinic locations and departments |
-| Patient, BranchPatient | Shared identity and branch registration |
-| AppointmentRequest, Appointment, Visit | Public requests, confirmed schedules and actual visits |
-| ClinicalNote, TreatmentPlan, TreatmentItem, Prescription, PrescriptionItem | Clinical work and medicine entries |
-| FollowUp, TestRequest, TestResult, Document | Future visits, diagnostics and private file references |
-| Service, BranchPrice | Shared service definitions with branch-specific standard prices |
-| Invoice, InvoiceLine, Payment, PaymentAllocation | Historical bills, receipts and partial payments |
-| AuditEvent | Who changed what, in which branch and when |
+| Records                                                                    | What they represent                                             |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| User, Session, Role, Permission, StaffProfile                              | Login identity, access and branch assignment                    |
+| Branch, Department                                                         | Clinic locations and departments                                |
+| Patient, BranchPatient                                                     | Shared identity and branch registration                         |
+| AppointmentRequest, Appointment, Visit                                     | Public requests, confirmed schedules and actual visits          |
+| ClinicalNote, TreatmentPlan, TreatmentItem, Prescription, PrescriptionItem | Clinical work and medicine entries                              |
+| FollowUp, TestRequest, TestResult, Document                                | Future visits, diagnostics and private file references          |
+| Service, BranchPrice                                                       | Shared service definitions with branch-specific standard prices |
+| Invoice, InvoiceLine, Payment, PaymentAllocation                           | Historical bills, receipts and partial payments                 |
+| AuditEvent                                                                 | Who changed what, in which branch and when                      |
 
 Use foreign keys, unique IDs and database constraints, alongside server validation. Keep date-only values distinct from timestamps. Display timestamps in Asia/Kathmandu. Introduce BS/AD conversion only with verified test cases.
 
@@ -115,7 +115,7 @@ prisma/                       Database model and versioned migrations
 
 ## 8. Implementation order and the frontend gate
 
-First finish frontend administration/permission behaviour, missing scheduling states and patient/doctor reporting. Verify the public request → staff review → patient → appointment → clinical work → invoice → partial payment → report → follow-up workflow. Check desktop/mobile and keyboard use. Hero rendering and motion need a working browser check; current browser tooling has been failing to start.
+The user has now authorised backend work before the remaining frontend acceptance work. The unfinished administration, reporting, and browser checks remain tracked; they are not assumed complete. Integrate each persistent workflow with the existing UI after its server-side tests pass.
 
 Then build the backend in this order:
 

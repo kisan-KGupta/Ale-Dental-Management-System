@@ -1,10 +1,49 @@
 # Ale Dental — project brain
 
-Last updated: 2026-09-29 (Asia/Kathmandu)
+Last updated: 2026-10-04 (Asia/Kathmandu)
 
-## Latest handoff — 29 September 2026
+## Latest handoff — 4 October 2026, Phase 3B PASS
 
-The user requests completion of the frontend and hero animation, followed by a clear explanation before any backend/database work. The proposed architecture is now explained in [docs/backend-plan-explained.md](docs/backend-plan-explained.md). It proposes Next.js server services, PostgreSQL, Prisma and Better Auth (an alternative to the original Auth.js suggestion), with hosting still a proposal. No backend/database packages, services or cloud resources have been created.
+The missing local persistence verification is complete. Docker Engine 29.2.1 responds; the existing PostgreSQL container is healthy and reachable at `127.0.0.1:5433`. Prisma reports all four existing migrations applied and the schema up to date. Only the existing PostgreSQL service was started; no volumes, databases, migrations, or runtime directories were deleted or reset during this verification run.
+
+- Targeted appointment and visit database suites passed: appointment persistence, overlap/concurrent double-booking rejection, check-in creating exactly one linked visit, concurrent/repeated check-in, server-side permission and branch denial, lifecycle persistence, and retrieval of completed visits. Added a focused real PostgreSQL audit foreign-key failure test; it passed and verifies rollback of appointment check-in plus visit creation, and rollback of visit start plus appointment status after related writes have occurred. Appointment suite: 5 subtests plus parent passed; final visit suite: 6 subtests plus parent passed.
+- `npx playwright test tests/e2e/appointments.spec.ts tests/e2e/visits.spec.ts` passed both browser journeys. Verified real staff sign-in, registered patient selection, appointment booking/reload/rescheduling/cancellation, check-in, dentist opening and completing the visit, and completed visit retrieval after refresh.
+- Final `npm run typecheck` and `npm run lint` passed. No application defect was exposed and no application functionality changed. Only rollback test coverage and this handoff were updated. The production build was not repeated because production code was unchanged; the prior Phase 3B build remains the last build verification. Non-failing `pg` deprecation and Next smooth-scroll warnings remain.
+- Phase 3B can now be marked PASS for the implemented local scope. Earlier documented clinic-policy and production-hardening limitations remain. Next recommended implementation: Phase 4 — Clinical Management; it has not been started. No commit or push was made.
+
+## Previous handoff — 2 October 2026, Phase 3B partial
+
+The staff ERP remains the priority. Patient portal and mobile app work are outside the current phase. Persistent visits have been implemented on the existing Prisma `Visit` and `Appointment` models, but **Phase 3B is not yet database or browser verified** because local Docker PostgreSQL was unavailable in this session.
+
+- Appointment check-in now creates one linked visit in the same transaction, with appointment and visit audit events. Repeated check-in returns the existing checked-in appointment/visit. A clinical-permission API can open an already checked-in appointment idempotently, including a Phase 3A check-in that predates this change. Visit reads enforce clinical permission and branch scope. Visit start and completion update the visit timestamp and appointment status together; states derive from `startedAt` and `completedAt`. No migration was required.
+- `/app/live-visits` shows the saved branch/date list, patient history, visit details, and authorized start/complete actions. The saved appointment and patient screens link into visits where permissions allow. No clinical notes, prescriptions, treatment plans, billing, portal, or mobile features were added.
+- Verified on 2 October: `npm run check` passed TypeScript, ESLint, and 35 unit tests; `npm run build` passed and generated the visit routes. Focused database tests and a browser acceptance test were added, but **have not passed or executed successfully**. The first integration invocation failed before reaching test logic because `127.0.0.1:5433` was unavailable. `npm run db:up` initially could not reach the Docker Desktop engine. Docker Desktop was launched, but its compose startup did not complete; starting its Windows service was denied by the local system. The two unsuccessful recovery attempts ended further Docker debugging for this phase.
+- Required before Phase 3B can be marked PASS: restore local Docker/PostgreSQL, run `npx tsx --test tests/integration/visits.test.ts tests/integration/appointments.test.ts`, fix any failures, run `npm run db:test`, then run `npx playwright test tests/e2e/visits.spec.ts` and the existing appointment browser test. Confirm migration status and rollback/cleanup behaviour. Do not start Phase 4 until these checks pass.
+
+## Previous handoff — 30 September 2026, Phase 3A
+
+Persistent staff appointment scheduling is implemented and verified locally. The existing PostgreSQL `Appointment` model and database exclusion constraint already cover branch, patient, dentist, date/time, status, and concurrent dentist-overlap protection, so no new migration was needed. Two synthetic branch dentists were added to the seed; no real patient data was used.
+
+- Authenticated `/api/appointments` list/create, `/api/appointments/options`, and `/api/appointments/[id]` update routes use the existing Better Auth access context, server-side permissions, branch scope, Zod validation, transactions, and audit events. Only registered branch patients and active dentists assigned to that branch may be booked. Overlaps are rejected even under concurrent requests. Cancelled and no-show slots are available again; rescheduling uses a last-updated check. Scheduling allows confirmed, checked-in, no-show, and cancelled transitions; treatment stages remain for the visit phase.
+- `/app/live-appointments` provides a saved branch/day list and booking, rescheduling, cancellation, check-in and no-show controls, with loading, empty, validation, success and error states. The real patient directory links to it. Authenticated visits to `/app/appointments` go to the saved workflow; the unauthenticated synthetic demo stays separate. Dates and time inputs are Nepal local wall-clock values.
+- Verification: focused scheduling integration test passed 6 assertions including branch/permission denial, validation, persistence, conflicting and concurrent bookings, rescheduling, cancellation and status behaviour. Playwright browser acceptance passed 1 test for login, booking, reload, rescheduling and cancellation. `npm run check` passed TypeScript, ESLint and 35 unit tests; `npm run db:test` passed 14 integration assertions; `npm run db:status` showed four applied migrations; `npm run build` passed. The first browser attempt timed out during local sign-in navigation; the repeat with a longer navigation assertion passed. A `pg` deprecation warning remains without failure.
+- Remaining: clinic opening hours, dentist shift/leave rules, booking horizon and cancellation/check-in cutoffs are not defined in the project requirements, so availability currently means active dentist at the chosen branch with no overlapping active booking. The real scheduling screen is a day list; week calendar and combined dentist/status filters remain in the synthetic demo. Earlier Phase 2 limitations still apply. No deployment, commit or push was made. Next task: Phase 3B — Persistent Visits.
+
+## Previous handoff — 30 September 2026, Phase 2
+
+Authentication and the first persistent patient workflow are implemented and verified locally. The existing Next.js app now has Docker PostgreSQL, Prisma with four applied migrations, Better Auth sessions, server-side permissions and branch scoping. No real patient data has been imported or used in tests. No deployment, paid service, commit or push was made in Phase 2.
+
+- A local-only CLI bootstraps the first synthetic administrator; public staff signup remains disabled. An authenticated user with `staff.manage` can create a staff account. Branch administrators can assign only branch roles at their own branch. A 30-minute, one-time setup link lets the named staff member set a password. The administrator can renew an unused link; only token hashes are saved. Links are displayed once for private manual delivery; email delivery and existing-account password recovery remain unimplemented.
+- `/login` now offers real staff sign-in as well as the labelled frontend demo. `/app/live-patients` uses PostgreSQL, while `/app/patients` remains the isolated synthetic demo. `/app/live-staff` handles staff setup. Sign-out revokes the session.
+- Protected patient registration validates name and Nepal mobile number, warns about possible duplicates within the permitted branch, and requires explicit confirmation before creating a separate identity. Exact patient ID, matching name and staff identity attestation allow registering an existing identity at another branch. Both writes are transactional and audited. Branch staff cannot request another branch's patient list or register there.
+- Verification on 30 September: `npm run check` passed TypeScript, ESLint and 35 unit tests; final `npm run typecheck` and `npm run lint` also passed. `npm run db:test` passed 8 integration tests, including local administrator bootstrap and expired/used setup links. `npx playwright test tests/e2e/auth-patient.spec.ts` passed 2 browser tests covering sign-in, persistence after reload, sign-out, demo separation and administrator-to-staff setup. `npm run db:status` showed four applied migrations; the final `npm run build` completed successfully. A `pg` client deprecation warning appeared during auth tests and browser testing, without test failure.
+- Remaining Phase 2 limitations: patient list shows only the newest 50 identities; setup links require private manual delivery; account deactivation, password recovery/change for existing accounts, wider responsive/keyboard review and production security hardening remain. The broader frontend demo and later ERP modules still use synthetic data. Next implementation task after Phase 2: persistent appointment and visit workflow with branch and doctor conflict tests.
+
+The 29 September checkpoint below is historical and must not be treated as the current backend status.
+
+## Previous frontend checkpoint — 29 September 2026
+
+The frontend and hero work below preceded backend integration. The architecture proposal remains in [docs/backend-plan-explained.md](docs/backend-plan-explained.md).
 
 Completed since the older status below:
 
@@ -129,7 +168,7 @@ Continue routine implementation and corrections within the authorised scope. Ask
 
 Current routes: `/`, `/services`, `/branches`, `/about`, `/contact`, `/privacy`, `/book`, `/login`, `/app`, `/app/patients`, `/app/appointments`, `/app/billing`, `/app/reports`, `/app/settings`. Workspace routing uses a validated optional catch-all; unknown sections return not-found. Selecting a demo account grants no real authentication. A full reload clears the demo session.
 
-**Next task:** Loop F8 — Services & pricing catalog, interactive invoice line items, receipt generation, and partial/full payment recording (integer-paisa calculations).
+**Historical next task at this snapshot:** Loop F8; later billing frontend work was completed. See the 29 September backend update below for the current next step.
 
 ## Frontend polish loop — 2026-09-29
 
@@ -139,6 +178,16 @@ Current routes: `/`, `/services`, `/branches`, `/about`, `/contact`, `/privacy`,
 - Replaced undersized inline booking-intro text with shared styles and clarified that the appointment form is a preview without real patient data.
 - Verification: TypeScript, ESLint, all 35 unit tests, and a production build passed after the final changes. All eight public routes returned HTTP 200 from the local production server (smoke check before the last copy/style refinement). Browser visual inspection is still pending because the in-app browser connection exits during setup; do not treat source inspection as visual approval.
 - Next: inspect desktop/mobile rendered pages when browser access works, then continue the remaining frontend workflow before backend/database work.
+
+## Backend foundation and first persistent API — 2026-09-29
+
+- The user's latest instruction supersedes the old frontend gate: start backend/database work incrementally while preserving the demo UI. Read `docs/backend-plan-explained.md` for the approved implementation order.
+- Added a local PostgreSQL 17.6 Docker Compose service bound only to `127.0.0.1:5433`, an ignored `.env`, a committed `.env.example`, pinned Prisma 7.10 packages, and three versioned migrations. The database is running and healthy on this development machine.
+- The schema covers branches/departments, roles/permissions, Better Auth users/accounts/sessions, staff profiles, shared patient identity and branch registration, requests/appointments/visits, clinical records, follow-ups/tests/documents, services and branch prices, invoices/lines/payments/allocations, expenses, and audit events. Operational foreign keys include branch registration; doctor assignment is branch-bound. PostgreSQL checks enforce positive money, valid invoice line math, role/branch assignment, and nonoverlapping active dentist appointments.
+- Synthetic idempotent seed data contains two fictional branches, one patient shared across them, one branch-only patient, role permissions, and different standard prices for the two branches. No patient workbook or real records were imported. No permanent login account is seeded.
+- Installed Better Auth 1.7.6 with database-backed email/password sessions and disabled public staff signup. Server guards reload the user's active status, role, permission and branch from PostgreSQL on each protected call. Added `/api/patients` GET and transactional POST with Zod validation, stable generated patient number, branch registration, and an audit event. The demo frontend remains unchanged and does not call these real APIs yet.
+- Verification completed so far: Prisma schema validation/generation, all three migrations applied (`migrate status` clean), five PostgreSQL integration tests including real sign-in and denied access, and the existing 35 frontend unit tests/type/lint checks. After transitive dependency overrides, npm audit reported zero vulnerabilities; rerun all checks/build for final verification after this documentation loop.
+- Next: provision named staff accounts through an admin-only flow, connect real login and patient screens, then migrate scheduling, clinical, billing and reports one workflow at a time. Each API must reject unauthorised branch access and never fall back to the demo store. Frontend visual QA and remaining admin/report screens still need work before pilot use.
 
 ## Open decisions — not blockers for initial frontend work
 
@@ -155,7 +204,7 @@ Use labelled synthetic data where these details are missing. Do not invent publi
 
 ## Handoff instruction
 
-When resuming in another editor: "Read brain.md, docs/architecture.md, and docs/frontend-plan.md. Inspect actual files before coding. Continue the next unfinished frontend loop. Keep backend and database implementation for the later phase. Use the supplied logo and record completed work and verification in brain.md."
+When resuming in another editor: "Read brain.md, docs/architecture.md, docs/frontend-plan.md, and docs/backend-plan-explained.md. Inspect actual files before coding. Continue the persistent backend workflows without replacing the synthetic demo by a fallback. Update brain.md with implementation and verification results."
 
 ## Decision log
 

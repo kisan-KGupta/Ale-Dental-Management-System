@@ -1,0 +1,11 @@
+.live-appointments-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 350px); align-items: start; gap: 22px; }
+.live-appointments-refresh { align-self: end; min-height: 43px; border: 1px solid #24358b; border-radius: 8px; background: #fff; color: #24358b; padding: 9px 14px; font: inherit; font-weight: 700; cursor: pointer; }
+.live-appointments-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.live-appointments-actions button { border: 1px solid #bac6d8; border-radius: 7px; background: #fff; color: #24358b; padding: 6px 8px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.live-appointments-actions button:disabled { opacity: .55; cursor: wait; }
+.live-appointments-times { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.live-patients-register .live-appointments-secondary { border: 1px solid #24358b; background: #fff; color: #24358b; }
+@media (max-width: 1040px) { .live-appointments-grid { grid-template-columns: 1fr; } }
+.live-visits-details { display: grid; grid-template-columns: 95px 1fr; gap: 12px; margin: 20px 0; font-size: 14px; }
+.live-visits-details dt { color: #52627f; font-weight: 700; }
+.live-visits-details dd { margin: 0; color: #172451; }

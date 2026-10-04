@@ -1,0 +1,38 @@
+import { ZodError } from "zod";
+import { AccessError } from "@/server/access/access";
+import { PatientInputError } from "@/server/patients/register-patient";
+import { StaffSetupError } from "@/server/auth/staff-setup";
+import { SchedulingError } from "@/server/scheduling/appointments";
+import { VisitError } from "@/server/visits/visits";
+
+export function errorResponse(error: unknown): Response {
+  if (error instanceof AccessError) {
+    return Response.json({ error: error.message }, { status: error.status });
+  }
+  if (error instanceof ZodError) {
+    return Response.json(
+      { error: error.issues[0]?.message ?? "Invalid request", issues: error.issues },
+      { status: 400 },
+    );
+  }
+  if (error instanceof SyntaxError) {
+    return Response.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+  if (error instanceof PatientInputError) {
+    return Response.json({ error: error.message }, { status: error.status });
+  }
+  if (error instanceof StaffSetupError) {
+    return Response.json({ error: error.message }, { status: error.status });
+  }
+  if (error instanceof SchedulingError) {
+    return Response.json({ error: error.message }, { status: error.status });
+  }
+  if (error instanceof VisitError) {
+    return Response.json({ error: error.message }, { status: error.status });
+  }
+  console.error("API request failed", error);
+  return Response.json(
+    { error: "The request could not be completed." },
+    { status: 500 },
+  );
+}

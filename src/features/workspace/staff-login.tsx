@@ -5,10 +5,15 @@ import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/icon";
 import { demoRoles, type RoleId } from "@/data/fixtures/workspace";
 import { useDemoSession } from "@/features/workspace/demo-session";
+import { authClient } from "@/lib/auth-client";
 import "./workspace.css";
 
-export function StaffLogin() {
+export function StaffLogin({ passwordReady = false }: { passwordReady?: boolean }) {
   const [role, setRole] = useState<RoleId>("super");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [signInError, setSignInError] = useState("");
+  const [signingIn, setSigningIn] = useState(false);
   const router = useRouter();
   const session = useDemoSession();
   return (
@@ -45,7 +50,56 @@ export function StaffLogin() {
       <div className="staff-entry-copy">
         <span className="eyebrow">WELCOME TO YOUR WORKSPACE</span>
         <h2>Good to have you here.</h2>
-        <p>Choose a sample account to explore the new dashboard.</p>
+        <p>Sign in with a staff account to see saved patient records.</p>
+        {passwordReady && <p role="status" className="real-login-success">Password saved. Sign in with your staff email.</p>}
+        <form
+          className="real-login-form"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            setSignInError("");
+            setSigningIn(true);
+            try {
+              const result = await authClient.signIn.email({ email, password });
+              if (result.error) {
+                setSignInError(result.error.message || "Sign-in failed.");
+                return;
+              }
+              router.push("/app/live-patients");
+              router.refresh();
+            } catch {
+              setSignInError("Could not reach the sign-in service. Try again.");
+            } finally {
+              setSigningIn(false);
+            }
+          }}
+        >
+          <label>
+            Staff email
+            <input
+              type="email"
+              autoComplete="username"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+            />
+          </label>
+          <label>
+            Password
+            <input
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+            />
+          </label>
+          {signInError && <p role="alert" className="real-login-error">{signInError}</p>}
+          <button className="button" type="submit" disabled={signingIn}>
+            {signingIn ? "Signing in…" : "Sign in to saved records"}
+          </button>
+        </form>
+        <div className="login-mode-divider"><span>Frontend preview</span></div>
+        <p>Choose a sample account to explore the full dashboard preview.</p>
         <form
           className="demo-login-form"
           onSubmit={(event) => {
@@ -96,11 +150,11 @@ export function StaffLogin() {
           Refreshing signs you out.
         </p>
         <details className="login-help">
-          <summary>How will real sign-in work?</summary>
+          <summary>About staff access</summary>
           <p>
-            Staff will use individual invited accounts. The backend will
-            determine their role and branch, enforce permissions, and support
-            password recovery. Role selection is a preview tool only.
+            Saved records require an individual staff account. The server checks
+            its role and branch on each request. The sample role picker is only
+            for exploring the frontend preview.
           </p>
         </details>
       </div>
