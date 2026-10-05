@@ -8,6 +8,7 @@ import { LiveClinicalNotes } from "./live-clinical-notes";
 import { LiveTreatmentPlans } from "./live-treatment-plans";
 import { LivePrescriptions } from "./live-prescriptions";
 import { LiveFollowUps } from "./live-follow-ups";
+import { LiveDiagnostics } from "./live-diagnostics";
 import "./live-patients.css";
 import "./live-appointments.css";
 
@@ -97,6 +98,7 @@ export function LiveVisits({ branches, initialBranchId, initialDate, patientId, 
             <LiveTreatmentPlans key={`plan-${selected.id}`} visitId={selected.id} canWrite={canWrite} />
             <LivePrescriptions key={`rx-${selected.id}`} visitId={selected.id} canPrescribe={canPrescribe && (isCentral || currentStaffProfileId === selected.doctorId)} />
             <LiveFollowUps key={`follow-${selected.id}`} visitId={selected.id} canWrite={canWrite} />
+            <LiveDiagnostics key={`diagnostic-${selected.id}`} visitId={selected.id} canWrite={canWrite} />
           </> : <p>Select a visit to see its details.</p>}
         </section>
       </div>

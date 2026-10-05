@@ -227,6 +227,13 @@ When resuming in another editor: "Read brain.md, docs/architecture.md, docs/fron
 - Verified: prescription/follow-up database integration 5/5; clinical-note and treatment-plan regression 10/10; browser visit journey with prescription and follow-up save/refresh 1/1; TypeScript, ESLint, production build, and seven applied Prisma migrations passed. The earlier test-file edit failed only because automatic approval review hit a usage limit; the normal review path later accepted the patch.
 - Pending clinic policy: central staff prescription entry, prescription signing/amendment, follow-up cancellation/rescheduling, and who may mark follow-ups complete. The migration was applied to a local database without existing saved prescriptions/follow-ups; review populated environments before deployment. Next task: Phase 4D — Tests, Documents and Clinical History.
 
+## Phase 4D — tests, documents and clinical history (2026-10-05)
+
+- Added visit-linked test requests, guarded status changes, one authored text result per request, and metadata-only clinical document registration. Composite visit/patient/branch foreign keys and server-derived authors prevent cross-record and client-spoofed ownership. These writes and audit events use transactions.
+- The saved visit screen now shows test requests/results, document metadata and one branch-scoped history assembled from authoritative visits, notes/diagnoses, plans/procedures, prescriptions, follow-ups, tests/results and documents. No duplicate history table was added. Private file storage is not configured: no upload, public URL or client-provided storage key is accepted.
+- Verified locally: Phase 4D database integration 4/4; Phase 4A–4C clinical regression and Phase 4D combined 19/19; persistent browser visit journey 1/1 with result/document/history after refresh; TypeScript, ESLint, production build and eight applied migrations passed. The first browser run used a stale development server with an older generated Prisma client; a fresh server passed without changing the clinical API.
+- Pending: choose and configure private object storage before actual uploads; define who may order/review tests, result correction/sign-off, document retention and approval, and policy for historical records beyond the current 100-per-type view. This migration was applied locally with no existing test or document rows; populated environments need a backfill review before deployment. Next development block: Billing & Finance.
+
 ## Decision log
 
 | Date       | Decision / evidence                                                                                                                                                                                     |

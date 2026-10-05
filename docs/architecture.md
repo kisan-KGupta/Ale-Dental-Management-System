@@ -151,10 +151,12 @@ Shared identity lookup needs a deliberately limited policy. Initial proposal: ex
 | Invoice, InvoiceLine              | Branch-owned invoice and historical price snapshots                          |
 | Payment, PaymentAllocation        | Branch-owned receipt allocated to invoice; supports partial settlement       |
 | FollowUp, TestRequest, TestResult | Linked to the originating visit and patient                                  |
-| Document                          | Branch/patient ownership and private storage reference                       |
+| Document                          | Visit/patient/branch ownership, actor, and nullable private storage reference |
 | AuditEvent                        | Actor, action, record, branch, time; limited sensitive payload               |
 
 Store monetary values as integer paisa. Calculate balances from invoice and payment records; do not let the UI write a balance directly. Model timestamps as instants displayed in Asia/Kathmandu; model birth dates and other calendar-only dates separately. BS/AD conversion must use a validated implementation, never an approximate offset.
+
+Clinical test requests, one text result per request, and document metadata now belong to a saved visit through composite visit/patient/branch keys. The clinical history endpoint reads existing authoritative records for one permitted patient and branch; it stores no copy. Document registration currently stores metadata only with a null storage key. The private storage boundary is disabled until a provider, upload authorization and download authorization are implemented; clients cannot supply storage keys or receive public file URLs.
 
 Later transaction guarantees include prevention of overlapping dentist/chair bookings, duplicate payment retries, invalid overpayments, and concurrent updates losing data. Money changes and important clinical changes need an audit trail. Invoice numbering, tax, adjustments/refunds, signed-note amendments, and retention rules must be settled before production billing/clinical finalisation.
 

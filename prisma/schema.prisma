@@ -143,6 +143,9 @@ model User {
   authoredTreatmentItems TreatmentItem[] @relation("TreatmentItemAuthor")
   authoredPrescriptions Prescription[] @relation("PrescriptionAuthor")
   authoredFollowUps FollowUp[] @relation("FollowUpAuthor")
+  authoredTestRequests TestRequest[] @relation("TestRequestAuthor")
+  authoredTestResults TestResult[] @relation("TestResultAuthor")
+  authoredDocuments Document[] @relation("DocumentAuthor")
 
   @@unique([id, branchId])
   @@index([branchId])
@@ -328,6 +331,8 @@ model Visit {
   treatmentPlans TreatmentPlan[]
   prescriptions Prescription[]
   followUps FollowUp[]
+  testRequests TestRequest[]
+  documents Document[]
 
   @@index([branchId, visitDate])
   @@unique([id, branchId, patientId])
@@ -458,12 +463,18 @@ model TestRequest {
   branchId     String
   patientId    String
   doctorId     String
+  visitId      String
+  authorId     String
   name         String
+  instructions String?
   status       DiagnosticStatus @default(REQUESTED)
   requestedAt  DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime         @updatedAt @db.Timestamptz(3)
   branch       Branch           @relation(fields: [branchId], references: [id], onDelete: Restrict)
   registration BranchPatient    @relation(fields: [branchId, patientId], references: [branchId, patientId], onDelete: Restrict)
   doctor       StaffProfile     @relation(fields: [doctorId, branchId], references: [id, branchId], onDelete: Restrict)
+  visit        Visit            @relation(fields: [visitId, branchId, patientId], references: [id, branchId, patientId], onDelete: Restrict)
+  author       User             @relation("TestRequestAuthor", fields: [authorId], references: [id], onDelete: Restrict)
   result       TestResult?
 
   @@index([branchId, patientId, status])
@@ -472,15 +483,20 @@ model TestRequest {
 model TestResult {
   id            String      @id @default(cuid())
   testRequestId String      @unique
+  authorId      String
   summary       String?
+  recordedAt    DateTime    @default(now()) @db.Timestamptz(3)
   reviewedAt    DateTime?   @db.Timestamptz(3)
   request       TestRequest @relation(fields: [testRequestId], references: [id], onDelete: Restrict)
+  author        User        @relation("TestResultAuthor", fields: [authorId], references: [id], onDelete: Restrict)
 }
 
 model Document {
   id           String           @id @default(cuid())
   branchId     String
   patientId    String
+  visitId      String
+  authorId     String
   name         String
   type         String
   status       DiagnosticStatus @default(RESULT_PENDING)
@@ -488,8 +504,11 @@ model Document {
   mimeType     String?
   notes        String?
   createdAt    DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime         @updatedAt @db.Timestamptz(3)
   branch       Branch           @relation(fields: [branchId], references: [id], onDelete: Restrict)
   registration BranchPatient    @relation(fields: [branchId, patientId], references: [branchId, patientId], onDelete: Restrict)
+  visit        Visit            @relation(fields: [visitId, branchId, patientId], references: [id, branchId, patientId], onDelete: Restrict)
+  author       User             @relation("DocumentAuthor", fields: [authorId], references: [id], onDelete: Restrict)
 
   @@index([branchId, patientId])
 }
