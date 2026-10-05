@@ -45,6 +45,7 @@ export default async function LivePatientsPage() {
       canWrite={access.permissions.has("patients.write")}
       canManageStaff={access.permissions.has("staff.manage")}
       canReadVisits={access.permissions.has("clinical.read")}
+      canReadBilling={access.permissions.has("billing.read")}
     />
   );
 }

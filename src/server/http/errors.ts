@@ -9,6 +9,7 @@ import { TreatmentError } from "@/server/clinical/treatment-plans";
 import { PrescriptionError } from "@/server/clinical/prescriptions";
 import { FollowUpError } from "@/server/clinical/follow-ups";
 import { DiagnosticError } from "@/server/clinical/diagnostics";
+import { BillingError } from "@/server/billing/billing";
 
 export function errorResponse(error: unknown): Response {
   if (error instanceof AccessError) {
@@ -48,6 +49,9 @@ export function errorResponse(error: unknown): Response {
     return Response.json({ error: error.message }, { status: error.status });
   }
   if (error instanceof DiagnosticError) {
+    return Response.json({ error: error.message }, { status: error.status });
+  }
+  if (error instanceof BillingError) {
     return Response.json({ error: error.message }, { status: error.status });
   }
   console.error("API request failed", error);

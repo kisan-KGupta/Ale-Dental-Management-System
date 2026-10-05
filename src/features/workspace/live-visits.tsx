@@ -20,9 +20,9 @@ type Visit = {
   startedAt: string | null; completedAt: string | null;
 };
 
-export function LiveVisits({ branches, initialBranchId, initialDate, patientId, initialVisitId, initialVisits, canWrite, canPrescribe, currentStaffProfileId, isCentral }: {
+export function LiveVisits({ branches, initialBranchId, initialDate, patientId, initialVisitId, initialVisits, canWrite, canPrescribe, canReadBilling, currentStaffProfileId, isCentral }: {
   branches: Branch[]; initialBranchId: string; initialDate: string; patientId: string;
-  initialVisitId: string; initialVisits: Visit[]; canWrite: boolean; canPrescribe: boolean; currentStaffProfileId: string | null; isCentral: boolean;
+  initialVisitId: string; initialVisits: Visit[]; canWrite: boolean; canPrescribe: boolean; canReadBilling: boolean; currentStaffProfileId: string | null; isCentral: boolean;
 }) {
   const router = useRouter();
   const [branchId, setBranchId] = useState(initialBranchId);
@@ -92,6 +92,7 @@ export function LiveVisits({ branches, initialBranchId, initialDate, patientId, 
         <section className="live-patients-card live-patients-register" aria-label="Visit details">
           <h2>Visit details</h2>
           {selected ? <><dl className="live-visits-details"><dt>Patient</dt><dd>{selected.patientNumber} · {selected.patientName}</dd><dt>Branch</dt><dd>{selected.branchName}</dd><dt>Dentist</dt><dd>{selected.doctorName}</dd><dt>Appointment</dt><dd>{selected.date}{selected.startTime ? `, ${selected.startTime}–${selected.endTime}` : ""}</dd><dt>Status</dt><dd>{selected.status.replace("_", " ")}</dd></dl>
+            {canReadBilling && <p><Link href={`/app/live-billing?branchId=${encodeURIComponent(selected.branchId)}&visitId=${encodeURIComponent(selected.id)}`}>Open saved billing for this visit</Link></p>}
             {canWrite && selected.status === "CHECKED_IN" && <button type="button" disabled={saving} onClick={() => void update("start")}>{saving ? "Saving…" : "Start visit"}</button>}
             {canWrite && selected.status === "IN_PROGRESS" && <button type="button" disabled={saving} onClick={() => void update("complete")}>{saving ? "Saving…" : "Complete visit"}</button>}
             <LiveClinicalNotes key={selected.id} visitId={selected.id} canWrite={canWrite} />

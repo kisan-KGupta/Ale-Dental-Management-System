@@ -6,8 +6,10 @@ import { Client } from "pg";
 
 const receptionistId = randomUUID();
 const dentistId = randomUUID();
+const cashierId = randomUUID();
 const receptionistEmail = `${receptionistId}@example.invalid`;
 const dentistEmail = `${dentistId}@example.invalid`;
+const cashierEmail = `${cashierId}@example.invalid`;
 const password = "SyntheticVisitBrowser!123456789";
 const date = "2036-07-10";
 const connectionString = process.env.DATABASE_URL;
@@ -17,14 +19,16 @@ const db = new Client({ connectionString });
 test.beforeAll(async () => {
   await db.connect();
   const branch = await db.query<{ id: string }>('SELECT "id" FROM "Branch" WHERE "code" = $1', ["B1"]);
-  const roles = await db.query<{ id: string; code: string }>('SELECT "id", "code" FROM "Role" WHERE "code" = ANY($1::text[])', [["RECEPTIONIST", "DENTIST"]]);
+  const roles = await db.query<{ id: string; code: string }>('SELECT "id", "code" FROM "Role" WHERE "code" = ANY($1::text[])', [["RECEPTIONIST", "DENTIST", "CASHIER"]]);
   const branchId = branch.rows[0]?.id;
   const receptionistRole = roles.rows.find((role) => role.code === "RECEPTIONIST")?.id;
   const dentistRole = roles.rows.find((role) => role.code === "DENTIST")?.id;
-  if (!branchId || !receptionistRole || !dentistRole) throw new Error("Synthetic branch and roles are required.");
+  const cashierRole = roles.rows.find((role) => role.code === "CASHIER")?.id;
+  if (!branchId || !receptionistRole || !dentistRole || !cashierRole) throw new Error("Synthetic branch and roles are required.");
   for (const [id, name, email, roleId] of [
     [receptionistId, "Synthetic visit receptionist", receptionistEmail, receptionistRole],
     [dentistId, "Synthetic visit dentist", dentistEmail, dentistRole],
+    [cashierId, "Synthetic visit cashier", cashierEmail, cashierRole],
   ]) {
     await db.query('INSERT INTO "User" ("id", "name", "email", "roleId", "branchId", "updatedAt") VALUES ($1, $2, $3, $4, $5, NOW())',
       [id, name, email, roleId, branchId]);
@@ -36,9 +40,17 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-  const users = [receptionistId, dentistId];
+  const users = [receptionistId, dentistId, cashierId];
   const appointmentIds = (await db.query<{ id: string }>('SELECT "subjectId" AS "id" FROM "AuditEvent" WHERE "actorId" = $1 AND "action" = $2', [receptionistId, "appointment.created"])).rows.map((row) => row.id);
   const visitIds = (await db.query<{ id: string }>('SELECT "id" FROM "Visit" WHERE "appointmentId" = ANY($1::text[])', [appointmentIds])).rows.map((row) => row.id);
+  const invoiceIds = (await db.query<{ id: string }>('SELECT "id" FROM "Invoice" WHERE "visitId" = ANY($1::text[])', [visitIds])).rows.map((row) => row.id);
+  const allocationIds = (await db.query<{ id: string; paymentId: string }>('SELECT "id", "paymentId" FROM "PaymentAllocation" WHERE "invoiceId" = ANY($1::text[])', [invoiceIds])).rows;
+  const paymentIds = allocationIds.map((row) => row.paymentId);
+  await db.query('DELETE FROM "AuditEvent" WHERE "subjectId" = ANY($1::text[]) OR "subjectId" = ANY($2::text[]) OR "subjectId" = ANY($3::text[])', [invoiceIds, paymentIds, allocationIds.map((row) => row.id)]);
+  await db.query('DELETE FROM "PaymentAllocation" WHERE "id" = ANY($1::text[])', [allocationIds.map((row) => row.id)]);
+  await db.query('DELETE FROM "Payment" WHERE "id" = ANY($1::text[])', [paymentIds]);
+  await db.query('DELETE FROM "InvoiceLine" WHERE "invoiceId" = ANY($1::text[])', [invoiceIds]);
+  await db.query('DELETE FROM "Invoice" WHERE "id" = ANY($1::text[])', [invoiceIds]);
   const noteIds = (await db.query<{ id: string }>('SELECT "id" FROM "ClinicalNote" WHERE "visitId" = ANY($1::text[])', [visitIds])).rows.map((row) => row.id);
   const prescriptionIds = (await db.query<{ id: string }>('SELECT "id" FROM "Prescription" WHERE "visitId" = ANY($1::text[])', [visitIds])).rows.map((row) => row.id);
   const followUpIds = (await db.query<{ id: string }>('SELECT "id" FROM "FollowUp" WHERE "visitId" = ANY($1::text[])', [visitIds])).rows.map((row) => row.id);
@@ -79,7 +91,7 @@ async function login(page: import("@playwright/test").Page, email: string) {
 }
 
 test("check-in creates a saved visit that a dentist can open, complete, and reload", async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(150_000);
   await login(page, receptionistEmail);
   await page.getByRole("link", { name: "Appointments" }).click();
   const booking = page.getByRole("region", { name: "Book appointment" });
@@ -174,4 +186,30 @@ test("check-in creates a saved visit that a dentist can open, complete, and relo
   await expect(page.getByRole("region", { name: "Test requests and results" })).toContainText("Synthetic normal result");
   await expect(page.getByRole("region", { name: "Clinical documents" })).toContainText("Synthetic imaging record");
   await expect(page.getByRole("region", { name: "Clinical history" })).toContainText("Synthetic imaging request");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await login(page, cashierEmail);
+  await page.getByRole("link", { name: "Billing" }).click();
+  await expect(page.getByRole("heading", { name: "Invoices and payments" })).toBeVisible();
+  const createInvoice = page.getByRole("region", { name: "Create invoice" });
+  await createInvoice.getByLabel("Registered patient").selectOption({ label: "SYN-0001 · Synthetic Patient One" });
+  const visitOption = createInvoice.getByLabel("Patient visit").getByRole("option", { name: /2036-07-10/ });
+  await createInvoice.getByLabel("Patient visit").selectOption((await visitOption.getAttribute("value"))!);
+  await createInvoice.getByRole("button", { name: "Add procedure" }).click();
+  await createInvoice.getByRole("button", { name: "Create invoice" }).click();
+  await expect(page.getByRole("status")).toContainText("Invoice");
+  const details = page.getByRole("region", { name: "Invoice details" });
+  await expect(details).toContainText("NPR 1,000.00");
+  await details.getByLabel("Amount received (NPR)").fill("400.00");
+  await details.getByRole("button", { name: "Record payment" }).click();
+  await expect(details).toContainText("NPR 600.00");
+  const receipt = page.getByRole("region", { name: "Payment receipt" });
+  await expect(receipt).toContainText("NPR 400.00");
+  await expect(receipt).toContainText("Synthetic visit cashier");
+  await page.reload();
+  const billingRow = page.getByRole("region", { name: "Saved invoices" }).getByRole("row", { name: /SYN-0001/ });
+  await expect(billingRow).toContainText("NPR 600.00");
+  await billingRow.getByRole("button", { name: "View invoice" }).click();
+  await expect(page.getByRole("region", { name: "Invoice details" })).toContainText("NPR 400.00");
+  await page.getByRole("region", { name: "Invoice details" }).getByRole("button", { name: "View receipt" }).click();
+  await expect(page.getByRole("region", { name: "Payment receipt" })).toContainText("NPR 400.00");
 });

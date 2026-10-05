@@ -22,6 +22,7 @@ export function LivePatients({
   canWrite,
   canManageStaff,
   canReadVisits,
+  canReadBilling,
 }: {
   branches: Branch[];
   initialPatients: Patient[];
@@ -29,6 +30,7 @@ export function LivePatients({
   canWrite: boolean;
   canManageStaff: boolean;
   canReadVisits: boolean;
+  canReadBilling: boolean;
 }) {
   const router = useRouter();
   const [branchId, setBranchId] = useState(isCentral ? "" : branches[0]?.id ?? "");
@@ -163,6 +165,7 @@ export function LivePatients({
         <div>
           <Link href="/app/live-appointments">Appointments</Link>
           {canReadVisits && <Link href="/app/live-visits">Visits</Link>}
+          {canReadBilling && <Link href="/app/live-billing">Billing</Link>}
           {canManageStaff && <Link href="/app/live-staff">Manage staff</Link>}
           <span>Saved staff records</span>
           <button

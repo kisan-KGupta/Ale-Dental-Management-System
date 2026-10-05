@@ -148,13 +148,15 @@ Shared identity lookup needs a deliberately limited policy. Initial proposal: ex
 | Visit, ClinicalNote, Consent      | Branch-owned encounter and attributable clinical history                     |
 | TreatmentPlan, TreatmentItem      | Linked patient/branch; proposed and performed work distinguished             |
 | Service, BranchPrice              | Shared service definition with branch-specific standard prices               |
-| Invoice, InvoiceLine              | Branch-owned invoice and historical price snapshots                          |
-| Payment, PaymentAllocation        | Branch-owned receipt allocated to invoice; supports partial settlement       |
+| Invoice, InvoiceLine              | Visit/branch/patient ownership, creator, historical service price snapshots   |
+| Payment, PaymentAllocation        | Branch/patient receipt, receiver, invoice allocation and partial settlement   |
 | FollowUp, TestRequest, TestResult | Linked to the originating visit and patient                                  |
 | Document                          | Visit/patient/branch ownership, actor, and nullable private storage reference |
 | AuditEvent                        | Actor, action, record, branch, time; limited sensitive payload               |
 
 Store monetary values as integer paisa. Calculate balances from invoice and payment records; do not let the UI write a balance directly. Model timestamps as instants displayed in Asia/Kathmandu; model birth dates and other calendar-only dates separately. BS/AD conversion must use a validated implementation, never an approximate offset.
+
+Saved billing reads the current branch price when issuing a visit invoice and writes service name and paisa price into each line. A completed treatment item may be referenced by only one line. The payment API locks the invoice row in PostgreSQL, recomputes outstanding inside the transaction, and creates the payment, allocation and audit events atomically. Unique request keys prevent duplicate invoices and payments. Receipts are views of immutable payment records with internal references; official numbering, tax, adjustments and refunds await clinic policy.
 
 Clinical test requests, one text result per request, and document metadata now belong to a saved visit through composite visit/patient/branch keys. The clinical history endpoint reads existing authoritative records for one permitted patient and branch; it stores no copy. Document registration currently stores metadata only with a null storage key. The private storage boundary is disabled until a provider, upload authorization and download authorization are implemented; clients cannot supply storage keys or receive public file URLs.
 

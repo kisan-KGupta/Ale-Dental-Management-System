@@ -146,6 +146,8 @@ model User {
   authoredTestRequests TestRequest[] @relation("TestRequestAuthor")
   authoredTestResults TestResult[] @relation("TestResultAuthor")
   authoredDocuments Document[] @relation("DocumentAuthor")
+  createdInvoices Invoice[] @relation("InvoiceCreator")
+  receivedPayments Payment[] @relation("PaymentReceiver")
 
   @@unique([id, branchId])
   @@index([branchId])
@@ -333,6 +335,7 @@ model Visit {
   followUps FollowUp[]
   testRequests TestRequest[]
   documents Document[]
+  invoices Invoice[]
 
   @@index([branchId, visitDate])
   @@unique([id, branchId, patientId])
@@ -401,6 +404,7 @@ model TreatmentItem {
   plan               TreatmentPlan       @relation(fields: [planId], references: [id], onDelete: Restrict)
   service            Service             @relation(fields: [serviceId], references: [id], onDelete: Restrict)
   author             User                @relation("TreatmentItemAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  invoiceLine        InvoiceLine?
 }
 
 model Prescription {
@@ -551,6 +555,8 @@ model Invoice {
   idempotencyKey String              @unique
   branchId       String
   patientId      String
+  visitId        String
+  createdById    String
   invoiceDate    DateTime            @db.Date
   status         InvoiceStatus       @default(DRAFT)
   subtotalPaisa  BigInt
@@ -560,6 +566,8 @@ model Invoice {
   createdAt      DateTime            @default(now()) @db.Timestamptz(3)
   branch         Branch              @relation(fields: [branchId], references: [id], onDelete: Restrict)
   registration   BranchPatient       @relation(fields: [branchId, patientId], references: [branchId, patientId], onDelete: Restrict)
+  visit          Visit               @relation(fields: [visitId, branchId, patientId], references: [id, branchId, patientId], onDelete: Restrict)
+  creator        User                @relation("InvoiceCreator", fields: [createdById], references: [id], onDelete: Restrict)
   lines          InvoiceLine[]
   allocations    PaymentAllocation[]
 
@@ -571,6 +579,7 @@ model InvoiceLine {
   id             String   @id @default(cuid())
   invoiceId      String
   serviceId      String?
+  treatmentItemId String? @unique
   serviceCode    String
   description    String
   quantity       Int
@@ -578,6 +587,7 @@ model InvoiceLine {
   totalPaisa     BigInt
   invoice        Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
   service        Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  treatmentItem  TreatmentItem? @relation(fields: [treatmentItemId], references: [id], onDelete: Restrict)
 }
 
 model Payment {
@@ -586,12 +596,14 @@ model Payment {
   idempotencyKey String              @unique
   branchId       String
   patientId      String
+  receivedById   String
   paidDate       DateTime            @db.Date
   method         String
   amountPaisa    BigInt
   createdAt      DateTime            @default(now()) @db.Timestamptz(3)
   branch         Branch              @relation(fields: [branchId], references: [id], onDelete: Restrict)
   registration   BranchPatient       @relation(fields: [branchId, patientId], references: [branchId, patientId], onDelete: Restrict)
+  receiver       User                @relation("PaymentReceiver", fields: [receivedById], references: [id], onDelete: Restrict)
   allocations    PaymentAllocation[]
 
   @@unique([id, branchId, patientId])

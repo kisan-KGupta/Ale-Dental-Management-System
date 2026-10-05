@@ -1,0 +1,26 @@
+import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { AccessError, requireAccess } from "@/server/access/access";
+import { prisma } from "@/server/db/prisma";
+import { billingOptions, listInvoices } from "@/server/billing/billing";
+import { LiveBilling } from "@/features/workspace/live-billing";
+
+export const metadata: Metadata = { title: "Saved billing" };
+
+export default async function LiveBillingPage({ searchParams }: { searchParams: Promise<{ branchId?: string; visitId?: string }> }) {
+  let access;
+  try { access = await requireAccess(await headers(), "billing.read"); }
+  catch (error) {
+    if (error instanceof AccessError && error.status === 401) redirect("/login");
+    if (error instanceof AccessError) return <main className="container" style={{ paddingBlock: 80 }}><h1>Access unavailable</h1><p>{error.message}</p></main>;
+    throw error;
+  }
+  const query = await searchParams;
+  const branches = await prisma.branch.findMany({ where: access.isCentral ? { active: true } : { id: access.branchId ?? undefined, active: true }, select: { id: true, code: true, name: true }, orderBy: { code: "asc" } });
+  const branchId = access.isCentral && branches.some((branch) => branch.id === query.branchId) ? query.branchId! : branches[0]?.id;
+  if (!branchId) return <main className="container" style={{ paddingBlock: 80 }}><h1>No active branch</h1></main>;
+  const scopedAccess = { ...access, branchId };
+  const [options, invoices] = await Promise.all([billingOptions(scopedAccess, branchId), listInvoices(scopedAccess, branchId)]);
+  return <LiveBilling branches={branches} initialOptions={options} initialInvoices={invoices} initialVisitId={query.visitId ?? ""} canWrite={access.permissions.has("billing.write")} isCentral={access.isCentral} />;
+}

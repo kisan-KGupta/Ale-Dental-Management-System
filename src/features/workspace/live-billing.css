@@ -1,0 +1,7 @@
+.live-billing-choice { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid #e2e7f0; }
+.live-billing-table { width: 100%; border-collapse: collapse; }
+.live-billing-table th, .live-billing-table td { text-align: left; padding: 10px; border-bottom: 1px solid #e2e7f0; }
+.live-billing-receipt { margin-top: 20px; }
+.live-billing-receipt dl { display: grid; grid-template-columns: 170px 1fr; gap: 8px 14px; }
+.live-billing-receipt dd { margin: 0; }
+@media print { body * { visibility: hidden !important; } .live-billing-receipt, .live-billing-receipt * { visibility: visible !important; } .live-billing-receipt { position: absolute; inset: 0 auto auto 0; width: 100%; box-shadow: none; border: 0; } .live-billing-receipt button { display: none; } }
