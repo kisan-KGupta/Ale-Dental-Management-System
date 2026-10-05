@@ -6,20 +6,22 @@ import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { LiveClinicalNotes } from "./live-clinical-notes";
 import { LiveTreatmentPlans } from "./live-treatment-plans";
+import { LivePrescriptions } from "./live-prescriptions";
+import { LiveFollowUps } from "./live-follow-ups";
 import "./live-patients.css";
 import "./live-appointments.css";
 
 type Branch = { id: string; code: string; name: string };
 type Visit = {
-  id: string; branchId: string; branchName: string; patientId: string; patientNumber: string;
+  id: string; branchId: string; branchName: string; patientId: string; patientNumber: string; doctorId: string;
   patientName: string; doctorName: string; appointmentId: string | null; date: string;
   startTime: string | null; endTime: string | null; status: "CHECKED_IN" | "IN_PROGRESS" | "COMPLETED";
   startedAt: string | null; completedAt: string | null;
 };
 
-export function LiveVisits({ branches, initialBranchId, initialDate, patientId, initialVisitId, initialVisits, canWrite, isCentral }: {
+export function LiveVisits({ branches, initialBranchId, initialDate, patientId, initialVisitId, initialVisits, canWrite, canPrescribe, currentStaffProfileId, isCentral }: {
   branches: Branch[]; initialBranchId: string; initialDate: string; patientId: string;
-  initialVisitId: string; initialVisits: Visit[]; canWrite: boolean; isCentral: boolean;
+  initialVisitId: string; initialVisits: Visit[]; canWrite: boolean; canPrescribe: boolean; currentStaffProfileId: string | null; isCentral: boolean;
 }) {
   const router = useRouter();
   const [branchId, setBranchId] = useState(initialBranchId);
@@ -93,6 +95,8 @@ export function LiveVisits({ branches, initialBranchId, initialDate, patientId, 
             {canWrite && selected.status === "IN_PROGRESS" && <button type="button" disabled={saving} onClick={() => void update("complete")}>{saving ? "Saving…" : "Complete visit"}</button>}
             <LiveClinicalNotes key={selected.id} visitId={selected.id} canWrite={canWrite} />
             <LiveTreatmentPlans key={`plan-${selected.id}`} visitId={selected.id} canWrite={canWrite} />
+            <LivePrescriptions key={`rx-${selected.id}`} visitId={selected.id} canPrescribe={canPrescribe && (isCentral || currentStaffProfileId === selected.doctorId)} />
+            <LiveFollowUps key={`follow-${selected.id}`} visitId={selected.id} canWrite={canWrite} />
           </> : <p>Select a visit to see its details.</p>}
         </section>
       </div>

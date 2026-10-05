@@ -31,7 +31,11 @@ export default async function LiveVisitsPage({ searchParams }: {
     ...(query.patientId ? { patientId: query.patientId } : {}),
     ...(date ? { date } : {}),
   });
+  const currentStaff = access.roleCode === "DENTIST"
+    ? await prisma.staffProfile.findUnique({ where: { userId: access.userId }, select: { id: true } })
+    : null;
   return <LiveVisits branches={branches} initialBranchId={branchId} initialDate={date}
     patientId={query.patientId ?? ""} initialVisitId={query.visitId ?? ""} initialVisits={visits}
-    canWrite={access.permissions.has("clinical.write")} isCentral={access.isCentral} />;
+    canWrite={access.permissions.has("clinical.write")} canPrescribe={access.permissions.has("prescriptions.write")}
+    currentStaffProfileId={currentStaff?.id ?? null} isCentral={access.isCentral} />;
 }

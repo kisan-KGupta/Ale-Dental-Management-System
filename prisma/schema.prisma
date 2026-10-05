@@ -141,6 +141,8 @@ model User {
   authoredClinicalNotes ClinicalNote[] @relation("ClinicalNoteAuthor")
   authoredTreatmentPlans TreatmentPlan[] @relation("TreatmentPlanAuthor")
   authoredTreatmentItems TreatmentItem[] @relation("TreatmentItemAuthor")
+  authoredPrescriptions Prescription[] @relation("PrescriptionAuthor")
+  authoredFollowUps FollowUp[] @relation("FollowUpAuthor")
 
   @@unique([id, branchId])
   @@index([branchId])
@@ -324,6 +326,8 @@ model Visit {
   appointment   Appointment?   @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
   notes         ClinicalNote[]
   treatmentPlans TreatmentPlan[]
+  prescriptions Prescription[]
+  followUps FollowUp[]
 
   @@index([branchId, visitDate])
   @@unique([id, branchId, patientId])
@@ -399,12 +403,17 @@ model Prescription {
   branchId     String
   patientId    String
   doctorId     String
+  visitId      String
+  authorId     String
   date         DateTime           @db.Date
   notes        String?
   createdAt    DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime           @updatedAt @db.Timestamptz(3)
   branch       Branch             @relation(fields: [branchId], references: [id], onDelete: Restrict)
   registration BranchPatient      @relation(fields: [branchId, patientId], references: [branchId, patientId], onDelete: Restrict)
   doctor       StaffProfile       @relation(fields: [doctorId, branchId], references: [id, branchId], onDelete: Restrict)
+  visit        Visit              @relation(fields: [visitId, branchId, patientId], references: [id, branchId, patientId], onDelete: Restrict)
+  author       User               @relation("PrescriptionAuthor", fields: [authorId], references: [id], onDelete: Restrict)
   medicines    PrescriptionItem[]
 
   @@index([branchId, patientId, date])
@@ -425,13 +434,21 @@ model FollowUp {
   id           String         @id @default(cuid())
   branchId     String
   patientId    String
-  doctorId     String?
+  doctorId     String
+  visitId      String
+  authorId     String
+  reason       String
+  instructions String?
   date         DateTime       @db.Date
   status       FollowUpStatus @default(SCHEDULED)
   notes        String?
+  createdAt    DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime       @updatedAt @db.Timestamptz(3)
   branch       Branch         @relation(fields: [branchId], references: [id], onDelete: Restrict)
   registration BranchPatient  @relation(fields: [branchId, patientId], references: [branchId, patientId], onDelete: Restrict)
-  doctor       StaffProfile?  @relation(fields: [doctorId, branchId], references: [id, branchId], onDelete: Restrict)
+  doctor       StaffProfile   @relation(fields: [doctorId, branchId], references: [id, branchId], onDelete: Restrict)
+  visit        Visit          @relation(fields: [visitId, branchId, patientId], references: [id, branchId, patientId], onDelete: Restrict)
+  author       User           @relation("FollowUpAuthor", fields: [authorId], references: [id], onDelete: Restrict)
 
   @@index([branchId, date, status])
 }

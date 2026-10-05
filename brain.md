@@ -220,6 +220,13 @@ When resuming in another editor: "Read brain.md, docs/architecture.md, docs/fron
 - Verified locally: treatment database integration 5/5, clinical-note regression 5/5, one browser visit/clinical/treatment journey with persistence after refresh and receptionist denial, TypeScript, ESLint, six applied Prisma migrations, and production build all passed. The first browser attempt exposed only an overly exact test locator; the corrected test passed.
 - Pending clinic policy: approval authority, deferral/reactivation, whether new items may be added after acceptance, completion/sign-off rules, and how estimates should be communicated. The current status transitions are a conservative provisional implementation. The migration was applied to a local database with no existing saved treatment plans/items; review any populated environment before deployment. Next recommended task: Phase 4C — Prescriptions and Follow-ups.
 
+## Phase 4C — prescriptions and follow-ups (2026-10-05)
+
+- Added visit-linked prescriptions with one or more clinician-entered medicines, append-only records, authenticated author, assigned visit dentist, branch/patient ownership, and transactional audit. A branch dentist may save only for their assigned visit; central clinical staff retain permitted access. Added visit-linked follow-ups with date, reason, instructions, `SCHEDULED` to `COMPLETED`/`CANCELLED` transitions, attribution, and audit.
+- The persistent visit workspace now creates and retrieves prescriptions and follow-ups, including same-patient history within the same branch. The existing synthetic demo remains separate.
+- Verified: prescription/follow-up database integration 5/5; clinical-note and treatment-plan regression 10/10; browser visit journey with prescription and follow-up save/refresh 1/1; TypeScript, ESLint, production build, and seven applied Prisma migrations passed. The earlier test-file edit failed only because automatic approval review hit a usage limit; the normal review path later accepted the patch.
+- Pending clinic policy: central staff prescription entry, prescription signing/amendment, follow-up cancellation/rescheduling, and who may mark follow-ups complete. The migration was applied to a local database without existing saved prescriptions/follow-ups; review populated environments before deployment. Next task: Phase 4D — Tests, Documents and Clinical History.
+
 ## Decision log
 
 | Date       | Decision / evidence                                                                                                                                                                                     |
