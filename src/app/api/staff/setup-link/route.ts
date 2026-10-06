@@ -5,7 +5,7 @@ import { errorResponse } from "@/server/http/errors";
 
 export const runtime = "nodejs";
 
-const inputSchema = z.object({ email: z.email().trim().toLowerCase().max(254) });
+const inputSchema = z.object({ email: z.email().trim().toLowerCase().max(254) }).strict();
 
 export async function POST(request: Request) {
   try {

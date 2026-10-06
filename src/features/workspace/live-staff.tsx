@@ -5,10 +5,12 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import "./live-patients.css";
 
-type Role = { code: string; name: string; scope: "CENTRAL" | "BRANCH" };
+type Role = { code: string; name: string; scope: "CENTRAL" | "BRANCH"; permissions: string[] };
 type Branch = { id: string; name: string };
+type Staff = { id: string; name: string; email: string; active: boolean; branchId: string | null; branchName: string; role: { code: string; name: string; scope: "CENTRAL" | "BRANCH" }; profile: { designation: string; specialty: string | null; licenseNumber: string | null } | null; updatedAt: string; setupStatus: string };
+type Detail = { staff: Staff; audit: { id: string; action: string; createdAt: string; actorName: string }[]; passwordRecoveryAvailable: boolean };
 
-export function LiveStaff({ roles, branches }: { roles: Role[]; branches: Branch[] }) {
+export function LiveStaff({ roles, branches, initialStaff, currentUserId }: { roles: Role[]; branches: Branch[]; initialStaff: Staff[]; currentUserId: string }) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -18,6 +20,14 @@ export function LiveStaff({ roles, branches }: { roles: Role[]; branches: Branch
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [staff, setStaff] = useState(initialStaff);
+  const [detail, setDetail] = useState<Detail | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editRole, setEditRole] = useState("");
+  const [editBranch, setEditBranch] = useState("");
+  const [designation, setDesignation] = useState("");
+  const [specialty, setSpecialty] = useState("");
+  const [licenseNumber, setLicenseNumber] = useState("");
   const selectedRole = roles.find((role) => role.code === roleCode);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -43,11 +53,51 @@ export function LiveStaff({ roles, branches }: { roles: Role[]; branches: Branch
       setNotice("Account created. Copy the one-time link before leaving this page.");
       setName("");
       setEmail("");
+      await refreshStaff();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not create staff account.");
     } finally {
       setBusy(false);
     }
+  }
+
+  async function refreshStaff() {
+    const response = await fetch("/api/staff", { cache: "no-store" });
+    if (response.ok) setStaff(((await response.json()) as { staff: Staff[] }).staff);
+  }
+
+  async function openStaff(id: string) {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(`/api/staff/${encodeURIComponent(id)}`, { cache: "no-store" });
+      if (response.status === 401) { router.replace("/login"); return; }
+      const body = (await response.json()) as Detail & { error?: string };
+      if (!response.ok) throw new Error(body.error || "Could not load staff details.");
+      setDetail(body); setEditName(body.staff.name); setEditRole(body.staff.role.code);
+      setEditBranch(body.staff.branchId ?? ""); setDesignation(body.staff.profile?.designation ?? body.staff.role.name);
+      setSpecialty(body.staff.profile?.specialty ?? ""); setLicenseNumber(body.staff.profile?.licenseNumber ?? "");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not load staff details."); }
+    finally { setBusy(false); }
+  }
+
+  async function saveStaff(active = detail?.staff.active) {
+    if (!detail || active === undefined) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const role = roles.find((item) => item.code === editRole);
+      const response = await fetch(`/api/staff/${encodeURIComponent(detail.staff.id)}`, {
+        method: "PATCH", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: editName, roleCode: editRole, branchId: role?.scope === "BRANCH" ? editBranch : null,
+          active, expectedUpdatedAt: detail.staff.updatedAt,
+          ...(role?.scope === "BRANCH" ? { profile: { designation: designation || role.name, specialty, licenseNumber } } : {}) }),
+      });
+      if (response.status === 401) { router.replace("/login"); return; }
+      const body = (await response.json()) as Detail & { error?: string };
+      if (!response.ok) throw new Error(body.error || "Could not update staff account.");
+      setDetail(body); setNotice(active === detail.staff.active ? "Staff details saved." : active ? "Staff account reactivated." : "Staff account deactivated; active sessions were revoked.");
+      await refreshStaff();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update staff account."); }
+    finally { setBusy(false); }
   }
 
   async function reissue() {
@@ -112,6 +162,38 @@ export function LiveStaff({ roles, branches }: { roles: Role[]; branches: Branch
           <p>Expires in 30 minutes. Share privately with the named staff member. The link is shown only now.</p>
         </div>}
       </section>
+      <section className="live-patients-card live-staff-directory">
+        <h2>Staff directory</h2>
+        <p>Named accounts and their current access. Roles use the system permissions shown below.</p>
+        {staff.length === 0 ? <p>No staff accounts are available.</p> : <div className="live-staff-list">
+          {staff.map((person) => <button type="button" key={person.id} onClick={() => openStaff(person.id)} disabled={busy} aria-label={`View ${person.name} ${person.email}`}>
+            <strong>{person.name}</strong><span>{person.role.name} · {person.branchName}</span><span>{person.active ? "Active" : "Inactive"} · {person.setupStatus.replaceAll("_", " ").toLowerCase()}</span>
+          </button>)}
+        </div>}
+      </section>
+      {detail && <section className="live-patients-card live-staff-detail">
+        <h2>{detail.staff.name}</h2><p>{detail.staff.email} · {detail.staff.active ? "Active" : "Inactive"} · {detail.staff.setupStatus.replaceAll("_", " ").toLowerCase()}</p>
+        <form onSubmit={(event) => { event.preventDefault(); void saveStaff(); }}>
+          <label>Full name<input value={editName} onChange={(event) => setEditName(event.target.value)} required minLength={2} maxLength={80} /></label>
+          <label>Role<select value={editRole} onChange={(event) => setEditRole(event.target.value)} disabled={detail.staff.id === currentUserId}>
+            {roles.map((role) => <option key={role.code} value={role.code}>{role.name}</option>)}
+          </select></label>
+          {roles.find((role) => role.code === editRole)?.scope === "BRANCH" && <>
+            <label>Assigned branch<select value={editBranch} onChange={(event) => setEditBranch(event.target.value)} disabled={detail.staff.id === currentUserId}>
+              {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+            </select></label>
+            <label>Designation<input value={designation} onChange={(event) => setDesignation(event.target.value)} required maxLength={100} /></label>
+            <label>Specialty<input value={specialty} onChange={(event) => setSpecialty(event.target.value)} maxLength={150} /></label>
+            <label>License number<input value={licenseNumber} onChange={(event) => setLicenseNumber(event.target.value)} maxLength={100} /></label>
+          </>}
+          <button disabled={busy}>Save staff details</button>
+          {detail.staff.id !== currentUserId && <button type="button" className="live-staff-secondary" disabled={busy} onClick={() => saveStaff(!detail.staff.active)}>{detail.staff.active ? "Deactivate account" : "Reactivate account"}</button>}
+        </form>
+        <p>Permissions: {roles.find((role) => role.code === editRole)?.permissions.join(", ") || "No permissions"}</p>
+        <p>Password recovery by email is not configured. Pending accounts can receive a renewed setup link from the form above.</p>
+        <h3>Recent staff changes</h3>
+        {detail.audit.length ? <ul>{detail.audit.map((event) => <li key={event.id}>{event.action.replaceAll("_", " ")} · {event.actorName} · {new Date(event.createdAt).toLocaleString()}</li>)}</ul> : <p>No recorded staff changes.</p>}
+      </section>}
     </div>
   </main>;
 }

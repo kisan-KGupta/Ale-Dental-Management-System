@@ -3,6 +3,7 @@ import { hashPassword } from "better-auth/crypto";
 import { z } from "zod";
 import { prisma } from "@/server/db/prisma";
 import type { AccessContext } from "@/server/access/access";
+import { AccessError } from "@/server/access/access";
 
 export class StaffSetupError extends Error {
   constructor(message: string, public readonly status: 400 | 409 = 400) {
@@ -15,12 +16,12 @@ export const createStaffSchema = z.object({
   email: z.email().trim().toLowerCase().max(254),
   roleCode: z.string().min(1).max(60),
   branchId: z.string().min(1).max(100).optional(),
-});
+}).strict();
 
 export const setPasswordSchema = z.object({
   token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
   password: z.string().min(12).max(128),
-});
+}).strict();
 
 type CreateStaffInput = z.infer<typeof createStaffSchema>;
 type SetPasswordInput = z.infer<typeof setPasswordSchema>;
@@ -43,6 +44,12 @@ export async function reissueStaffSetup(access: AccessContext, email: string) {
   }
   const token = randomBytes(32).toString("base64url");
   await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${staff.id} FOR UPDATE`;
+    const current = await tx.user.findUnique({ where: { id: staff.id }, include: { role: true, branch: true, accounts: { select: { id: true } } } });
+    if (!current?.active || !current.role.active || current.branch?.active === false || current.accounts.length ||
+      (!access.isCentral && (current.branchId !== access.branchId || current.role.scope !== "BRANCH"))) {
+      throw new StaffSetupError("No pending staff account was found for this email.");
+    }
     await tx.staffSetupToken.deleteMany({ where: { userId: staff.id } });
     await tx.staffSetupToken.create({
       data: {
@@ -65,7 +72,7 @@ export async function reissueStaffSetup(access: AccessContext, email: string) {
 }
 
 export async function createStaff(access: AccessContext, input: CreateStaffInput) {
-  const role = await prisma.role.findUnique({ where: { code: input.roleCode } });
+  const role = await prisma.role.findUnique({ where: { code: input.roleCode }, include: { permissions: { include: { permission: true } } } });
   if (!role?.active) throw new StaffSetupError("Choose an active role.");
   if (role.scope === "CENTRAL" && input.branchId) {
     throw new StaffSetupError("Central staff cannot have a branch assignment.");
@@ -75,6 +82,9 @@ export async function createStaff(access: AccessContext, input: CreateStaffInput
   }
   if (!access.isCentral && (role.scope !== "BRANCH" || input.branchId !== access.branchId)) {
     throw new StaffSetupError("You can only create staff for your branch.");
+  }
+  if (!access.isCentral && role.permissions.some(({ permission }) => !access.permissions.has(permission.code))) {
+    throw new AccessError(403, "You cannot grant this role.");
   }
   const branch = input.branchId
     ? await prisma.branch.findUnique({ where: { id: input.branchId } })
@@ -106,6 +116,9 @@ export async function createStaff(access: AccessContext, input: CreateStaffInput
         },
         select: { id: true, name: true, email: true },
       });
+      if (branch && role.code === "DENTIST") {
+        await tx.staffProfile.create({ data: { userId: user.id, branchId: branch.id, designation: role.name } });
+      }
       await tx.auditEvent.create({
         data: {
           actorId: access.userId,
@@ -131,13 +144,14 @@ export async function setStaffPassword(input: SetPasswordInput) {
   const tokenHash = hashToken(input.token);
   const candidate = await prisma.staffSetupToken.findUnique({
     where: { tokenHash },
-    select: { usedAt: true, expiresAt: true },
+    select: { userId: true, usedAt: true, expiresAt: true },
   });
   if (!candidate || candidate.usedAt || candidate.expiresAt <= now) {
     throw new StaffSetupError("This setup link is invalid or expired.");
   }
   const passwordHash = await hashPassword(input.password);
   await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${candidate.userId} FOR UPDATE`;
     const setup = await tx.staffSetupToken.findUnique({
       where: { tokenHash },
       include: { user: { include: { role: true, branch: true, accounts: true } } },

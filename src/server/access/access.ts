@@ -31,12 +31,13 @@ export async function requireAccess(
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
     include: {
+      branch: { select: { active: true } },
       role: {
         include: { permissions: { include: { permission: true } } },
       },
     },
   });
-  if (!user?.active || !user.role.active) {
+  if (!user?.active || !user.role.active || user.branch?.active === false) {
     throw new AccessError(403, "This account is inactive.");
   }
 

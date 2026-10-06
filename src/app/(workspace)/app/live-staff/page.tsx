@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { AccessError, requireAccess } from "@/server/access/access";
 import { prisma } from "@/server/db/prisma";
 import { LiveStaff } from "@/features/workspace/live-staff";
+import { listStaff } from "@/server/staff/administration";
 
 export const metadata: Metadata = { title: "Staff account setup" };
 
@@ -18,10 +19,10 @@ export default async function LiveStaffPage() {
     }
     throw error;
   }
-  const [roles, branches] = await Promise.all([
+  const [roles, branches, staff] = await Promise.all([
     prisma.role.findMany({
       where: { active: true, ...(access.isCentral ? {} : { scope: "BRANCH" }) },
-      select: { code: true, name: true, scope: true },
+      select: { code: true, name: true, scope: true, permissions: { select: { permission: { select: { code: true } } } } },
       orderBy: { name: "asc" },
     }),
     prisma.branch.findMany({
@@ -31,6 +32,8 @@ export default async function LiveStaffPage() {
       select: { id: true, name: true },
       orderBy: { name: "asc" },
     }),
+    listStaff(access),
   ]);
-  return <LiveStaff roles={roles} branches={branches} />;
+  const manageableRoles = roles.filter((role) => access.isCentral || role.permissions.every(({ permission }) => access.permissions.has(permission.code)));
+  return <LiveStaff roles={manageableRoles.map((role) => ({ code: role.code, name: role.name, scope: role.scope, permissions: role.permissions.map(({ permission }) => permission.code) }))} branches={branches} initialStaff={staff} currentUserId={access.userId} />;
 }

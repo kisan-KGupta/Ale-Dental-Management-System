@@ -65,7 +65,6 @@ export function StaffLogin({ passwordReady = false }: { passwordReady?: boolean 
                 return;
               }
               router.push("/app/live-patients");
-              router.refresh();
             } catch {
               setSignInError("Could not reach the sign-in service. Try again.");
             } finally {

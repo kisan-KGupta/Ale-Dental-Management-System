@@ -53,6 +53,7 @@ test.afterAll(async () => {
   await db.query('DELETE FROM "Session" WHERE "userId" = ANY($1::text[])', [userIds]);
   await db.query('DELETE FROM "StaffSetupToken" WHERE "userId" = ANY($1::text[])', [userIds]);
   await db.query('DELETE FROM "Account" WHERE "userId" = ANY($1::text[])', [userIds]);
+  await db.query('DELETE FROM "StaffProfile" WHERE "userId" = ANY($1::text[])', [userIds]);
   await db.query('DELETE FROM "User" WHERE "id" = ANY($1::text[])', [userIds]);
   await db.end();
 });
@@ -82,7 +83,7 @@ test("real login saves a branch patient across refresh, logout revokes access, a
   await expect(page.getByText(patientName)).toHaveCount(0);
 });
 
-test("super admin creates a branch staff account and the staff member sets a password", async ({ page }) => {
+test("super admin provisions, disables and reactivates a branch staff account", async ({ page, browser }) => {
   await page.goto("/login");
   await page.getByLabel("Staff email").fill(adminEmail);
   await page.getByLabel("Password", { exact: true }).fill(password);
@@ -108,4 +109,33 @@ test("super admin creates a branch staff account and the staff member sets a pas
   await page.getByRole("button", { name: "Sign in to saved records" }).click();
   await expect(page).toHaveURL(/\/app\/live-patients$/);
   await expect(page.getByRole("cell", { name: "SYN-0002" })).toBeVisible();
+  await page.goto("/app/live-staff");
+  await expect(page.getByRole("heading", { name: "Access unavailable" })).toBeVisible();
+  const adminContext = await browser.newContext();
+  try {
+    const adminPage = await adminContext.newPage();
+    await adminPage.goto("/login");
+    await adminPage.getByLabel("Staff email").fill(adminEmail);
+    await adminPage.getByLabel("Password", { exact: true }).fill(password);
+    await adminPage.getByRole("button", { name: "Sign in to saved records" }).click();
+    await adminPage.getByRole("link", { name: "Manage staff" }).click();
+    await adminPage.getByRole("button", { name: `View Synthetic new staff ${newStaffEmail}` }).click();
+    await expect(adminPage.getByRole("heading", { name: "Synthetic new staff" })).toBeVisible();
+    await adminPage.getByRole("button", { name: "Deactivate account" }).click();
+    await expect(adminPage.getByRole("button", { name: "Reactivate account" })).toBeVisible();
+    await page.goto("/app/live-patients");
+    await expect(page).toHaveURL(/\/login$/);
+    await page.getByLabel("Staff email").fill(newStaffEmail);
+    await page.getByLabel("Password", { exact: true }).fill(newStaffPassword);
+    await page.getByRole("button", { name: "Sign in to saved records" }).click();
+    await expect(page.getByRole("alert")).toBeVisible();
+    await adminPage.getByRole("button", { name: "Reactivate account" }).click();
+    await adminPage.reload();
+    await adminPage.getByRole("button", { name: `View Synthetic new staff ${newStaffEmail}` }).click();
+    await expect(adminPage.getByRole("button", { name: "Deactivate account" })).toBeVisible();
+    await page.getByRole("button", { name: "Sign in to saved records" }).click();
+    await expect(page).toHaveURL(/\/app\/live-patients$/);
+  } finally {
+    await adminContext.close();
+  }
 });
