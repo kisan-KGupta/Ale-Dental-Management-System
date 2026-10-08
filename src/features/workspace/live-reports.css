@@ -1,0 +1,18 @@
+.live-reports-content { max-width: 1220px; }
+.live-patients-bar nav { display: flex; gap: 18px; align-items: center; }
+.live-report-filters { display: grid; grid-template-columns: repeat(4, minmax(150px, 1fr)) auto; gap: 14px; align-items: end; }
+.live-report-filters label { display: grid; gap: 7px; color: #172451; font-weight: 700; }
+.live-report-filters input, .live-report-filters select { min-height: 43px; border: 1px solid #bac6d8; border-radius: 8px; padding: 8px 10px; background: #fff; color: #172451; font: inherit; }
+.live-report-filters button { min-height: 43px; border: 0; border-radius: 8px; padding: 0 18px; background: #24358b; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.live-report-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.live-report-metrics article { padding: 18px; border: 1px solid #d8dfeb; border-radius: 12px; background: #fff; display: grid; gap: 7px; }
+.live-report-metrics span { color: #52627f; font-size: 13px; }
+.live-report-metrics strong { color: #172451; font-size: 22px; }
+.live-report-table h2 { margin: 0 0 14px; color: #172451; font-size: 21px; }
+.live-report-table > p { color: #52627f; }
+.live-report-scroll { overflow-x: auto; }
+.live-report-table table { width: 100%; border-collapse: collapse; min-width: 680px; }
+.live-report-table th, .live-report-table td { padding: 12px; border-bottom: 1px solid #e2e7ef; text-align: left; vertical-align: top; color: #293a59; }
+.live-report-table th { color: #172451; background: #f6f8fc; font-size: 13px; }
+@media (max-width: 850px) { .live-report-filters { grid-template-columns: 1fr 1fr; } .live-report-metrics { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .live-report-filters, .live-report-metrics { grid-template-columns: 1fr; } .live-patients-bar nav { gap: 10px; font-size: 13px; } }

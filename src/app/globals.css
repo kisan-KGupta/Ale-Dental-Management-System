@@ -4,10 +4,11 @@
   --color-brand: #24358b;
   --color-ink: #0f172a;
   --color-accent: #f58220;
-  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: var(--font-jakarta);
 }
 
 :root {
+  --font-jakarta: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --blue: #24358b;
   --blue-hover: #1e2c73;
   --navy: #172451;

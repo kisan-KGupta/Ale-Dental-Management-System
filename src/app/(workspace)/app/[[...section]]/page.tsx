@@ -40,6 +40,9 @@ export default async function WorkspacePage({
   if (selected === "appointments" && await auth.api.getSession({ headers: await headers() })) {
     redirect("/app/live-appointments");
   }
+  if (selected === "reports" && await auth.api.getSession({ headers: await headers() })) {
+    redirect("/app/live-reports");
+  }
   const query = (await searchParams).q || "";
   return (
     <Workspace
