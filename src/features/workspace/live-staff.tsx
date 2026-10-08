@@ -134,6 +134,7 @@ export function LiveStaff({ roles, branches, initialStaff, currentUserId }: { ro
   return <main className="live-patients-page">
     <header className="live-patients-bar">
       <Link href="/" className="live-patients-brand">Ale Dental</Link>
+      <Link href="/app/live-dashboard">Dashboard</Link>
       <Link href="/app/live-patients">Saved patients</Link>
     </header>
     <div className="live-patients-content live-staff-content">

@@ -69,7 +69,7 @@ export function LiveVisits({ branches, initialBranchId, initialDate, patientId, 
 
   return <main className="live-patients-page">
     <header className="live-patients-bar"><Link className="live-patients-brand" href="/">Ale Dental</Link><div>
-      <Link href="/app/live-appointments">Appointments</Link><Link href="/app/live-patients">Patient directory</Link>
+      <Link href="/app/live-dashboard">Dashboard</Link><Link href="/app/live-appointments">Appointments</Link><Link href="/app/live-patients">Patient directory</Link>
       <button type="button" onClick={async () => { const result = await authClient.signOut(); if (result.error) setError("Sign-out failed. Try again."); else { router.replace("/login"); router.refresh(); } }}>Sign out</button>
     </div></header>
     <div className="live-patients-content">

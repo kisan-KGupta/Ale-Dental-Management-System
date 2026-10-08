@@ -39,8 +39,8 @@ test("staff books, reloads, reschedules and cancels a saved appointment", async 
   await page.getByLabel("Staff email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in to saved records" }).click();
-  await expect(page).toHaveURL(/\/app\/live-patients$/, { timeout: 15000 });
-  await page.getByRole("link", { name: "Appointments" }).click();
+  await expect(page).toHaveURL(/\/app\/live-dashboard$/, { timeout: 15000 });
+  await page.getByRole("navigation", { name: "Persistent workspace navigation" }).getByRole("link", { name: "Appointments" }).click();
   await expect(page.getByRole("heading", { name: "Appointments" })).toBeVisible();
   await page.getByRole("region", { name: "Book appointment" }).getByLabel("Registered patient").selectOption({ label: "SYN-0001 · Synthetic Patient One" });
   await page.getByRole("region", { name: "Book appointment" }).getByLabel("Dentist").selectOption({ label: "Synthetic Dentist One" });

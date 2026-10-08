@@ -37,6 +37,9 @@ export default async function WorkspacePage({
     !sections.includes(selected as WorkspaceSection)
   )
     notFound();
+  if (selected === "overview" && await auth.api.getSession({ headers: await headers() })) {
+    redirect("/app/live-dashboard");
+  }
   if (selected === "appointments" && await auth.api.getSession({ headers: await headers() })) {
     redirect("/app/live-appointments");
   }

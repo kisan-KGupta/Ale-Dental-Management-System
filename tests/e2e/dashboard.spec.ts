@@ -1,0 +1,92 @@
+import "dotenv/config";
+import { randomUUID } from "node:crypto";
+import { hashPassword } from "better-auth/crypto";
+import { expect, test } from "@playwright/test";
+import { Client } from "pg";
+import { nepalToday } from "../../src/lib/dates";
+
+const userId = randomUUID();
+const email = `${userId}@example.invalid`;
+const password = "SyntheticDashboardBrowser!123456789";
+const patientIds = [randomUUID(), randomUUID()];
+const patientNames = [`Synthetic dashboard browser B1 ${randomUUID().slice(0, 6)}`, `Synthetic dashboard browser B2 ${randomUUID().slice(0, 6)}`];
+const appointmentIds = [randomUUID(), randomUUID()];
+const connectionString = process.env.DATABASE_URL;
+if (!connectionString) throw new Error("DATABASE_URL is required for browser acceptance.");
+const db = new Client({ connectionString });
+let branchOneId = "";
+let branchTwoId = "";
+
+test.beforeAll(async () => {
+  await db.connect();
+  const role = await db.query<{ id: string }>('SELECT "id" FROM "Role" WHERE "code" = $1', ["SUPER_ADMIN"]);
+  const branches = await db.query<{ id: string; code: string }>('SELECT "id", "code" FROM "Branch" WHERE "code" IN ($1, $2)', ["B1", "B2"]);
+  const doctors = await db.query<{ id: string; branchId: string }>('SELECT sp."id", sp."branchId" FROM "StaffProfile" sp JOIN "User" u ON u."id" = sp."userId" JOIN "Role" r ON r."id" = u."roleId" WHERE r."code" = $1 AND sp."branchId" = ANY($2::text[])', ["DENTIST", branches.rows.map((branch) => branch.id)]);
+  if (!role.rows[0] || branches.rows.length !== 2 || doctors.rows.length < 2) throw new Error("Synthetic roles, branches and dentists are required.");
+  branchOneId = branches.rows.find((branch) => branch.code === "B1")?.id ?? "";
+  branchTwoId = branches.rows.find((branch) => branch.code === "B2")?.id ?? "";
+  await db.query('INSERT INTO "User" ("id", "name", "email", "roleId", "updatedAt") VALUES ($1, $2, $3, $4, NOW())', [userId, "Synthetic dashboard browser admin", email, role.rows[0].id]);
+  await db.query('INSERT INTO "Account" ("id", "providerId", "accountId", "userId", "password", "updatedAt") VALUES ($1, $2, $3, $4, $5, NOW())', [randomUUID(), "credential", userId, userId, await hashPassword(password)]);
+  for (const [index, branchId] of [branchOneId, branchTwoId].entries()) {
+    const doctor = doctors.rows.find((item) => item.branchId === branchId);
+    if (!doctor) throw new Error("Each synthetic branch needs a dentist.");
+    await db.query('INSERT INTO "Patient" ("id", "patientNumber", "name", "updatedAt") VALUES ($1, $2, $3, NOW())', [patientIds[index], `SYN-DB-${randomUUID().slice(0, 8)}`, patientNames[index]]);
+    await db.query('INSERT INTO "BranchPatient" ("branchId", "patientId") VALUES ($1, $2)', [branchId, patientIds[index]]);
+    await db.query('INSERT INTO "Appointment" ("id", "branchId", "patientId", "doctorId", "date", "startTime", "endTime", "status", "updatedAt") VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())', [appointmentIds[index], branchId, patientIds[index], doctor.id, nepalToday(), "10:00", "10:30", "CONFIRMED"]);
+  }
+});
+
+test.afterAll(async () => {
+  await db.query('DELETE FROM "Appointment" WHERE "id" = ANY($1::text[])', [appointmentIds]);
+  await db.query('DELETE FROM "BranchPatient" WHERE "patientId" = ANY($1::text[])', [patientIds]);
+  await db.query('DELETE FROM "Patient" WHERE "id" = ANY($1::text[])', [patientIds]);
+  await db.query('DELETE FROM "Session" WHERE "userId" = $1', [userId]);
+  await db.query('DELETE FROM "Account" WHERE "userId" = $1', [userId]);
+  await db.query('DELETE FROM "User" WHERE "id" = $1', [userId]);
+  await db.end();
+});
+
+test("saved-record login opens the real dashboard with scoped data and persistent navigation", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto("/login");
+  await page.getByLabel("Staff email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Sign in to saved records" }).click();
+  await expect(page).toHaveURL(/\/app\/live-dashboard$/, { timeout: 20_000 });
+  await expect(page.getByRole("heading", { name: /Welcome back/ })).toBeVisible();
+  await expect(page.getByText("Persistent records")).toBeVisible();
+  await expect(page.getByText(patientNames[0])).toBeVisible();
+  await expect(page.getByText(patientNames[1])).toBeVisible();
+  await expect(page.getByText("Total patients")).toBeVisible();
+  await expect(page.getByText("Collected today")).toBeVisible();
+
+  await page.getByLabel("Dashboard branch scope").selectOption(branchOneId);
+  await expect(page).toHaveURL(new RegExp(`branchId=${branchOneId}`));
+  await expect(page.getByText(patientNames[0])).toBeVisible();
+  await expect(page.getByText(patientNames[1])).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Patients", exact: true }).first().click();
+  await expect(page.getByRole("heading", { name: "Patient directory" })).toBeVisible();
+  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("link", { name: "Appointments", exact: true }).first().click();
+  await expect(page.getByRole("heading", { name: "Appointments" })).toBeVisible();
+  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("link", { name: "Billing", exact: true }).first().click();
+  await expect(page.getByRole("heading", { name: "Invoices and payments" })).toBeVisible();
+  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("link", { name: "Reports", exact: true }).first().click();
+  await expect(page.getByRole("heading", { name: "Reports and audit" })).toBeVisible();
+  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("link", { name: "Manage staff", exact: true }).first().click();
+  await expect(page.getByRole("heading", { name: "Set up a staff account" })).toBeVisible();
+  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.getByRole("button", { name: "Enter demo workspace" }).click();
+  await expect(page).toHaveURL(/\/app$/);
+  await expect(page.getByText("Demo workspace")).toBeVisible();
+  await page.goto("/app/patients");
+  await expect(page.getByText(patientNames[0])).toHaveCount(0);
+  await expect(page.getByText(patientNames[1])).toHaveCount(0);
+});

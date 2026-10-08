@@ -72,13 +72,13 @@ async function signIn(page: import("@playwright/test").Page, email: string) {
   await page.getByLabel("Staff email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in to saved records" }).click();
-  await expect(page).toHaveURL(/\/app\/live-patients$/, { timeout: 20_000 });
+  await expect(page).toHaveURL(/\/app\/live-dashboard$/, { timeout: 20_000 });
 }
 
 test("authorized reports and audit filters persist while unauthorized staff are rejected", async ({ page, browser }) => {
   test.setTimeout(60_000);
   await signIn(page, adminEmail);
-  await page.getByRole("link", { name: "Reports", exact: true }).click();
+  await page.getByRole("navigation", { name: "Persistent workspace navigation" }).getByRole("link", { name: "Reports", exact: true }).click();
   await expect(page).toHaveURL(/\/app\/live-reports/);
   await expect(page.getByRole("heading", { name: "Reports and audit" })).toBeVisible();
   await page.locator('input[name="from"]').fill("2026-10-01");

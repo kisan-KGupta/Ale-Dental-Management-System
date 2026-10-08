@@ -66,7 +66,8 @@ test("real login saves a branch patient across refresh, logout revokes access, a
   await expect(page.getByRole("alert")).toBeVisible();
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in to saved records" }).click();
-  await expect(page).toHaveURL(/\/app\/live-patients$/);
+  await expect(page).toHaveURL(/\/app\/live-dashboard$/);
+  await page.getByRole("navigation", { name: "Persistent workspace navigation" }).getByRole("link", { name: "Patients", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Patient directory" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "SYN-0002" })).toBeVisible();
   await page.getByRole("region", { name: "Register a patient" }).getByLabel("Full name").fill(patientName);
@@ -88,8 +89,8 @@ test("super admin provisions, disables and reactivates a branch staff account", 
   await page.getByLabel("Staff email").fill(adminEmail);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in to saved records" }).click();
-  await expect(page).toHaveURL(/\/app\/live-patients$/);
-  await page.getByRole("link", { name: "Manage staff" }).click();
+  await expect(page).toHaveURL(/\/app\/live-dashboard$/);
+  await page.getByRole("navigation", { name: "Persistent workspace navigation" }).getByRole("link", { name: "Manage staff" }).click();
   await expect(page.getByRole("heading", { name: "Set up a staff account" })).toBeVisible();
   await page.getByLabel("Full name").fill("Synthetic new staff");
   await page.getByLabel("Staff email").fill(newStaffEmail);
@@ -107,7 +108,8 @@ test("super admin provisions, disables and reactivates a branch staff account", 
   await page.getByLabel("Staff email").fill(newStaffEmail);
   await page.getByLabel("Password", { exact: true }).fill(newStaffPassword);
   await page.getByRole("button", { name: "Sign in to saved records" }).click();
-  await expect(page).toHaveURL(/\/app\/live-patients$/);
+  await expect(page).toHaveURL(/\/app\/live-dashboard$/);
+  await page.getByRole("navigation", { name: "Persistent workspace navigation" }).getByRole("link", { name: "Patients", exact: true }).click();
   await expect(page.getByRole("cell", { name: "SYN-0002" })).toBeVisible();
   await page.goto("/app/live-staff");
   await expect(page.getByRole("heading", { name: "Access unavailable" })).toBeVisible();
@@ -118,7 +120,7 @@ test("super admin provisions, disables and reactivates a branch staff account", 
     await adminPage.getByLabel("Staff email").fill(adminEmail);
     await adminPage.getByLabel("Password", { exact: true }).fill(password);
     await adminPage.getByRole("button", { name: "Sign in to saved records" }).click();
-    await adminPage.getByRole("link", { name: "Manage staff" }).click();
+    await adminPage.getByRole("navigation", { name: "Persistent workspace navigation" }).getByRole("link", { name: "Manage staff" }).click();
     await adminPage.getByRole("button", { name: `View Synthetic new staff ${newStaffEmail}` }).click();
     await expect(adminPage.getByRole("heading", { name: "Synthetic new staff" })).toBeVisible();
     await adminPage.getByRole("button", { name: "Deactivate account" }).click();
@@ -134,7 +136,7 @@ test("super admin provisions, disables and reactivates a branch staff account", 
     await adminPage.getByRole("button", { name: `View Synthetic new staff ${newStaffEmail}` }).click();
     await expect(adminPage.getByRole("button", { name: "Deactivate account" })).toBeVisible();
     await page.getByRole("button", { name: "Sign in to saved records" }).click();
-    await expect(page).toHaveURL(/\/app\/live-patients$/);
+    await expect(page).toHaveURL(/\/app\/live-dashboard$/);
   } finally {
     await adminContext.close();
   }

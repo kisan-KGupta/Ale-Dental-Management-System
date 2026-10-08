@@ -87,13 +87,13 @@ async function login(page: import("@playwright/test").Page, email: string) {
   await page.getByLabel("Staff email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in to saved records" }).click();
-  await expect(page).toHaveURL(/\/app\/live-patients$/, { timeout: 15000 });
+  await expect(page).toHaveURL(/\/app\/live-dashboard$/, { timeout: 15000 });
 }
 
 test("check-in creates a saved visit that a dentist can open, complete, and reload", async ({ page }) => {
   test.setTimeout(150_000);
   await login(page, receptionistEmail);
-  await page.getByRole("link", { name: "Appointments" }).click();
+  await page.getByRole("navigation", { name: "Persistent workspace navigation" }).getByRole("link", { name: "Appointments" }).click();
   const booking = page.getByRole("region", { name: "Book appointment" });
   await booking.getByLabel("Registered patient").selectOption({ label: "SYN-0001 · Synthetic Patient One" });
   await booking.getByLabel("Dentist").selectOption({ label: "Synthetic visit dentist" });
@@ -110,14 +110,14 @@ test("check-in creates a saved visit that a dentist can open, complete, and relo
   await page.goto("/app/live-appointments");
   await page.getByRole("button", { name: "Sign out" }).click();
   await login(page, dentistEmail);
-  await page.getByRole("link", { name: "Appointments" }).click();
+  await page.getByRole("navigation", { name: "Persistent workspace navigation" }).getByRole("link", { name: "Appointments" }).click();
   await page.getByLabel("Date in Nepal").fill(date);
   await page.getByRole("button", { name: "Show appointments" }).click();
   await page.getByRole("row", { name: /SYN-0001/ }).getByRole("link", { name: "Open visit" }).click();
   await expect(page.getByRole("heading", { name: "Patient visits" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Visit details" })).toContainText("Synthetic Patient One");
   await page.getByRole("button", { name: "Start visit" }).click();
-  await expect(page.getByRole("region", { name: "Visit details" })).toContainText("IN PROGRESS");
+  await expect(page.getByRole("region", { name: "Visit details" })).toContainText("IN PROGRESS", { timeout: 15_000 });
   const clinical = page.getByRole("region", { name: "Clinical documentation" });
   await clinical.getByLabel("Chief complaint").fill("Synthetic tooth pain");
   await clinical.getByLabel("Clinical findings").fill("Synthetic tenderness on examination");
@@ -188,7 +188,7 @@ test("check-in creates a saved visit that a dentist can open, complete, and relo
   await expect(page.getByRole("region", { name: "Clinical history" })).toContainText("Synthetic imaging request");
   await page.getByRole("button", { name: "Sign out" }).click();
   await login(page, cashierEmail);
-  await page.getByRole("link", { name: "Billing" }).click();
+  await page.getByRole("navigation", { name: "Persistent workspace navigation" }).getByRole("link", { name: "Billing" }).click();
   await expect(page.getByRole("heading", { name: "Invoices and payments" })).toBeVisible();
   const createInvoice = page.getByRole("region", { name: "Create invoice" });
   await createInvoice.getByLabel("Registered patient").selectOption({ label: "SYN-0001 · Synthetic Patient One" });

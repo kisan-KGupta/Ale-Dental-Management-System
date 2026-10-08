@@ -139,6 +139,7 @@ export function LiveAppointments({ branches, initialDate, initialAppointments, i
 
   return <main className="live-patients-page">
     <header className="live-patients-bar"><Link className="live-patients-brand" href="/">Ale Dental</Link><div>
+      <Link href="/app/live-dashboard">Dashboard</Link>
       <Link href="/app/live-patients">Patient directory</Link>
       {canReadVisits && <Link href="/app/live-visits">Visits</Link>}
       <span>Saved staff records</span>

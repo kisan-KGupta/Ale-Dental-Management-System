@@ -4,6 +4,7 @@ import { PatientInputError } from "@/server/patients/register-patient";
 import { StaffSetupError } from "@/server/auth/staff-setup";
 import { StaffAdminError } from "@/server/staff/administration";
 import { ReportError } from "@/server/reports/reports";
+import { DashboardError } from "@/server/dashboard/summary";
 import { SchedulingError } from "@/server/scheduling/appointments";
 import { VisitError } from "@/server/visits/visits";
 import { ClinicalNoteError } from "@/server/clinical/notes";
@@ -36,6 +37,9 @@ export function errorResponse(error: unknown): Response {
     return Response.json({ error: error.message }, { status: error.status });
   }
   if (error instanceof ReportError) {
+    return Response.json({ error: error.message }, { status: error.status });
+  }
+  if (error instanceof DashboardError) {
     return Response.json({ error: error.message }, { status: error.status });
   }
   if (error instanceof SchedulingError) {

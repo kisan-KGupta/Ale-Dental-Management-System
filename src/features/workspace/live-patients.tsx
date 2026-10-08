@@ -165,6 +165,7 @@ export function LivePatients({
       <header className="live-patients-bar">
         <Link href="/" className="live-patients-brand">Ale Dental</Link>
         <div>
+          <Link href="/app/live-dashboard">Dashboard</Link>
           <Link href="/app/live-appointments">Appointments</Link>
           {canReadVisits && <Link href="/app/live-visits">Visits</Link>}
           {canReadBilling && <Link href="/app/live-billing">Billing</Link>}
