@@ -7,6 +7,8 @@ import { nepalToday } from "../../src/lib/dates";
 
 const userId = randomUUID();
 const email = `${userId}@example.invalid`;
+const branchUserId = randomUUID();
+const branchEmail = `${branchUserId}@example.invalid`;
 const password = "SyntheticDashboardBrowser!123456789";
 const patientIds = [randomUUID(), randomUUID()];
 const patientNames = [`Synthetic dashboard browser B1 ${randomUUID().slice(0, 6)}`, `Synthetic dashboard browser B2 ${randomUUID().slice(0, 6)}`];
@@ -20,13 +22,16 @@ let branchTwoId = "";
 test.beforeAll(async () => {
   await db.connect();
   const role = await db.query<{ id: string }>('SELECT "id" FROM "Role" WHERE "code" = $1', ["SUPER_ADMIN"]);
+  const branchRole = await db.query<{ id: string }>('SELECT "id" FROM "Role" WHERE "code" = $1', ["RECEPTIONIST"]);
   const branches = await db.query<{ id: string; code: string }>('SELECT "id", "code" FROM "Branch" WHERE "code" IN ($1, $2)', ["B1", "B2"]);
   const doctors = await db.query<{ id: string; branchId: string }>('SELECT sp."id", sp."branchId" FROM "StaffProfile" sp JOIN "User" u ON u."id" = sp."userId" JOIN "Role" r ON r."id" = u."roleId" WHERE r."code" = $1 AND sp."branchId" = ANY($2::text[])', ["DENTIST", branches.rows.map((branch) => branch.id)]);
-  if (!role.rows[0] || branches.rows.length !== 2 || doctors.rows.length < 2) throw new Error("Synthetic roles, branches and dentists are required.");
+  if (!role.rows[0] || !branchRole.rows[0] || branches.rows.length !== 2 || doctors.rows.length < 2) throw new Error("Synthetic roles, branches and dentists are required.");
   branchOneId = branches.rows.find((branch) => branch.code === "B1")?.id ?? "";
   branchTwoId = branches.rows.find((branch) => branch.code === "B2")?.id ?? "";
   await db.query('INSERT INTO "User" ("id", "name", "email", "roleId", "updatedAt") VALUES ($1, $2, $3, $4, NOW())', [userId, "Synthetic dashboard browser admin", email, role.rows[0].id]);
   await db.query('INSERT INTO "Account" ("id", "providerId", "accountId", "userId", "password", "updatedAt") VALUES ($1, $2, $3, $4, $5, NOW())', [randomUUID(), "credential", userId, userId, await hashPassword(password)]);
+  await db.query('INSERT INTO "User" ("id", "name", "email", "roleId", "branchId", "updatedAt") VALUES ($1, $2, $3, $4, $5, NOW())', [branchUserId, "Synthetic branch receptionist", branchEmail, branchRole.rows[0].id, branchOneId]);
+  await db.query('INSERT INTO "Account" ("id", "providerId", "accountId", "userId", "password", "updatedAt") VALUES ($1, $2, $3, $4, $5, NOW())', [randomUUID(), "credential", branchUserId, branchUserId, await hashPassword(password)]);
   for (const [index, branchId] of [branchOneId, branchTwoId].entries()) {
     const doctor = doctors.rows.find((item) => item.branchId === branchId);
     if (!doctor) throw new Error("Each synthetic branch needs a dentist.");
@@ -40,10 +45,39 @@ test.afterAll(async () => {
   await db.query('DELETE FROM "Appointment" WHERE "id" = ANY($1::text[])', [appointmentIds]);
   await db.query('DELETE FROM "BranchPatient" WHERE "patientId" = ANY($1::text[])', [patientIds]);
   await db.query('DELETE FROM "Patient" WHERE "id" = ANY($1::text[])', [patientIds]);
-  await db.query('DELETE FROM "Session" WHERE "userId" = $1', [userId]);
-  await db.query('DELETE FROM "Account" WHERE "userId" = $1', [userId]);
-  await db.query('DELETE FROM "User" WHERE "id" = $1', [userId]);
+  await db.query('DELETE FROM "Session" WHERE "userId" = ANY($1::text[])', [[userId, branchUserId]]);
+  await db.query('DELETE FROM "Account" WHERE "userId" = ANY($1::text[])', [[userId, branchUserId]]);
+  await db.query('DELETE FROM "User" WHERE "id" = ANY($1::text[])', [[userId, branchUserId]]);
   await db.end();
+});
+
+test("branch dashboard stays scoped and core navigation remains usable at laptop, tablet, and mobile widths", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto("/login");
+  await page.getByLabel("Staff email").fill(branchEmail);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Sign in to saved records" }).click();
+  await expect(page).toHaveURL(/\/app\/live-dashboard$/, { timeout: 20_000 });
+  await expect(page.getByText(patientNames[0])).toBeVisible();
+  await expect(page.getByText(patientNames[1])).toHaveCount(0);
+  await expect(page.getByLabel("Dashboard branch scope")).toHaveCount(0);
+  await expect(page.getByText("Collected today")).toHaveCount(0);
+  const nav = page.getByRole("navigation", { name: "Persistent workspace navigation" });
+  await expect(nav.getByRole("link", { name: "Manage staff" })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "Billing" })).toHaveCount(0);
+
+  for (const width of [1366, 820, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(page.getByRole("heading", { name: /Welcome back/ })).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow, `dashboard overflows at ${width}px`).toBeLessThanOrEqual(2);
+  }
+  await page.getByRole("button", { name: "Open workspace navigation" }).click();
+  await nav.getByRole("link", { name: "Patients" }).click();
+  await expect(page.getByRole("heading", { name: "Patient directory" })).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow, "patients page overflows at mobile width").toBeLessThanOrEqual(2);
+  await expect(page.getByRole("navigation", { name: "Persistent workspace navigation" }).getByRole("link", { name: "Billing" })).toHaveCount(0);
 });
 
 test("saved-record login opens the real dashboard with scoped data and persistent navigation", async ({ page }) => {

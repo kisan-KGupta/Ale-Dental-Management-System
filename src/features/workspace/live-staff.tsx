@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { SavedWorkspaceHeader } from "./saved-workspace-header";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import "./live-patients.css";
@@ -10,7 +10,7 @@ type Branch = { id: string; name: string };
 type Staff = { id: string; name: string; email: string; active: boolean; branchId: string | null; branchName: string; role: { code: string; name: string; scope: "CENTRAL" | "BRANCH" }; profile: { designation: string; specialty: string | null; licenseNumber: string | null } | null; updatedAt: string; setupStatus: string };
 type Detail = { staff: Staff; audit: { id: string; action: string; createdAt: string; actorName: string }[]; passwordRecoveryAvailable: boolean };
 
-export function LiveStaff({ roles, branches, initialStaff, currentUserId }: { roles: Role[]; branches: Branch[]; initialStaff: Staff[]; currentUserId: string }) {
+export function LiveStaff({ roles, branches, initialStaff, currentUserId, navigationPermissions }: { roles: Role[]; branches: Branch[]; initialStaff: Staff[]; currentUserId: string; navigationPermissions: string[] }) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -132,11 +132,7 @@ export function LiveStaff({ roles, branches, initialStaff, currentUserId }: { ro
     : "";
 
   return <main className="live-patients-page">
-    <header className="live-patients-bar">
-      <Link href="/" className="live-patients-brand">Ale Dental</Link>
-      <Link href="/app/live-dashboard">Dashboard</Link>
-      <Link href="/app/live-patients">Saved patients</Link>
-    </header>
+    <SavedWorkspaceHeader permissions={navigationPermissions} onError={setError} />
     <div className="live-patients-content live-staff-content">
       <div className="live-patients-heading"><div>
         <p className="live-patients-kicker">PERSISTENT WORKSPACE · STAFF ACCESS</p>

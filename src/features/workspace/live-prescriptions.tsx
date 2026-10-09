@@ -2,12 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import { LivePrintSheet } from "./live-print";
 
 type Medicine = { name: string; dosage: string; frequency: string; duration: string; instructions: string };
 type Prescription = { id: string; doctorName: string; authorName: string; date: string; notes: string | null; medicines: Medicine[] };
 const blank = (): Medicine => ({ name: "", dosage: "", frequency: "", duration: "", instructions: "" });
 
-export function LivePrescriptions({ visitId, canPrescribe }: { visitId: string; canPrescribe: boolean }) {
+type VisitPrintContext = { branchName: string; patientName: string; patientNumber: string; date: string };
+
+export function LivePrescriptions({ visitId, canPrescribe, visit }: { visitId: string; canPrescribe: boolean; visit: VisitPrintContext }) {
   const router = useRouter();
   const [prescriptions, setPrescriptions] = useState<Prescription[]>([]);
   const [history, setHistory] = useState<Prescription[]>([]);
@@ -17,6 +20,7 @@ export function LivePrescriptions({ visitId, canPrescribe }: { visitId: string; 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [printId, setPrintId] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -53,13 +57,15 @@ export function LivePrescriptions({ visitId, canPrescribe }: { visitId: string; 
     finally { setSaving(false); }
   }
 
-  const render = (prescription: Prescription) => <article className="live-clinical-note" key={prescription.id}>
+  const printable = prescriptions.find((item) => item.id === printId);
+  const render = (prescription: Prescription, currentVisit: boolean) => <article className="live-clinical-note" key={prescription.id}>
     <p><strong>{prescription.date}</strong> · Dentist {prescription.doctorName} · Recorded by {prescription.authorName}</p>
     <ol className="live-treatment-items">{prescription.medicines.map((medicine, index) => <li key={`${prescription.id}-${index}`}>
       <strong>{medicine.name}</strong> · {medicine.dosage} · {medicine.frequency} · {medicine.duration}
       {medicine.instructions && <p>{medicine.instructions}</p>}
     </li>)}</ol>
     {prescription.notes && <p>{prescription.notes}</p>}
+    {currentVisit && <button type="button" onClick={() => setPrintId(prescription.id)}>Preview prescription print</button>}
   </article>;
 
   return <section className="live-clinical-workspace" aria-label="Prescriptions">
@@ -81,8 +87,14 @@ export function LivePrescriptions({ visitId, canPrescribe }: { visitId: string; 
       <button type="submit" disabled={saving}>{saving ? "Saving…" : "Save prescription"}</button>
     </form>}
     <h4>This visit</h4>
-    {loading ? <p>Loading prescriptions…</p> : prescriptions.length ? prescriptions.map(render) : <p>No prescription saved for this visit.</p>}
+    {loading ? <p>Loading prescriptions…</p> : prescriptions.length ? prescriptions.map((item) => render(item, true)) : <p>No prescription saved for this visit.</p>}
     <h4>Previous prescriptions at this branch</h4>
-    {!loading && (history.length ? history.map(render) : <p>No previous prescriptions available.</p>)}
+    {!loading && (history.length ? history.map((item) => render(item, false)) : <p>No previous prescriptions available.</p>)}
+    {printable && <LivePrintSheet title="Prescription" branch={visit.branchName} onClose={() => setPrintId("")}>
+      <dl className="live-print-details"><dt>Patient</dt><dd>{visit.patientNumber} · {visit.patientName}</dd><dt>Visit date</dt><dd>{visit.date}</dd><dt>Prescription date</dt><dd>{printable.date}</dd><dt>Visit reference</dt><dd>{visitId}</dd><dt>Prescriber / dentist</dt><dd>{printable.doctorName}</dd><dt>Recorded by</dt><dd>{printable.authorName}</dd></dl>
+      <table><thead><tr><th>Medicine</th><th>Dosage</th><th>Frequency</th><th>Duration</th><th>Instructions</th></tr></thead><tbody>{printable.medicines.map((medicine, index) => <tr key={index}><td>{medicine.name}</td><td>{medicine.dosage}</td><td>{medicine.frequency}</td><td>{medicine.duration}</td><td>{medicine.instructions || "—"}</td></tr>)}</tbody></table>
+      {printable.notes && <p><strong>Clinical instructions / note:</strong> {printable.notes}</p>}
+      <p>Prescriber review and signing policy pending clinic approval.</p>
+    </LivePrintSheet>}
   </section>;
 }

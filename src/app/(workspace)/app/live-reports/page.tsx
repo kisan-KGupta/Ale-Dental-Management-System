@@ -23,5 +23,5 @@ export default async function LiveReportsPage({ searchParams }: { searchParams: 
   const canAudit = access.permissions.has("staff.manage");
   const auditFilters = { ...(query.actorId ? { actorId: query.actorId } : {}), ...(query.action ? { action: query.action } : {}), ...(query.subject ? { subject: query.subject } : {}) };
   const [options, reports, events] = await Promise.all([reportOptions(access), operationalReports(scopedAccess, input), canAudit ? auditEvents(scopedAccess, { from: input.from, to: input.to, ...(input.branchId ? { branchId: input.branchId } : {}), ...auditFilters }) : Promise.resolve([])]);
-  return <LiveReports options={options} reports={reports} events={events} canAudit={canAudit} auditFilters={auditFilters} />;
+  return <LiveReports options={options} reports={reports} events={events} canAudit={canAudit} auditFilters={auditFilters} navigationPermissions={[...access.permissions]} />;
 }

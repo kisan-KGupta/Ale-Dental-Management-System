@@ -38,5 +38,5 @@ export default async function LiveVisitsPage({ searchParams }: {
     patientId={query.patientId ?? ""} initialVisitId={query.visitId ?? ""} initialVisits={visits}
     canWrite={access.permissions.has("clinical.write")} canPrescribe={access.permissions.has("prescriptions.write")}
     canReadBilling={access.permissions.has("billing.read")}
-    currentStaffProfileId={currentStaff?.id ?? null} isCentral={access.isCentral} />;
+    currentStaffProfileId={currentStaff?.id ?? null} isCentral={access.isCentral} navigationPermissions={[...access.permissions]} />;
 }

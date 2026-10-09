@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { SavedWorkspaceHeader } from "./saved-workspace-header";
 import "./live-patients.css";
 import "./live-reports.css";
 
@@ -16,11 +16,11 @@ type Reports = {
 type AuditEvent = { id: string; actorName: string; action: string; subject: string; subjectId: string; branchName: string; createdAt: string };
 const money = (paisa: string) => new Intl.NumberFormat("en-NP", { style: "currency", currency: "NPR", maximumFractionDigits: 2 }).format(Number(BigInt(paisa)) / 100);
 
-export function LiveReports({ options, reports, events, canAudit, auditFilters }: { options: Options; reports: Reports; events: AuditEvent[]; canAudit: boolean; auditFilters: { actorId?: string; action?: string; subject?: string } }) {
+export function LiveReports({ options, reports, events, canAudit, auditFilters, navigationPermissions }: { options: Options; reports: Reports; events: AuditEvent[]; canAudit: boolean; auditFilters: { actorId?: string; action?: string; subject?: string }; navigationPermissions: string[] }) {
   const selectedBranch = reports.scope.branchId ?? "";
   const doctors = options.doctors.filter((doctor) => !selectedBranch || doctor.branchId === selectedBranch);
   return <main className="live-patients-page live-reports-page">
-    <header className="live-patients-bar"><Link href="/" className="live-patients-brand">Ale Dental</Link><nav><Link href="/app/live-dashboard">Dashboard</Link><Link href="/app/live-patients">Patients</Link><Link href="/app/live-appointments">Appointments</Link><Link href="/app/live-billing">Billing</Link></nav></header>
+    <SavedWorkspaceHeader permissions={navigationPermissions} />
     <div className="live-patients-content live-reports-content">
       <div className="live-patients-heading"><div><p className="live-patients-kicker">PERSISTENT WORKSPACE · OPERATIONAL REPORTS</p><h1>Reports and audit</h1><p>Authoritative records for the selected branch and period. Money is shown as invoiced, collected, and outstanding separately.</p></div></div>
       <form className="live-patients-card live-report-filters" method="get">

@@ -43,10 +43,8 @@ export default async function LivePatientsPage() {
       initialPatients={initialPatients}
       isCentral={access.isCentral}
       canWrite={access.permissions.has("patients.write")}
-      canManageStaff={access.permissions.has("staff.manage")}
       canReadVisits={access.permissions.has("clinical.read")}
-      canReadBilling={access.permissions.has("billing.read")}
-      canReadReports={access.permissions.has("reports.read")}
+      navigationPermissions={[...access.permissions]}
     />
   );
 }

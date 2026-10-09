@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { authClient } from "@/lib/auth-client";
+import { SavedWorkspaceHeader } from "./saved-workspace-header";
 import { LiveClinicalNotes } from "./live-clinical-notes";
 import { LiveTreatmentPlans } from "./live-treatment-plans";
 import { LivePrescriptions } from "./live-prescriptions";
@@ -20,9 +20,9 @@ type Visit = {
   startedAt: string | null; completedAt: string | null;
 };
 
-export function LiveVisits({ branches, initialBranchId, initialDate, patientId, initialVisitId, initialVisits, canWrite, canPrescribe, canReadBilling, currentStaffProfileId, isCentral }: {
+export function LiveVisits({ branches, initialBranchId, initialDate, patientId, initialVisitId, initialVisits, canWrite, canPrescribe, canReadBilling, currentStaffProfileId, isCentral, navigationPermissions }: {
   branches: Branch[]; initialBranchId: string; initialDate: string; patientId: string;
-  initialVisitId: string; initialVisits: Visit[]; canWrite: boolean; canPrescribe: boolean; canReadBilling: boolean; currentStaffProfileId: string | null; isCentral: boolean;
+  initialVisitId: string; initialVisits: Visit[]; canWrite: boolean; canPrescribe: boolean; canReadBilling: boolean; currentStaffProfileId: string | null; isCentral: boolean; navigationPermissions: string[];
 }) {
   const router = useRouter();
   const [branchId, setBranchId] = useState(initialBranchId);
@@ -68,10 +68,7 @@ export function LiveVisits({ branches, initialBranchId, initialDate, patientId, 
   }
 
   return <main className="live-patients-page">
-    <header className="live-patients-bar"><Link className="live-patients-brand" href="/">Ale Dental</Link><div>
-      <Link href="/app/live-dashboard">Dashboard</Link><Link href="/app/live-appointments">Appointments</Link><Link href="/app/live-patients">Patient directory</Link>
-      <button type="button" onClick={async () => { const result = await authClient.signOut(); if (result.error) setError("Sign-out failed. Try again."); else { router.replace("/login"); router.refresh(); } }}>Sign out</button>
-    </div></header>
+    <SavedWorkspaceHeader permissions={navigationPermissions} onError={setError} />
     <div className="live-patients-content">
       <div className="live-patients-heading"><div><p className="live-patients-kicker">PERSISTENT WORKSPACE · VISITS</p><h1>Patient visits</h1>
         <p>Checked-in patients and visit history from saved records.</p></div></div>
@@ -97,7 +94,7 @@ export function LiveVisits({ branches, initialBranchId, initialDate, patientId, 
             {canWrite && selected.status === "IN_PROGRESS" && <button type="button" disabled={saving} onClick={() => void update("complete")}>{saving ? "Saving…" : "Complete visit"}</button>}
             <LiveClinicalNotes key={selected.id} visitId={selected.id} canWrite={canWrite} />
             <LiveTreatmentPlans key={`plan-${selected.id}`} visitId={selected.id} canWrite={canWrite} />
-            <LivePrescriptions key={`rx-${selected.id}`} visitId={selected.id} canPrescribe={canPrescribe && (isCentral || currentStaffProfileId === selected.doctorId)} />
+            <LivePrescriptions key={`rx-${selected.id}`} visitId={selected.id} visit={{ branchName: selected.branchName, patientName: selected.patientName, patientNumber: selected.patientNumber, date: selected.date }} canPrescribe={canPrescribe && (isCentral || currentStaffProfileId === selected.doctorId)} />
             <LiveFollowUps key={`follow-${selected.id}`} visitId={selected.id} canWrite={canWrite} />
             <LiveDiagnostics key={`diagnostic-${selected.id}`} visitId={selected.id} canWrite={canWrite} />
           </> : <p>Select a visit to see its details.</p>}

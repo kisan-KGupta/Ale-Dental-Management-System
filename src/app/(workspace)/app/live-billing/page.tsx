@@ -22,5 +22,5 @@ export default async function LiveBillingPage({ searchParams }: { searchParams: 
   if (!branchId) return <main className="container" style={{ paddingBlock: 80 }}><h1>No active branch</h1></main>;
   const scopedAccess = { ...access, branchId };
   const [options, invoices] = await Promise.all([billingOptions(scopedAccess, branchId), listInvoices(scopedAccess, branchId)]);
-  return <LiveBilling branches={branches} initialOptions={options} initialInvoices={invoices} initialVisitId={query.visitId ?? ""} canWrite={access.permissions.has("billing.write")} isCentral={access.isCentral} />;
+  return <LiveBilling branches={branches} initialOptions={options} initialInvoices={invoices} initialVisitId={query.visitId ?? ""} canWrite={access.permissions.has("billing.write")} isCentral={access.isCentral} navigationPermissions={[...access.permissions]} />;
 }

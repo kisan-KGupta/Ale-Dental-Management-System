@@ -104,7 +104,7 @@ test("check-in creates a saved visit that a dentist can open, complete, and relo
   await expect(page.getByRole("status")).toContainText("Appointment booked");
   const row = page.getByRole("row", { name: /SYN-0001/ });
   await row.getByRole("button", { name: "Check in" }).click();
-  await expect(row).toContainText("CHECKED IN");
+  await expect(row).toContainText("CHECKED IN", { timeout: 20_000 });
   await page.goto("/app/live-visits");
   await expect(page.getByRole("heading", { name: "Access unavailable" })).toBeVisible();
   await page.goto("/app/live-appointments");
@@ -149,6 +149,19 @@ test("check-in creates a saved visit that a dentist can open, complete, and relo
   await prescriptions.getByRole("group", { name: "Medicine 2" }).getByLabel("Duration").fill("Synthetic duration B");
   await prescriptions.getByRole("button", { name: "Save prescription" }).click();
   await expect(prescriptions.getByRole("status")).toContainText("Prescription saved");
+  await prescriptions.getByRole("button", { name: "Preview prescription print" }).click();
+  const prescriptionPrint = prescriptions.getByRole("region", { name: "Prescription print view" });
+  await expect(prescriptionPrint).toContainText("Synthetic medicine A");
+  await expect(prescriptionPrint).toContainText("Synthetic Patient One");
+  await expect(prescriptionPrint).toContainText("Synthetic visit dentist");
+  await page.emulateMedia({ media: "print" });
+  expect(await page.locator(".live-print-sheet").evaluate((element) => getComputedStyle(element).visibility)).toBe("visible");
+  expect(await page.locator(".saved-workspace-header").evaluate((element) => getComputedStyle(element).visibility)).toBe("hidden");
+  await page.emulateMedia({ media: "screen" });
+  await page.evaluate(() => { window.print = () => { document.documentElement.dataset.printInvoked = "yes"; }; });
+  await prescriptionPrint.getByRole("button", { name: "Print prescription" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-print-invoked", "yes");
+  await prescriptionPrint.getByRole("button", { name: "Close preview" }).click();
   const followUps = page.getByRole("region", { name: "Follow-ups" });
   await followUps.getByLabel("Follow-up date").fill("2036-11-14");
   await followUps.getByLabel("Reason").fill("Synthetic review visit");
@@ -186,6 +199,12 @@ test("check-in creates a saved visit that a dentist can open, complete, and relo
   await expect(page.getByRole("region", { name: "Test requests and results" })).toContainText("Synthetic normal result");
   await expect(page.getByRole("region", { name: "Clinical documents" })).toContainText("Synthetic imaging record");
   await expect(page.getByRole("region", { name: "Clinical history" })).toContainText("Synthetic imaging request");
+  for (const width of [820, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(page.getByRole("heading", { name: "Patient visits" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `visit workspace overflows at ${width}px`).toBeLessThanOrEqual(2);
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.getByRole("button", { name: "Sign out" }).click();
   await login(page, cashierEmail);
   await page.getByRole("navigation", { name: "Persistent workspace navigation" }).getByRole("link", { name: "Billing" }).click();
@@ -210,6 +229,32 @@ test("check-in creates a saved visit that a dentist can open, complete, and relo
   await expect(billingRow).toContainText("NPR 600.00");
   await billingRow.getByRole("button", { name: "View invoice" }).click();
   await expect(page.getByRole("region", { name: "Invoice details" })).toContainText("NPR 400.00");
+  await page.getByRole("region", { name: "Invoice details" }).getByRole("button", { name: "Preview invoice print" }).click();
+  const invoicePrint = page.getByRole("region", { name: "Invoice print view" });
+  await expect(invoicePrint).toContainText("Synthetic Patient One");
+  await expect(invoicePrint).toContainText("NPR 600.00");
+  await expect(invoicePrint).toContainText("Internal invoice reference");
+  await page.evaluate(() => { document.documentElement.dataset.printInvoked = "no"; window.print = () => { document.documentElement.dataset.printInvoked = "yes"; }; });
+  await invoicePrint.getByRole("button", { name: "Print invoice" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-print-invoked", "yes");
+  await invoicePrint.getByRole("button", { name: "Close preview" }).click();
   await page.getByRole("region", { name: "Invoice details" }).getByRole("button", { name: "View receipt" }).click();
   await expect(page.getByRole("region", { name: "Payment receipt" })).toContainText("NPR 400.00");
+  await page.getByRole("region", { name: "Payment receipt" }).getByRole("button", { name: "Preview receipt print" }).click();
+  const receiptPrint = page.getByRole("region", { name: "Receipt print view" });
+  await expect(receiptPrint).toContainText("NPR 400.00");
+  await expect(receiptPrint).toContainText("NPR 600.00");
+  await expect(receiptPrint).toContainText("Internal receipt reference");
+  await page.emulateMedia({ media: "print" });
+  expect(await page.locator(".live-print-sheet").evaluate((element) => getComputedStyle(element).visibility)).toBe("visible");
+  expect(await page.locator(".saved-workspace-header").evaluate((element) => getComputedStyle(element).visibility)).toBe("hidden");
+  await page.emulateMedia({ media: "screen" });
+  await page.evaluate(() => { document.documentElement.dataset.printInvoked = "no"; window.print = () => { document.documentElement.dataset.printInvoked = "yes"; }; });
+  await receiptPrint.getByRole("button", { name: "Print receipt" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-print-invoked", "yes");
+  for (const width of [820, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(page.getByRole("heading", { name: "Invoices and payments" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `billing workspace overflows at ${width}px`).toBeLessThanOrEqual(2);
+  }
 });

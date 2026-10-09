@@ -33,5 +33,5 @@ export default async function LiveAppointmentsPage() {
   return <LiveAppointments branches={branches} initialDate={date} initialAppointments={appointments} initialOptions={options}
     canWrite={access.permissions.has("appointments.write")}
     canReadVisits={access.permissions.has("clinical.read")}
-    canWriteVisits={access.permissions.has("clinical.write")} />;
+    canWriteVisits={access.permissions.has("clinical.write")} navigationPermissions={[...access.permissions]} />;
 }

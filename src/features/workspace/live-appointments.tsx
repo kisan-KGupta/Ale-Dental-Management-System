@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { authClient } from "@/lib/auth-client";
+import { SavedWorkspaceHeader } from "./saved-workspace-header";
 import "./live-patients.css";
 import "./live-appointments.css";
 
@@ -25,9 +25,9 @@ async function readResponse<T>(response: Response): Promise<T> {
   return body;
 }
 
-export function LiveAppointments({ branches, initialDate, initialAppointments, initialOptions, canWrite, canReadVisits, canWriteVisits }: {
+export function LiveAppointments({ branches, initialDate, initialAppointments, initialOptions, canWrite, canReadVisits, canWriteVisits, navigationPermissions }: {
   branches: Branch[]; initialDate: string; initialAppointments: Appointment[]; initialOptions: Options;
-  canWrite: boolean; canReadVisits: boolean; canWriteVisits: boolean;
+  canWrite: boolean; canReadVisits: boolean; canWriteVisits: boolean; navigationPermissions: string[];
 }) {
   const router = useRouter();
   const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
@@ -138,13 +138,7 @@ export function LiveAppointments({ branches, initialDate, initialAppointments, i
   }
 
   return <main className="live-patients-page">
-    <header className="live-patients-bar"><Link className="live-patients-brand" href="/">Ale Dental</Link><div>
-      <Link href="/app/live-dashboard">Dashboard</Link>
-      <Link href="/app/live-patients">Patient directory</Link>
-      {canReadVisits && <Link href="/app/live-visits">Visits</Link>}
-      <span>Saved staff records</span>
-      <button type="button" onClick={async () => { const result = await authClient.signOut(); if (result.error) setError("Sign-out failed. Try again."); else { router.replace("/login"); router.refresh(); } }}>Sign out</button>
-    </div></header>
+    <SavedWorkspaceHeader permissions={navigationPermissions} onError={setError} />
     <div className="live-patients-content">
       <div className="live-patients-heading"><div><p className="live-patients-kicker">PERSISTENT WORKSPACE · SCHEDULING</p><h1>Appointments</h1>
         <p>Book registered patients with an available dentist at their branch. Times are Nepal local time.</p></div></div>

@@ -35,5 +35,5 @@ export default async function LiveStaffPage() {
     listStaff(access),
   ]);
   const manageableRoles = roles.filter((role) => access.isCentral || role.permissions.every(({ permission }) => access.permissions.has(permission.code)));
-  return <LiveStaff roles={manageableRoles.map((role) => ({ code: role.code, name: role.name, scope: role.scope, permissions: role.permissions.map(({ permission }) => permission.code) }))} branches={branches} initialStaff={staff} currentUserId={access.userId} />;
+  return <LiveStaff roles={manageableRoles.map((role) => ({ code: role.code, name: role.name, scope: role.scope, permissions: role.permissions.map(({ permission }) => permission.code) }))} branches={branches} initialStaff={staff} currentUserId={access.userId} navigationPermissions={[...access.permissions]} />;
 }

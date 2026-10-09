@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { authClient } from "@/lib/auth-client";
+import { SavedWorkspaceHeader } from "./saved-workspace-header";
 import "./live-patients.css";
 
 type Branch = { id: string; code: string; name: string };
@@ -20,19 +20,15 @@ export function LivePatients({
   initialPatients,
   isCentral,
   canWrite,
-  canManageStaff,
   canReadVisits,
-  canReadBilling,
-  canReadReports,
+  navigationPermissions,
 }: {
   branches: Branch[];
   initialPatients: Patient[];
   isCentral: boolean;
   canWrite: boolean;
-  canManageStaff: boolean;
   canReadVisits: boolean;
-  canReadBilling: boolean;
-  canReadReports: boolean;
+  navigationPermissions: string[];
 }) {
   const router = useRouter();
   const [branchId, setBranchId] = useState(isCentral ? "" : branches[0]?.id ?? "");
@@ -162,31 +158,7 @@ export function LivePatients({
 
   return (
     <main className="live-patients-page">
-      <header className="live-patients-bar">
-        <Link href="/" className="live-patients-brand">Ale Dental</Link>
-        <div>
-          <Link href="/app/live-dashboard">Dashboard</Link>
-          <Link href="/app/live-appointments">Appointments</Link>
-          {canReadVisits && <Link href="/app/live-visits">Visits</Link>}
-          {canReadBilling && <Link href="/app/live-billing">Billing</Link>}
-          {canReadReports && <Link href="/app/live-reports">Reports</Link>}
-          {canManageStaff && <Link href="/app/live-staff">Manage staff</Link>}
-          <span>Saved staff records</span>
-          <button
-            type="button"
-            onClick={async () => {
-              try {
-                const result = await authClient.signOut();
-                if (result.error) throw new Error("Sign-out failed. Try again.");
-                router.replace("/login");
-                router.refresh();
-              } catch {
-                setError("Sign-out failed. Check your connection and try again.");
-              }
-            }}
-          >Sign out</button>
-        </div>
-      </header>
+      <SavedWorkspaceHeader permissions={navigationPermissions} onError={setError} />
       <div className="live-patients-content">
         <div className="live-patients-heading">
           <div>
