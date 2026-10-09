@@ -14,6 +14,11 @@ export const auth = betterAuth({
     expiresIn: 60 * 60 * 8,
     updateAge: 60 * 30,
   },
+  rateLimit: {
+    // Better Auth enables this in production. A shared proxy limit is still
+    // required when the app runs on more than one server instance.
+    customRules: { "/sign-in/email": { window: 60, max: 5 } },
+  },
   databaseHooks: {
     session: {
       create: {

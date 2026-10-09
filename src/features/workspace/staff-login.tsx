@@ -61,7 +61,9 @@ export function StaffLogin({ passwordReady = false }: { passwordReady?: boolean 
             try {
               const result = await authClient.signIn.email({ email, password });
               if (result.error) {
-                setSignInError(result.error.message || "Sign-in failed.");
+                setSignInError(result.error.status === 429
+                  ? "Too many sign-in attempts. Please wait and try again."
+                  : "Sign-in failed. Check your email and password.");
                 return;
               }
               router.push("/app/live-dashboard");
