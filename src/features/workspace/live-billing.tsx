@@ -93,7 +93,7 @@ export function LiveBilling({ branches, initialOptions, initialInvoices, initial
     finally { setSaving(false); }
   }
 
-  return <main className="live-patients-page"><SavedWorkspaceHeader permissions={navigationPermissions} onError={setError} />
+  return <main className="live-patients-page live-billing-page"><SavedWorkspaceHeader permissions={navigationPermissions} onError={setError} />
     <div className="live-patients-content"><div className="live-patients-heading"><div><p className="live-patients-kicker">PERSISTENT WORKSPACE · BILLING</p><h1>Invoices and payments</h1><p>Branch prices, saved invoices, partial payments and receipts.</p></div></div>
       {error && <p className="live-patients-error" role="alert">{error}</p>}{notice && <p className="live-patients-notice" role="status">{notice}</p>}
       <section className="live-patients-card" aria-label="Billing scope"><div className="live-patients-controls">{isCentral && <label>Branch<select value={branchId} onChange={(event) => { const next = event.target.value; setBranchId(next); setPatientId(""); setVisitId(""); setLines([]); setSelectedId(""); setReceipt(null); setPrintMode(""); void load(next); }}>{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label>}<button type="button" className="live-appointments-refresh" disabled={loading} onClick={() => void load()}>{loading ? "Loading…" : "Refresh billing"}</button></div></section>

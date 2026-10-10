@@ -243,3 +243,13 @@
   .live-patients-content { padding: 30px 16px 60px; }
   .live-patients-card { padding: 17px; }
 }
+@media (max-width: 620px) {
+  .live-patients-directory .live-patients-table-wrap { overflow: visible; }
+  .live-patients-directory table, .live-patients-directory tbody, .live-patients-directory tr, .live-patients-directory td { display: block; width: 100%; }
+  .live-patients-directory thead { display: none; }
+  .live-patients-directory tbody { display: grid; gap: 12px; }
+  .live-patients-directory tr { padding: 8px 12px; border: 1px solid #e2e7f0; border-radius: 10px; }
+  .live-patients-directory td { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 0; text-align: right; overflow-wrap: anywhere; }
+  .live-patients-directory td::before { content: attr(data-label); flex: 0 0 75px; color: #52627f; font-size: 12px; font-weight: 700; text-align: left; }
+  .live-patients-directory td:last-child { border-bottom: 0; }
+}

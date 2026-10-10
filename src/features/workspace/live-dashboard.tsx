@@ -10,7 +10,6 @@ import {
   ChartNoAxesCombined,
   ChevronRight,
   ClipboardPlus,
-  Database,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -109,16 +108,15 @@ export function LiveDashboard({
         {visibleNavigation.map((item) => <Link key={item.name} href={item.href} aria-current={item.href === "/app/live-dashboard" ? "page" : undefined} onClick={() => setMenuOpen(false)}><item.icon size={18} />{item.name}{item.name === "Appointments" && summary.counts.pendingAppointments > 0 && <span className="ws-nav-count">{summary.counts.pendingAppointments}</span>}</Link>)}
       </nav>
       <div className="ws-sidebar-bottom">
-        <div className="live-dashboard-saved-card"><Database size={18} /><div><strong>Saved staff records</strong><p>Authenticated PostgreSQL workspace</p></div></div>
         <div className="ws-account"><span className="ws-avatar">{initials(viewer.name)}</span><div><strong>{viewer.name}</strong><small>{viewer.role.name}</small></div><button type="button" className="ws-icon-button" aria-label="Sign out" onClick={async () => { const result = await authClient.signOut(); if (result.error) setError("Sign-out failed. Try again."); else router.replace("/login"); }}><LogOut size={17} /></button></div>
       </div>
     </aside>
 
     <div className="ws-main">
       <header className="ws-topbar">
-        <div className="ws-topbar-left"><button type="button" className="ws-menu-toggle ws-icon-button" onClick={() => setMenuOpen(true)} aria-label="Open workspace navigation" aria-expanded={menuOpen} aria-controls="saved-workspace-navigation"><Menu size={20} /></button><span className="ws-breadcrumb">Saved workspace <ChevronRight size={13} /><strong>Dashboard</strong></span></div>
+        <div className="ws-topbar-left"><button type="button" className="ws-menu-toggle ws-icon-button" onClick={() => setMenuOpen(true)} aria-label="Open workspace navigation" aria-expanded={menuOpen} aria-controls="saved-workspace-navigation"><Menu size={20} /></button><span className="ws-breadcrumb"><span className="live-dashboard-breadcrumb-context">Saved workspace</span><ChevronRight size={13} /><strong>Dashboard</strong></span></div>
         <div className="ws-topbar-actions">
-          <span className="live-dashboard-live-label"><span />Persistent records</span>
+          <span className="live-dashboard-live-label"><span />Saved records</span>
           {isCentral ? <label className="ws-branch-picker"><Building2 size={15} /><span className="sr-only">Dashboard branch scope</span><select aria-label="Dashboard branch scope" value={summary.scope.branchId ?? ""} disabled={isChangingBranch} onChange={(event) => changeBranch(event.target.value)}><option value="">All branches</option>{summary.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label> : <span className="ws-fixed-branch"><Building2 size={15} />{workspaceName}</span>}
           <span className="ws-avatar small">{initials(viewer.name)}</span>
         </div>
@@ -126,8 +124,8 @@ export function LiveDashboard({
 
       <main className="ws-content" id="workspace-main">
         {error && <p className="live-dashboard-error" role="alert">{error}</p>}
-        <div className="ws-page-head"><div><span className="eyebrow">{isCentral ? "YOUR CLINIC NETWORK" : "YOUR BRANCH WORKSPACE"}</span><h1>Welcome back, {viewer.name.split(/\s+/)[0]}.</h1><p>Real saved activity for {workspaceName.toLowerCase()}.</p></div><span className="ws-date-chip"><CalendarDays size={15} />{summary.scope.date}<span>Nepal date</span></span></div>
-        <section className="ws-welcome-strip"><div><span className="ws-sun">✦</span><p><strong>Your day at a glance</strong><span>Patient, appointment, team and finance figures come from the saved clinic database.</span></p></div>{allowed.has("appointments.write") && <Link href="/app/live-appointments">Book an appointment <ArrowUpRight size={15} /></Link>}</section>
+        <div className="ws-page-head"><div><span className="eyebrow">{isCentral ? "CLINIC NETWORK" : "BRANCH WORKSPACE"}</span><h1>Welcome back, {viewer.name.split(/\s+/)[0]}.</h1><p>Today&apos;s activity across your authorised clinics.</p><div className="live-dashboard-context"><span>{viewer.role.name}</span><span><Building2 size={14} />{workspaceName}</span></div></div><span className="ws-date-chip"><CalendarDays size={15} />{summary.scope.date}<span>Nepal date</span></span></div>
+        <section className="ws-welcome-strip"><div><span className="ws-sun">✦</span><p><strong>Clinic overview</strong><span>Review today&apos;s schedule, care activity and collections in one place.</span></p></div>{allowed.has("appointments.write") && <Link href="/app/live-appointments">Book an appointment <ArrowUpRight size={15} /></Link>}</section>
 
         <section className="ws-stats live-dashboard-stats" aria-label="Saved dashboard summary">
           <Metric label="Total patients" value={String(summary.counts.patients)} note={summary.scope.branchId ? "Registered at this branch" : "Unique patients across branches"} icon={<Users size={18} />} />
@@ -140,11 +138,11 @@ export function LiveDashboard({
         <div className="live-dashboard-grid">
           <section className="ws-panel" aria-labelledby="today-appointments-title">
             <div className="ws-panel-head"><div><h2 id="today-appointments-title">Today&apos;s appointments</h2><p>Up to ten saved appointments for this scope.</p></div>{allowed.has("appointments.read") && <Link className="text-link" href="/app/live-appointments">Open schedule <ArrowUpRight size={14} /></Link>}</div>
-            <div className="ws-table-wrap"><table className="ws-table"><thead><tr><th>Time</th><th>Patient</th><th>Dentist</th><th>Branch</th><th>Status</th></tr></thead><tbody>{summary.appointments.map((appointment) => <tr key={appointment.id}><td><strong>{appointment.startTime}–{appointment.endTime}</strong><small>{appointment.serviceName ?? "No service selected"}</small></td><td><strong>{appointment.patientName}</strong><small>{appointment.patientNumber}</small></td><td>{appointment.doctorName}</td><td>{appointment.branchName}</td><td><Status value={appointment.status} /></td></tr>)}{summary.appointments.length === 0 && <tr><td colSpan={5}><div className="live-dashboard-empty"><CalendarDays size={23} /><strong>No appointments for this date.</strong><span>The schedule will appear here after a saved booking is created.</span></div></td></tr>}</tbody></table></div>
+            <div className="ws-table-wrap"><table className="ws-table"><thead><tr><th>Time</th><th>Patient</th><th>Dentist</th><th>Branch</th><th>Status</th></tr></thead><tbody>{summary.appointments.map((appointment) => <tr key={appointment.id}><td data-label="Time"><strong>{appointment.startTime}–{appointment.endTime}</strong><small>{appointment.serviceName ?? "No service selected"}</small></td><td data-label="Patient"><strong>{appointment.patientName}</strong><small>{appointment.patientNumber}</small></td><td data-label="Dentist">{appointment.doctorName}</td><td data-label="Branch">{appointment.branchName}</td><td data-label="Status"><Status value={appointment.status} /></td></tr>)}{summary.appointments.length === 0 && <tr className="live-dashboard-empty-row"><td colSpan={5}><div className="live-dashboard-empty"><CalendarDays size={23} /><strong>No appointments for this date.</strong><span>The schedule will appear here after a saved booking is created.</span></div></td></tr>}</tbody></table></div>
           </section>
 
           <section className="ws-panel live-dashboard-actions" aria-labelledby="quick-actions-title">
-            <div className="ws-panel-head"><div><h2 id="quick-actions-title">Persistent modules</h2><p>Open the workflows available to your role.</p></div></div>
+            <div className="ws-panel-head"><div><h2 id="quick-actions-title">Quick access</h2><p>Open a workspace area.</p></div></div>
             <div>{visibleNavigation.filter((item) => item.href !== "/app/live-dashboard").map((item) => <Link key={item.name} href={item.href}><span><item.icon size={17} />{item.name}</span><ArrowUpRight size={15} /></Link>)}</div>
           </section>
         </div>

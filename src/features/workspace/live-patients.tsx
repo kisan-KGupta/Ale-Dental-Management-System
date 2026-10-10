@@ -162,14 +162,14 @@ export function LivePatients({
       <div className="live-patients-content">
         <div className="live-patients-heading">
           <div>
-            <p className="live-patients-kicker">PERSISTENT WORKSPACE · FIRST MODULE</p>
+            <p className="live-patients-kicker">SAVED WORKSPACE · PATIENTS</p>
             <h1>Patient directory</h1>
             <p>One patient ID across branches. Your account controls which records you can see.</p>
           </div>
           <Link href="/app/patients">Explore the separate frontend demo</Link>
         </div>
         <div className="live-patients-grid">
-          <section className="live-patients-card" aria-label="Saved patients">
+          <section className="live-patients-card live-patients-directory" aria-label="Saved patients">
             <div className="live-patients-controls">
               <label>
                 Search visible records
@@ -198,11 +198,11 @@ export function LivePatients({
                     <thead><tr><th>Patient ID</th><th>Name</th><th>Phone</th><th>Registered branches</th>{canReadVisits && <th>Visits</th>}</tr></thead>
                     <tbody>{visible.map((patient) => (
                       <tr key={patient.id}>
-                        <td><strong>{patient.patientNumber}</strong></td>
-                        <td>{patient.name}</td>
-                        <td>{patient.phone || "—"}</td>
-                        <td>{patient.registrations.length}</td>
-                        {canReadVisits && <td><Link href={`/app/live-visits?patientId=${encodeURIComponent(patient.id)}`}>History</Link></td>}
+                        <td data-label="Patient ID"><strong>{patient.patientNumber}</strong></td>
+                        <td data-label="Name">{patient.name}</td>
+                        <td data-label="Phone">{patient.phone || "—"}</td>
+                        <td data-label="Branches">{patient.registrations.length}</td>
+                        {canReadVisits && <td data-label="Visits"><Link href={`/app/live-visits?patientId=${encodeURIComponent(patient.id)}`}>History</Link></td>}
                       </tr>
                     ))}</tbody>
                   </table>

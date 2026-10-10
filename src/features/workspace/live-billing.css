@@ -4,3 +4,8 @@
 .live-billing-receipt { margin-top: 20px; }
 .live-billing-receipt dl { display: grid; grid-template-columns: 170px 1fr; gap: 8px 14px; }
 .live-billing-receipt dd { margin: 0; }
+.live-billing-page .live-appointments-grid { align-items: start; gap: 22px; }
+.live-billing-page .live-appointments-grid > .live-clinical-workspace { margin-top: 0; border-top: 1px solid #e2e7f0; padding-top: 24px; }
+.live-billing-page .live-clinical-workspace h2 { margin: 0 0 16px; color: #172451; font-size: 21px; line-height: 1.3; }
+.live-billing-page .live-clinical-workspace h2 + p { margin-top: 0; color: #52627f; line-height: 1.5; }
+.live-billing-page .live-clinical-workspace form { margin-top: 18px; }

@@ -88,11 +88,20 @@ test("saved-record login opens the real dashboard with scoped data and persisten
   await page.getByRole("button", { name: "Sign in to saved records" }).click();
   await expect(page).toHaveURL(/\/app\/live-dashboard$/, { timeout: 20_000 });
   await expect(page.getByRole("heading", { name: /Welcome back/ })).toBeVisible();
-  await expect(page.getByText("Persistent records")).toBeVisible();
+  await expect(page.getByText("Saved records")).toBeVisible();
   await expect(page.getByText(patientNames[0])).toBeVisible();
   await expect(page.getByText(patientNames[1])).toBeVisible();
   await expect(page.getByText("Total patients")).toBeVisible();
   await expect(page.getByText("Collected today")).toBeVisible();
+  await expect(page.getByText("Super Admin", { exact: true }).first()).toBeVisible();
+
+  for (const width of [1366, 820, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `dashboard overflows at ${width}px`).toBeLessThanOrEqual(2);
+    await expect(page.getByText(patientNames[0])).toBeVisible();
+    await expect(page.getByText(patientNames[1])).toBeVisible();
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
 
   await page.getByLabel("Dashboard branch scope").selectOption(branchOneId);
   await expect(page).toHaveURL(new RegExp(`branchId=${branchOneId}`));
@@ -101,12 +110,26 @@ test("saved-record login opens the real dashboard with scoped data and persisten
 
   await page.getByRole("link", { name: "Patients", exact: true }).first().click();
   await expect(page.getByRole("heading", { name: "Patient directory" })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 900 });
+  const patientNav = page.getByRole("navigation", { name: "Persistent workspace navigation" });
+  for (const label of ["Dashboard", "Patients", "Appointments", "Visits", "Billing", "Reports", "Manage staff"]) {
+    await expect(patientNav.getByRole("link", { name: label, exact: true })).toBeVisible();
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), "patients page overflows at mobile width").toBeLessThanOrEqual(2);
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.getByRole("link", { name: "Dashboard", exact: true }).click();
   await page.getByRole("link", { name: "Appointments", exact: true }).first().click();
   await expect(page.getByRole("heading", { name: "Appointments" })).toBeVisible();
   await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("link", { name: "Visits", exact: true }).first().click();
+  await expect(page.getByRole("heading", { name: "Patient visits" })).toBeVisible();
+  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
   await page.getByRole("link", { name: "Billing", exact: true }).first().click();
   await expect(page.getByRole("heading", { name: "Invoices and payments" })).toBeVisible();
+  await page.setViewportSize({ width: 820, height: 900 });
+  await expect(page.getByRole("navigation", { name: "Persistent workspace navigation" }).getByRole("link", { name: "Manage staff" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), "billing page overflows at tablet width").toBeLessThanOrEqual(2);
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.getByRole("link", { name: "Dashboard", exact: true }).click();
   await page.getByRole("link", { name: "Reports", exact: true }).first().click();
   await expect(page.getByRole("heading", { name: "Reports and audit" })).toBeVisible();
