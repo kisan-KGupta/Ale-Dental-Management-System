@@ -1,11 +1,13 @@
 .live-billing-choice { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid #e2e7f0; }
 .live-billing-table { width: 100%; border-collapse: collapse; }
-.live-billing-table th, .live-billing-table td { text-align: left; padding: 10px; border-bottom: 1px solid #e2e7f0; }
+.live-billing-table th, .live-billing-table td { text-align: left; padding: 13px 12px; border-bottom: 1px solid #e2e7f0; vertical-align: top; overflow-wrap: anywhere; }
 .live-billing-receipt { margin-top: 20px; }
 .live-billing-receipt dl { display: grid; grid-template-columns: 170px 1fr; gap: 8px 14px; }
 .live-billing-receipt dd { margin: 0; }
 .live-billing-page .live-appointments-grid { align-items: start; gap: 22px; }
 .live-billing-page .live-appointments-grid > .live-clinical-workspace { margin-top: 0; border-top: 1px solid #e2e7f0; padding-top: 24px; }
-.live-billing-page .live-clinical-workspace h2 { margin: 0 0 16px; color: #172451; font-size: 21px; line-height: 1.3; }
+.live-billing-page .live-clinical-workspace h2 { margin: 0 0 16px; color: #172451; font-size: 22px; line-height: 1.3; }
 .live-billing-page .live-clinical-workspace h2 + p { margin-top: 0; color: #52627f; line-height: 1.5; }
 .live-billing-page .live-clinical-workspace form { margin-top: 18px; }
+.live-billing-page .live-clinical-workspace { line-height: 1.55; }
+.live-billing-page .live-clinical-workspace :is(input, select, textarea) { min-height: 46px; }

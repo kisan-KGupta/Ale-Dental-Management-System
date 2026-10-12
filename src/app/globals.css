@@ -1482,6 +1482,10 @@ img {
   line-height: 1.6;
   margin-bottom: 20px;
 }
+.error-summary ul {
+  margin: 5px 0 0;
+  padding-left: 20px;
+}
 .form-two {
   display: grid;
   grid-template-columns: 1fr 1fr;

@@ -1,11 +1,38 @@
 .live-appointments-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 350px); align-items: start; gap: 22px; }
+.live-appointments-grid.live-visits-open { grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); }
+.live-visits-open > .live-patients-card { min-width: 0; }
+.live-visits-open .live-patients-table-wrap { overflow: visible; }
+.live-visits-open table, .live-visits-open tbody, .live-visits-open tr, .live-visits-open td { display: block; width: 100%; }
+.live-visits-open thead { display: none; }
+.live-visits-open tbody { display: grid; gap: 12px; }
+.live-visits-open tr { padding: 8px 12px; border: 1px solid #e2e7f0; border-radius: 10px; }
+.live-visits-open td { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 0; text-align: right; overflow-wrap: anywhere; }
+.live-visits-open td::before { content: attr(data-label); flex: 0 0 70px; color: #52627f; font-size: 13px; font-weight: 650; text-align: left; }
+.live-visits-open td:last-child { border-bottom: 0; }
+.live-visits-open td button { margin: 0; }
+.live-visits-open .live-clinical-workspace { margin-top: 30px; padding-top: 26px; }
+.live-visits-open .live-clinical-workspace h3 { font-size: 20px; margin: 0 0 16px; }
+.live-visits-open .live-clinical-workspace h4 { font-size: 16px; margin: 22px 0 10px; }
+.live-visits-open .live-clinical-workspace form { gap: 18px; }
+.live-visits-open .live-clinical-workspace form > button { justify-self: start; min-width: 170px; min-height: 44px; padding-inline: 16px; }
+.live-visits-open .live-clinical-note { padding: 18px; line-height: 1.55; }
+.live-visits-open .live-clinical-note dl { grid-template-columns: minmax(115px, 160px) minmax(0, 1fr); gap: 10px 18px; }
+.live-visits-open .live-clinical-note dd { overflow-wrap: anywhere; }
+.live-visits-open .live-prescription-medicine { padding: 18px; gap: 16px; }
 .live-appointments-refresh { align-self: end; min-height: 43px; border: 1px solid #24358b; border-radius: 8px; background: #fff; color: #24358b; padding: 9px 14px; font: inherit; font-weight: 700; cursor: pointer; }
 .live-appointments-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .live-appointments-actions button { border: 1px solid #bac6d8; border-radius: 7px; background: #fff; color: #24358b; padding: 6px 8px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 .live-appointments-actions button:disabled { opacity: .55; cursor: wait; }
 .live-appointments-times { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .live-patients-register .live-appointments-secondary { border: 1px solid #24358b; background: #fff; color: #24358b; }
-@media (max-width: 1040px) { .live-appointments-grid { grid-template-columns: 1fr; } }
+@media (max-width: 1040px) { .live-appointments-grid, .live-appointments-grid.live-visits-open { grid-template-columns: 1fr; } }
+@media (min-width: 1100px) {
+  .live-visits-open .live-clinical-workspace form:has(> label:nth-of-type(3)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .live-visits-open .live-clinical-workspace form:has(> label:nth-of-type(3)) > button { grid-column: 1 / -1; }
+  .live-visits-open .live-prescription-medicine { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .live-visits-open .live-prescription-medicine > label:first-of-type,
+  .live-visits-open .live-prescription-medicine > label:nth-of-type(5) { grid-column: 1 / -1; }
+}
 .live-visits-details { display: grid; grid-template-columns: 95px 1fr; gap: 12px; margin: 20px 0; font-size: 14px; }
 .live-visits-details dt { color: #52627f; font-weight: 700; }
 .live-visits-details dd { margin: 0; color: #172451; }

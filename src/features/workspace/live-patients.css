@@ -2,7 +2,11 @@
   min-height: 100vh;
   background: #f5f7fc;
   color: #18243d;
+  font-size: 15px;
+  line-height: 1.55;
 }
+.live-patients-page :is(h1, h2, h3, h4) { letter-spacing: -.025em; line-height: 1.25; }
+.live-patients-page :is(p, dd, li) { line-height: 1.55; }
 .live-patients-bar {
   display: flex;
   align-items: center;
@@ -38,7 +42,7 @@
 .live-patients-content {
   max-width: 1368px;
   margin: 0 auto;
-  padding: 42px 24px 80px;
+  padding: 40px 24px 80px;
 }
 .live-patients-heading {
   display: flex;
@@ -77,7 +81,7 @@
 }
 .live-patients-card {
   min-width: 0;
-  padding: 24px;
+  padding: 26px;
   border: 1px solid #e2e7f0;
   border-radius: 16px;
   background: #fff;
@@ -96,13 +100,13 @@
   display: grid;
   gap: 7px;
   color: #172451;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 650;
 }
 .live-patients-page input,
 .live-patients-page select {
   width: 100%;
-  min-height: 43px;
+  min-height: 46px;
   border: 1px solid #bac6d8;
   border-radius: 8px;
   padding: 9px 11px;
@@ -125,13 +129,13 @@
 }
 .live-patients-page th,
 .live-patients-page td {
-  padding: 13px 10px;
+  padding: 14px 12px;
   border-bottom: 1px solid #e2e7f0;
 }
 .live-patients-page th {
   color: #52627f;
-  font-size: 12px;
-  font-weight: 800;
+  font-size: 13px;
+  font-weight: 700;
 }
 .live-patients-page td strong { color: #24358b; }
 .live-patients-empty {
@@ -142,7 +146,7 @@
 .live-patients-limit {
   margin: 18px 0 0;
   color: #61708a;
-  font-size: 12px;
+  font-size: 13px;
 }
 .live-patients-error,
 .live-patients-notice {
@@ -155,17 +159,17 @@
 .live-patients-register h2 {
   margin: 0 0 8px;
   color: #172451;
-  font-size: 21px;
+  font-size: 22px;
 }
 .live-patients-register > p {
   margin: 0 0 22px;
   color: #52627f;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
 }
-.live-patients-register form { display: grid; gap: 16px; }
+.live-patients-register form { display: grid; gap: 18px; }
 .live-patients-register button {
-  min-height: 45px;
+  min-height: 46px;
   border: 0;
   border-radius: 8px;
   background: #24358b;

@@ -1,4 +1,5 @@
-.live-dashboard-shell { background: #f6f8fc; }
+.live-dashboard-shell { background: #f6f8fc; font-size: 14.5px; line-height: 1.5; }
+.live-dashboard-shell :is(h1, h2, h3) { letter-spacing: -.025em; line-height: 1.25; }
 .live-dashboard-saved-card { display: flex; gap: 11px; align-items: center; margin-bottom: 18px; padding: 13px; border: 1px solid #bfdbfe; border-radius: 10px; background: #eff6ff; color: #1e3a8a; }
 .live-dashboard-saved-card strong { display: block; font-size: 12px; }
 .live-dashboard-saved-card p { margin: 3px 0 0; color: #475569; font-size: 10.5px; }
@@ -21,8 +22,14 @@
 .live-dashboard-context { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 13px; }
 .live-dashboard-context > span { display: inline-flex; align-items: center; gap: 6px; min-height: 29px; padding: 5px 10px; border: 1px solid #d6def0; border-radius: 999px; background: #fff; color: #24358b; font-size: 12px; font-weight: 700; }
 .live-dashboard-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.live-dashboard-stats .ws-metric > div { font-size: 12px; color: #435574; }
-.live-dashboard-stats .ws-metric p { font-size: 12px; color: #52627f; }
+.live-dashboard-stats .ws-metric > div { font-size: 13px; color: #435574; }
+.live-dashboard-stats .ws-metric p { font-size: 13px; color: #52627f; }
+.live-dashboard-shell .ws-panel-head h2 { font-size: 18px; }
+.live-dashboard-shell .ws-panel-head p { font-size: 14px; }
+.live-dashboard-shell .ws-panel-head .text-link { font-size: 13px; }
+.live-dashboard-shell .ws-table th { font-size: 12px; }
+.live-dashboard-shell .ws-table td, .live-dashboard-shell .ws-table td > strong { font-size: 14px; line-height: 1.45; }
+.live-dashboard-shell .ws-table td > small { font-size: 12.5px; }
 .live-dashboard-grid .ws-table { white-space: normal; }
 .live-dashboard-grid .ws-table td, .live-dashboard-grid .ws-table th { padding-inline: 12px; }
 .live-dashboard-grid .ws-table td { overflow-wrap: anywhere; }
@@ -46,9 +53,9 @@
   .live-dashboard-breadcrumb-context, .live-dashboard-breadcrumb-context + svg { display: none; }
   .live-dashboard-shell .ws-breadcrumb > strong { max-width: none; font-size: 14px; }
   .live-dashboard-shell .ws-page-head p { font-size: 14px; line-height: 1.5; }
-  .live-dashboard-stats .ws-metric > div { font-size: 12px; }
+  .live-dashboard-stats .ws-metric > div { font-size: 13px; }
   .live-dashboard-stats .ws-metric > strong { font-size: 25px; overflow-wrap: anywhere; }
-  .live-dashboard-stats .ws-metric p { font-size: 12px; }
+  .live-dashboard-stats .ws-metric p { font-size: 13px; }
   .live-dashboard-grid .ws-panel-head h2 { font-size: 17px; }
   .live-dashboard-grid .ws-panel-head p { font-size: 12px; }
 }

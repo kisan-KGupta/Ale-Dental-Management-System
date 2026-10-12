@@ -1046,6 +1046,8 @@
   display: grid;
   gap: 14px;
   margin-top: 22px;
+  width: 100%;
+  max-width: 420px;
 }
 .real-login-form label {
   display: grid;
@@ -1071,6 +1073,7 @@
 .real-login-form .button {
   justify-content: center;
   min-height: 47px;
+  font-size: 14px;
 }
 .real-login-error {
   color: #aa2020 !important;

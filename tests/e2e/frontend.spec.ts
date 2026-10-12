@@ -84,14 +84,14 @@ test("public booking validates, preserves edits, and produces an explicit demo r
   page,
 }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("smile");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("dental");
   await page.screenshot({ path: "test-results/home-desktop.png" });
   await page.goto("/book?branch=tansen&service=general");
   await expect(page.getByRole("radio", { name: /Tansen/ })).toBeChecked();
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(
     page.getByRole("alert").filter({ hasText: "Please check" }),
-  ).toBeVisible();
+  ).toContainText("Choose a valid date.");
   await page.getByLabel("Preferred date").fill(nepalToday());
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(

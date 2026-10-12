@@ -284,8 +284,18 @@ export function BookingForm({
               role="alert"
               className="error-summary"
             >
-              {failure ||
-                "Please check the highlighted fields before continuing."}
+              {failure || (
+                <>
+                  <strong>Please check these fields before continuing:</strong>
+                  <ul>
+                    {Object.values(errors)
+                      .filter((message): message is string => Boolean(message))
+                      .map((message) => (
+                        <li key={message}>{message}</li>
+                      ))}
+                  </ul>
+                </>
+              )}
             </div>
           )}
           {step === 0 && (

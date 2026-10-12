@@ -74,7 +74,7 @@ export function LiveVisits({ branches, initialBranchId, initialDate, patientId, 
         <p>Checked-in patients and visit history from saved records.</p></div></div>
       {error && <p className="live-patients-error" role="alert">{error}</p>}
       {notice && <p className="live-patients-notice" role="status">{notice}</p>}
-      <div className="live-appointments-grid">
+      <div className={`live-appointments-grid${selected ? " live-visits-open" : ""}`}>
         <section className="live-patients-card" aria-label="Visit history">
           <div className="live-patients-controls">
             {isCentral && <label>Branch<select value={branchId} onChange={(event) => { setBranchId(event.target.value); void refresh(event.target.value, date); }}><option value="">All branches</option>{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label>}
@@ -83,7 +83,7 @@ export function LiveVisits({ branches, initialBranchId, initialDate, patientId, 
           </div>
           <p className="live-patients-limit">Clear the date and show visits to see recent history. Showing up to 100 records.</p>
           {loading ? <p className="live-patients-empty">Loading visits…</p> : visits.length ? <div className="live-patients-table-wrap"><table><thead><tr><th>Date</th><th>Patient</th><th>Branch</th><th>Dentist</th><th>Status</th><th></th></tr></thead><tbody>
-            {visits.map((visit) => <tr key={visit.id}><td>{visit.date}</td><td><strong>{visit.patientNumber}</strong><br />{visit.patientName}</td><td>{visit.branchName}</td><td>{visit.doctorName}</td><td>{visit.status.replace("_", " ")}</td><td><button type="button" className="live-appointments-refresh" onClick={() => setSelectedId(visit.id)}>Open visit</button></td></tr>)}
+            {visits.map((visit) => <tr key={visit.id}><td data-label="Date">{visit.date}</td><td data-label="Patient"><span><strong>{visit.patientNumber}</strong><br />{visit.patientName}</span></td><td data-label="Branch">{visit.branchName}</td><td data-label="Dentist">{visit.doctorName}</td><td data-label="Status">{visit.status.replace("_", " ")}</td><td data-label="Action"><button type="button" className="live-appointments-refresh" onClick={() => setSelectedId(visit.id)}>Open visit</button></td></tr>)}
           </tbody></table></div> : <p className="live-patients-empty">No visits match this view.</p>}
         </section>
         <section className="live-patients-card live-patients-register" aria-label="Visit details">
