@@ -1,3 +1,4 @@
+import { submitStaffSignIn } from "./support/staff-sign-in";
 import "dotenv/config";
 import { randomUUID } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
@@ -86,7 +87,7 @@ async function login(page: import("@playwright/test").Page, email: string) {
   await page.goto("/login");
   await page.getByLabel("Staff email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Sign in to saved records" }).click();
+  await submitStaffSignIn(page);
   await expect(page).toHaveURL(/\/app\/live-dashboard$/, { timeout: 15000 });
 }
 
@@ -206,7 +207,7 @@ test("check-in creates a saved visit that a dentist can open, complete, and relo
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.getByRole("button", { name: "Sign out" }).click();
-  await login(page, cashierEmail);
+  await login(page, receptionistEmail);
   await page.getByRole("navigation", { name: "Persistent workspace navigation" }).getByRole("link", { name: "Billing" }).click();
   await expect(page.getByRole("heading", { name: "Invoices and payments" })).toBeVisible();
   const createInvoice = page.getByRole("region", { name: "Create invoice" });
@@ -223,7 +224,7 @@ test("check-in creates a saved visit that a dentist can open, complete, and relo
   await expect(details).toContainText("NPR 600.00");
   const receipt = page.getByRole("region", { name: "Payment receipt" });
   await expect(receipt).toContainText("NPR 400.00");
-  await expect(receipt).toContainText("Synthetic visit cashier");
+  await expect(receipt).toContainText("Synthetic visit receptionist");
   await page.reload();
   const billingRow = page.getByRole("region", { name: "Saved invoices" }).getByRole("row", { name: /SYN-0001/ });
   await expect(billingRow).toContainText("NPR 600.00");

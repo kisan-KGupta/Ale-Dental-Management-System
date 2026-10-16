@@ -10,6 +10,8 @@ import {
 } from "@/components/ui/public-sections";
 import { faqs } from "@/data/fixtures/public";
 
+export const dynamic = "force-dynamic";
+
 export default function HomePage() {
   return (
     <>

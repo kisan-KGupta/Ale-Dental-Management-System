@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
-import { branches, services } from "@/data/fixtures/public";
+import { services } from "@/data/fixtures/public";
+import { prisma } from "@/server/db/prisma";
 
 export function SectionHeading({
   eyebrow,
@@ -52,7 +53,10 @@ export function ServiceCards({ full = false }: { full?: boolean }) {
   );
 }
 
-export function BranchCards() {
+export async function BranchCards() {
+  let branches;
+  try { branches = await prisma.branch.findMany({ where: { active: true, publicListed: true }, select: { id: true, name: true, district: true, address: true, phone: true, isHead: true }, orderBy: { code: "asc" } }); }
+  catch { return <p role="status">The branch directory is temporarily unavailable. Please try again later.</p>; }
   return (
     <div className="branch-grid">
       {branches.map((branch) => (
@@ -71,10 +75,10 @@ export function BranchCards() {
           <div className="branch-content">
             <div>
               <span className="overline">
-                {branch.district} · DEMO LOCATION
+                {branch.district}{branch.isHead ? " · HEAD BRANCH" : ""}
               </span>
               <h3>{branch.name}</h3>
-              <p>Address and visiting hours to be confirmed.</p>
+              <p>{branch.address || "Address and visiting hours to be confirmed."}</p>{branch.phone && <p>{branch.phone}</p>}
             </div>
             <Link
               href={`/book?branch=${branch.id}`}

@@ -13,7 +13,7 @@ export async function listPatients(access: AccessContext) {
       phone: true,
       registrations: {
         where: access.branchId ? { branchId: access.branchId } : {},
-        select: { branchId: true },
+        select: { branchId: true, registerNumber: true },
       },
     },
     orderBy: { createdAt: "desc" },

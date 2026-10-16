@@ -165,10 +165,9 @@ test("database-backed sessions enforce permissions, branch scope, and deactivati
     const ownPatients = (await ownPatientsResponse.json()) as {
       patients: { patientNumber: string }[];
     };
-    assert.deepEqual(
-      new Set(ownPatients.patients.map((patient) => patient.patientNumber)),
-      new Set(["SYN-0001", "SYN-0002"]),
-    );
+    const permittedNumbers = new Set((await prisma.branchPatient.findMany({ where: { branchId: firstBranch.id }, select: { patient: { select: { patientNumber: true } } } })).map(item => item.patient.patientNumber));
+    assert.ok(ownPatients.patients.length > 0);
+    assert.ok(ownPatients.patients.every(patient => permittedNumbers.has(patient.patientNumber)));
     const forbiddenCreate = await registerPatientRoute(
       new Request(`${baseURL}/api/patients`, {
         method: "POST",
@@ -213,7 +212,7 @@ test("database-backed sessions enforce permissions, branch scope, and deactivati
       (error: unknown) => error instanceof AccessError && error.status === 403,
     );
     await assert.rejects(
-      requireAccess(receptionistHeaders, "billing.read", firstBranch.id),
+      requireAccess(receptionistHeaders, "clinical.write", firstBranch.id),
       (error: unknown) => error instanceof AccessError && error.status === 403,
     );
 

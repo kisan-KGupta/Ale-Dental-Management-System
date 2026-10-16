@@ -14,6 +14,8 @@ export class StaffSetupError extends Error {
 export const createStaffSchema = z.object({
   name: z.string().trim().min(2).max(80),
   email: z.email().trim().toLowerCase().max(254),
+  phone: z.string().trim().max(30).optional(),
+  isTraining: z.boolean().optional(),
   roleCode: z.string().min(1).max(60),
   branchId: z.string().min(1).max(100).optional(),
 }).strict();
@@ -74,6 +76,7 @@ export async function reissueStaffSetup(access: AccessContext, email: string) {
 export async function createStaff(access: AccessContext, input: CreateStaffInput) {
   const role = await prisma.role.findUnique({ where: { code: input.roleCode }, include: { permissions: { include: { permission: true } } } });
   if (!role?.active) throw new StaffSetupError("Choose an active role.");
+  if (role.code === "CASHIER") throw new StaffSetupError("Use Receptionist for new reception and billing accounts.");
   if (role.scope === "CENTRAL" && input.branchId) {
     throw new StaffSetupError("Central staff cannot have a branch assignment.");
   }
@@ -105,8 +108,11 @@ export async function createStaff(access: AccessContext, input: CreateStaffInput
           id,
           name: input.name,
           email: input.email,
+          phone: input.phone || null,
+          isTraining: input.isTraining ?? false,
           roleId: role.id,
           branchId: branch?.id ?? null,
+          homeBranchId: role.scope === "CENTRAL" ? (await tx.branch.findFirst({ where: { isHead: true, active: true }, select: { id: true } }))?.id : null,
           setupTokens: {
             create: {
               tokenHash: hashToken(token),

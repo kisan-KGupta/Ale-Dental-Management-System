@@ -13,7 +13,7 @@ test.afterEach(async ({ page }) => {
 });
 
 async function signIn(page: Page, role = "Super Admin") {
-  await page.goto("/login");
+  await page.goto("/login?demo=1");
   await page.getByRole("radio", { name: new RegExp(`^${role}`) }).check();
   await page.getByRole("button", { name: "Enter demo workspace" }).click();
   await expect(
@@ -86,7 +86,7 @@ test("public booking validates, preserves edits, and produces an explicit demo r
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("dental");
   await page.screenshot({ path: "test-results/home-desktop.png" });
-  await page.goto("/book?branch=tansen&service=general");
+  await page.goto("/book?demo=1&branch=tansen&service=general");
   await expect(page.getByRole("radio", { name: /Tansen/ })).toBeChecked();
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(
@@ -182,6 +182,7 @@ for (const role of [
       ).toHaveCount(0);
     }
     await page.getByRole("button", { name: "Sign out" }).click();
+    await page.goto("/login?demo=1");
     await expect(
       page.getByRole("button", { name: "Enter demo workspace" }),
     ).toBeVisible();

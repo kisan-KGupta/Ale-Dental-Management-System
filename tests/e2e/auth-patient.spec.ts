@@ -1,3 +1,4 @@
+import { submitStaffSignIn } from "./support/staff-sign-in";
 import "dotenv/config";
 import { randomUUID } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
@@ -62,10 +63,10 @@ test("real login saves a branch patient across refresh, logout revokes access, a
   await page.goto("/login");
   await page.getByLabel("Staff email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill("WrongPassword!12345");
-  await page.getByRole("button", { name: "Sign in to saved records" }).click();
-  await expect(page.getByRole("alert")).toBeVisible();
+  await submitStaffSignIn(page);
+  await expect(page.getByRole("alert").filter({ hasText: "Sign-in failed" })).toBeVisible();
   await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Sign in to saved records" }).click();
+  await submitStaffSignIn(page);
   await expect(page).toHaveURL(/\/app\/live-dashboard$/);
   await page.getByRole("navigation", { name: "Persistent workspace navigation" }).getByRole("link", { name: "Patients", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Patient directory" })).toBeVisible();
@@ -79,6 +80,7 @@ test("real login saves a branch patient across refresh, logout revokes access, a
   await expect(page).toHaveURL(/\/login$/);
   await page.goto("/app/live-patients");
   await expect(page).toHaveURL(/\/login$/);
+  await page.goto("/login?demo=1");
   await page.getByRole("button", { name: "Enter demo workspace" }).click();
   await page.goto("/app/patients");
   await expect(page.getByText(patientName)).toHaveCount(0);
@@ -88,16 +90,19 @@ test("super admin provisions, disables and reactivates a branch staff account", 
   await page.goto("/login");
   await page.getByLabel("Staff email").fill(adminEmail);
   await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Sign in to saved records" }).click();
+  await submitStaffSignIn(page);
   await expect(page).toHaveURL(/\/app\/live-dashboard$/);
   await page.getByRole("navigation", { name: "Persistent workspace navigation" }).getByRole("link", { name: "Manage staff" }).click();
   await expect(page.getByRole("heading", { name: "Set up a staff account" })).toBeVisible();
   await page.getByLabel("Full name").fill("Synthetic new staff");
   await page.getByLabel("Staff email").fill(newStaffEmail);
+  await page.getByLabel("Phone (optional)").fill("9800000001");
+  await page.getByLabel("Training account for local demonstration").check();
   await page.getByLabel("Role").selectOption("RECEPTIONIST");
   await page.getByLabel("Assigned branch").selectOption({ label: "Synthetic Branch One" });
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("status")).toContainText("Account created");
+  await expect(page.getByRole("button", { name: `View Synthetic new staff ${newStaffEmail}` })).toContainText("Training");
   const setupUrl = await page.getByLabel("One-time setup link").inputValue();
   await page.goto(setupUrl);
   await expect(page.getByRole("heading", { name: "Set your staff password" })).toBeVisible();
@@ -107,7 +112,7 @@ test("super admin provisions, disables and reactivates a branch staff account", 
   await expect(page).toHaveURL(/\/login\?password=ready$/);
   await page.getByLabel("Staff email").fill(newStaffEmail);
   await page.getByLabel("Password", { exact: true }).fill(newStaffPassword);
-  await page.getByRole("button", { name: "Sign in to saved records" }).click();
+  await submitStaffSignIn(page);
   await expect(page).toHaveURL(/\/app\/live-dashboard$/);
   await page.getByRole("navigation", { name: "Persistent workspace navigation" }).getByRole("link", { name: "Patients", exact: true }).click();
   await expect(page.getByRole("cell", { name: "SYN-0002" })).toBeVisible();
@@ -119,7 +124,7 @@ test("super admin provisions, disables and reactivates a branch staff account", 
     await adminPage.goto("/login");
     await adminPage.getByLabel("Staff email").fill(adminEmail);
     await adminPage.getByLabel("Password", { exact: true }).fill(password);
-    await adminPage.getByRole("button", { name: "Sign in to saved records" }).click();
+    await submitStaffSignIn(adminPage);
     await adminPage.getByRole("navigation", { name: "Persistent workspace navigation" }).getByRole("link", { name: "Manage staff" }).click();
     await adminPage.getByRole("button", { name: `View Synthetic new staff ${newStaffEmail}` }).click();
     await expect(adminPage.getByRole("heading", { name: "Synthetic new staff" })).toBeVisible();
@@ -129,13 +134,13 @@ test("super admin provisions, disables and reactivates a branch staff account", 
     await expect(page).toHaveURL(/\/login$/);
     await page.getByLabel("Staff email").fill(newStaffEmail);
     await page.getByLabel("Password", { exact: true }).fill(newStaffPassword);
-    await page.getByRole("button", { name: "Sign in to saved records" }).click();
-    await expect(page.getByRole("alert")).toBeVisible();
+    await submitStaffSignIn(page);
+    await expect(page.getByRole("alert").filter({ hasText: "Sign-in failed" })).toBeVisible();
     await adminPage.getByRole("button", { name: "Reactivate account" }).click();
     await adminPage.reload();
     await adminPage.getByRole("button", { name: `View Synthetic new staff ${newStaffEmail}` }).click();
     await expect(adminPage.getByRole("button", { name: "Deactivate account" })).toBeVisible();
-    await page.getByRole("button", { name: "Sign in to saved records" }).click();
+    await submitStaffSignIn(page);
     await expect(page).toHaveURL(/\/app\/live-dashboard$/);
   } finally {
     await adminContext.close();

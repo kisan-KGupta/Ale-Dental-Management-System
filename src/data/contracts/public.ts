@@ -17,6 +17,7 @@ export interface AppointmentInput {
   phone: string;
   note: string;
   acknowledged: boolean;
+  website?: string;
 }
 
 export type FieldErrors = Partial<Record<keyof AppointmentInput, string>>;
@@ -24,7 +25,7 @@ export interface AppointmentReceipt {
   reference: string;
   createdAt: string;
   request: AppointmentInput;
-  status: "demo-only";
+  status: "demo-only" | "pending";
 }
 export type RequestResult =
   | { ok: true; receipt: AppointmentReceipt }

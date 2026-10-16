@@ -7,13 +7,15 @@ import "./live-patients.css";
 
 type Role = { code: string; name: string; scope: "CENTRAL" | "BRANCH"; permissions: string[] };
 type Branch = { id: string; name: string };
-type Staff = { id: string; name: string; email: string; active: boolean; branchId: string | null; branchName: string; role: { code: string; name: string; scope: "CENTRAL" | "BRANCH" }; profile: { designation: string; specialty: string | null; licenseNumber: string | null } | null; updatedAt: string; setupStatus: string };
+type Staff = { id: string; name: string; email: string; phone: string | null; isTraining: boolean; active: boolean; branchId: string | null; branchName: string; role: { code: string; name: string; scope: "CENTRAL" | "BRANCH" }; profile: { designation: string; specialty: string | null; licenseNumber: string | null } | null; updatedAt: string; setupStatus: string };
 type Detail = { staff: Staff; audit: { id: string; action: string; createdAt: string; actorName: string }[]; passwordRecoveryAvailable: boolean };
 
 export function LiveStaff({ roles, branches, initialStaff, currentUserId, navigationPermissions }: { roles: Role[]; branches: Branch[]; initialStaff: Staff[]; currentUserId: string; navigationPermissions: string[] }) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [isTraining, setIsTraining] = useState(false);
   const [roleCode, setRoleCode] = useState(roles[0]?.code ?? "");
   const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
   const [setupPath, setSetupPath] = useState("");
@@ -23,6 +25,7 @@ export function LiveStaff({ roles, branches, initialStaff, currentUserId, naviga
   const [staff, setStaff] = useState(initialStaff);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [editName, setEditName] = useState("");
+  const [editPhone, setEditPhone] = useState("");
   const [editRole, setEditRole] = useState("");
   const [editBranch, setEditBranch] = useState("");
   const [designation, setDesignation] = useState("");
@@ -41,7 +44,7 @@ export function LiveStaff({ roles, branches, initialStaff, currentUserId, naviga
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, roleCode, ...(selectedRole?.scope === "BRANCH" ? { branchId } : {}) }),
+        body: JSON.stringify({ name, email, phone, isTraining, roleCode, ...(selectedRole?.scope === "BRANCH" ? { branchId } : {}) }),
       });
       if (response.status === 401) {
         router.replace("/login");
@@ -53,6 +56,7 @@ export function LiveStaff({ roles, branches, initialStaff, currentUserId, naviga
       setNotice("Account created. Copy the one-time link before leaving this page.");
       setName("");
       setEmail("");
+      setPhone(""); setIsTraining(false);
       await refreshStaff();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not create staff account.");
@@ -73,7 +77,7 @@ export function LiveStaff({ roles, branches, initialStaff, currentUserId, naviga
       if (response.status === 401) { router.replace("/login"); return; }
       const body = (await response.json()) as Detail & { error?: string };
       if (!response.ok) throw new Error(body.error || "Could not load staff details.");
-      setDetail(body); setEditName(body.staff.name); setEditRole(body.staff.role.code);
+      setDetail(body); setEditName(body.staff.name); setEditPhone(body.staff.phone ?? ""); setEditRole(body.staff.role.code);
       setEditBranch(body.staff.branchId ?? ""); setDesignation(body.staff.profile?.designation ?? body.staff.role.name);
       setSpecialty(body.staff.profile?.specialty ?? ""); setLicenseNumber(body.staff.profile?.licenseNumber ?? "");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not load staff details."); }
@@ -87,7 +91,7 @@ export function LiveStaff({ roles, branches, initialStaff, currentUserId, naviga
       const role = roles.find((item) => item.code === editRole);
       const response = await fetch(`/api/staff/${encodeURIComponent(detail.staff.id)}`, {
         method: "PATCH", credentials: "same-origin", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: editName, roleCode: editRole, branchId: role?.scope === "BRANCH" ? editBranch : null,
+        body: JSON.stringify({ name: editName, phone: editPhone, roleCode: editRole, branchId: role?.scope === "BRANCH" ? editBranch : null,
           active, expectedUpdatedAt: detail.staff.updatedAt,
           ...(role?.scope === "BRANCH" ? { profile: { designation: designation || role.name, specialty, licenseNumber } } : {}) }),
       });
@@ -143,6 +147,8 @@ export function LiveStaff({ roles, branches, initialStaff, currentUserId, naviga
         <form onSubmit={submit}>
           <label>Full name<input value={name} onChange={(event) => setName(event.target.value)} required minLength={2} maxLength={80} /></label>
           <label>Staff email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required /></label>
+          <label>Phone (optional)<input value={phone} onChange={(event) => setPhone(event.target.value)} maxLength={30} /></label>
+          <label><input type="checkbox" checked={isTraining} onChange={(event) => setIsTraining(event.target.checked)} /> Training account for local demonstration</label>
           <label>Role<select value={roleCode} onChange={(event) => setRoleCode(event.target.value)} required>
             {roles.map((role) => <option key={role.code} value={role.code}>{role.name}</option>)}
           </select></label>
@@ -164,7 +170,7 @@ export function LiveStaff({ roles, branches, initialStaff, currentUserId, naviga
         <p>Named accounts and their current access. Roles use the system permissions shown below.</p>
         {staff.length === 0 ? <p>No staff accounts are available.</p> : <div className="live-staff-list">
           {staff.map((person) => <button type="button" key={person.id} onClick={() => openStaff(person.id)} disabled={busy} aria-label={`View ${person.name} ${person.email}`}>
-            <strong>{person.name}</strong><span>{person.role.name} · {person.branchName}</span><span>{person.active ? "Active" : "Inactive"} · {person.setupStatus.replaceAll("_", " ").toLowerCase()}</span>
+            <strong>{person.name}{person.isTraining ? " · Training" : ""}</strong><span>{person.role.name} · {person.branchName}</span><span>{person.active ? "Active" : "Inactive"} · {person.setupStatus.replaceAll("_", " ").toLowerCase()}</span>
           </button>)}
         </div>}
       </section>
@@ -172,6 +178,7 @@ export function LiveStaff({ roles, branches, initialStaff, currentUserId, naviga
         <h2>{detail.staff.name}</h2><p>{detail.staff.email} · {detail.staff.active ? "Active" : "Inactive"} · {detail.staff.setupStatus.replaceAll("_", " ").toLowerCase()}</p>
         <form onSubmit={(event) => { event.preventDefault(); void saveStaff(); }}>
           <label>Full name<input value={editName} onChange={(event) => setEditName(event.target.value)} required minLength={2} maxLength={80} /></label>
+          <label>Phone (optional)<input value={editPhone} onChange={(event) => setEditPhone(event.target.value)} maxLength={30} /></label>
           <label>Role<select value={editRole} onChange={(event) => setEditRole(event.target.value)} disabled={detail.staff.id === currentUserId}>
             {roles.map((role) => <option key={role.code} value={role.code}>{role.name}</option>)}
           </select></label>

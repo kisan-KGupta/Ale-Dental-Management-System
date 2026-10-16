@@ -4,19 +4,24 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { AppointmentNotificationBell } from "./appointment-requests";
 import "./saved-workspace-header.css";
 
 const links = [
   { label: "Dashboard", href: "/app/live-dashboard", permission: "patients.read" },
   { label: "Patients", href: "/app/live-patients", permission: "patients.read" },
+  { label: "Doctors", href: "/app/live-doctors", permission: "patients.read" },
   { label: "Appointments", href: "/app/live-appointments", permission: "appointments.read" },
+  { label: "Calendar", href: "/app/live-calendar", permission: "appointments.read" },
+  { label: "Lab", href: "/app/live-lab", permission: "lab.read" },
   { label: "Visits", href: "/app/live-visits", permission: "clinical.read" },
   { label: "Billing", href: "/app/live-billing", permission: "billing.read" },
   { label: "Reports", href: "/app/live-reports", permission: "reports.read" },
   { label: "Manage staff", href: "/app/live-staff", permission: "staff.manage" },
+  { label: "Branches", href: "/app/live-branches", permission: "settings.manage" },
 ];
 
-export function SavedWorkspaceHeader({ permissions, onError }: { permissions: string[]; onError?: (message: string) => void }) {
+export function SavedWorkspaceHeader({ permissions, onError, branchId }: { permissions: string[]; onError?: (message: string) => void; branchId?: string }) {
   const pathname = usePathname();
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
@@ -39,6 +44,6 @@ export function SavedWorkspaceHeader({ permissions, onError }: { permissions: st
     <nav aria-label="Persistent workspace navigation">
       {links.filter((item) => allowed.has(item.permission)).map((item) => <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined}>{item.label}</Link>)}
     </nav>
-    <button type="button" disabled={signingOut} onClick={() => void signOut()}>{signingOut ? "Signing out…" : "Sign out"}</button>
+    <div className="saved-workspace-account-actions">{allowed.has("appointments.write") && <AppointmentNotificationBell key={branchId ?? "all"} branchId={branchId} />}<button type="button" disabled={signingOut} onClick={() => void signOut()}>{signingOut ? "Signing out…" : "Sign out"}</button></div>
   </header>;
 }

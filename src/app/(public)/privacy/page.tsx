@@ -14,9 +14,12 @@ export default function PrivacyPage() {
       <article className="container prose section-after-intro">
         <h2>What happens to the form?</h2>
         <p>
-          The appointment form uses temporary browser memory. It does not send
-          an appointment request, save to a database, or contact the clinic.
-          Reloading the page clears the form and demo receipt.
+          The appointment request form saves your name, phone number, branch,
+          preferred date and time, service, and optional scheduling note in the
+          development database. Authorized staff at that branch and central
+          administrators can review it. A request does not reserve a slot;
+          staff must confirm a booking separately. No automatic SMS or email is sent.
+          The explicitly labelled demo form uses browser memory and sends nothing.
         </p>
         <h2>What should I enter?</h2>
         <p>

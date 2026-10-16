@@ -12,7 +12,7 @@ type Patient = {
   patientNumber: string;
   name: string;
   phone: string | null;
-  registrations: { branchId: string }[];
+  registrations: { branchId: string; registerNumber?: string }[];
 };
 
 export function LivePatients({
@@ -151,7 +151,7 @@ export function LivePatients({
   }
 
   const visible = (patients ?? []).filter((patient) =>
-    `${patient.patientNumber} ${patient.name} ${patient.phone ?? ""}`
+    `${patient.patientNumber} ${patient.name} ${patient.phone ?? ""} ${patient.registrations.map(item => item.registerNumber ?? "").join(" ")}`
       .toLowerCase()
       .includes(search.toLowerCase().trim()),
   );
@@ -166,7 +166,6 @@ export function LivePatients({
             <h1>Patient directory</h1>
             <p>One patient ID across branches. Your account controls which records you can see.</p>
           </div>
-          <Link href="/app/patients">Explore the separate frontend demo</Link>
         </div>
         <div className="live-patients-grid">
           <section className="live-patients-card live-patients-directory" aria-label="Saved patients">
@@ -199,9 +198,9 @@ export function LivePatients({
                     <tbody>{visible.map((patient) => (
                       <tr key={patient.id}>
                         <td data-label="Patient ID"><strong>{patient.patientNumber}</strong></td>
-                        <td data-label="Name">{patient.name}</td>
+                        <td data-label="Name"><Link href={`/app/live-patients/${patient.id}`}>{patient.name}</Link></td>
                         <td data-label="Phone">{patient.phone || "—"}</td>
-                        <td data-label="Branches">{patient.registrations.length}</td>
+                        <td data-label="Branches">{patient.registrations.map(item => <small style={{ display: "block", overflowWrap: "anywhere" }} key={item.branchId}>{item.registerNumber ?? item.branchId}</small>)}</td>
                         {canReadVisits && <td data-label="Visits"><Link href={`/app/live-visits?patientId=${encodeURIComponent(patient.id)}`}>History</Link></td>}
                       </tr>
                     ))}</tbody>

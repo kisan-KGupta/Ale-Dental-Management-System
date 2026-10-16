@@ -1,3 +1,4 @@
+import { submitStaffSignIn } from "./support/staff-sign-in";
 import "dotenv/config";
 import { randomUUID } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
@@ -56,15 +57,15 @@ test("branch dashboard stays scoped and core navigation remains usable at laptop
   await page.goto("/login");
   await page.getByLabel("Staff email").fill(branchEmail);
   await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Sign in to saved records" }).click();
+  await submitStaffSignIn(page);
   await expect(page).toHaveURL(/\/app\/live-dashboard$/, { timeout: 20_000 });
   await expect(page.getByText(patientNames[0])).toBeVisible();
   await expect(page.getByText(patientNames[1])).toHaveCount(0);
   await expect(page.getByLabel("Dashboard branch scope")).toHaveCount(0);
-  await expect(page.getByText("Collected today")).toHaveCount(0);
+  await expect(page.getByText("Collected today")).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Persistent workspace navigation" });
   await expect(nav.getByRole("link", { name: "Manage staff" })).toHaveCount(0);
-  await expect(nav.getByRole("link", { name: "Billing" })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "Billing" })).toBeVisible();
 
   for (const width of [1366, 820, 390]) {
     await page.setViewportSize({ width, height: 900 });
@@ -77,7 +78,7 @@ test("branch dashboard stays scoped and core navigation remains usable at laptop
   await expect(page.getByRole("heading", { name: "Patient directory" })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow, "patients page overflows at mobile width").toBeLessThanOrEqual(2);
-  await expect(page.getByRole("navigation", { name: "Persistent workspace navigation" }).getByRole("link", { name: "Billing" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Persistent workspace navigation" }).getByRole("link", { name: "Billing" })).toBeVisible();
 });
 
 test("saved-record login opens the real dashboard with scoped data and persistent navigation", async ({ page }) => {
@@ -85,7 +86,7 @@ test("saved-record login opens the real dashboard with scoped data and persisten
   await page.goto("/login");
   await page.getByLabel("Staff email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Sign in to saved records" }).click();
+  await submitStaffSignIn(page);
   await expect(page).toHaveURL(/\/app\/live-dashboard$/, { timeout: 20_000 });
   await expect(page.getByRole("heading", { name: /Welcome back/ })).toBeVisible();
   await expect(page.getByText("Saved records")).toBeVisible();
@@ -140,6 +141,7 @@ test("saved-record login opens the real dashboard with scoped data and persisten
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login$/);
+  await page.goto("/login?demo=1");
   await page.getByRole("button", { name: "Enter demo workspace" }).click();
   await expect(page).toHaveURL(/\/app$/);
   await expect(page.getByText("Demo workspace")).toBeVisible();

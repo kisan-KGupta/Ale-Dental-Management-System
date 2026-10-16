@@ -9,11 +9,12 @@ export function normalizePhone(phone: string): string {
 export function validateBooking(
   input: AppointmentInput,
   today = nepalToday(),
+  catalogue: { branches: { id: string }[]; services: { id: string }[] } = { branches, services },
 ): FieldErrors {
   const errors: FieldErrors = {};
-  if (!branches.some((item) => item.id === input.branch))
+  if (!catalogue.branches.some((item) => item.id === input.branch))
     errors.branch = "Choose a branch.";
-  if (!services.some((item) => item.id === input.service))
+  if (!catalogue.services.some((item) => item.id === input.service))
     errors.service = "Choose a reason for your visit.";
   const parsed = new Date(`${input.date}T00:00:00Z`);
   if (

@@ -28,7 +28,7 @@ test("branch pricing, invoices and partial payments are persistent and isolated"
   const [b1, b2, patient, otherPatient, cashierRole, receptionistRole, doctor1, doctor2] = await Promise.all([
     prisma.branch.findUniqueOrThrow({ where: { code: "B1" } }), prisma.branch.findUniqueOrThrow({ where: { code: "B2" } }),
     prisma.patient.findUniqueOrThrow({ where: { patientNumber: "SYN-0001" } }), prisma.patient.findUniqueOrThrow({ where: { patientNumber: "SYN-0002" } }),
-    prisma.role.findUniqueOrThrow({ where: { code: "CASHIER" } }), prisma.role.findUniqueOrThrow({ where: { code: "RECEPTIONIST" } }),
+    prisma.role.findUniqueOrThrow({ where: { code: "RECEPTIONIST" } }), prisma.role.findUniqueOrThrow({ where: { code: "DENTIST" } }),
     prisma.staffProfile.findFirstOrThrow({ where: { branchId: (await prisma.branch.findUniqueOrThrow({ where: { code: "B1" } })).id } }),
     prisma.staffProfile.findFirstOrThrow({ where: { branchId: (await prisma.branch.findUniqueOrThrow({ where: { code: "B2" } })).id } }),
   ]);
@@ -138,6 +138,9 @@ test("branch pricing, invoices and partial payments are persistent and isolated"
       assert.equal(await prisma.paymentAllocation.count({ where: { paymentId: { in: paymentIds } } }), paymentIds.length);
     });
   } finally {
+    // Also clean writes if an authorization expectation fails after a successful response.
+    invoices.push(...(await prisma.invoice.findMany({ where: { createdById: { in: users } }, select: { id: true } })).map(row => row.id));
+    paymentIds.push(...(await prisma.payment.findMany({ where: { receivedById: { in: users } }, select: { id: true } })).map(row => row.id));
     const allocations = await prisma.paymentAllocation.findMany({ where: { paymentId: { in: paymentIds } }, select: { id: true } });
     await prisma.auditEvent.deleteMany({ where: { OR: [{ actorId: { in: users } }, { subjectId: { in: [...invoices, ...paymentIds, ...allocations.map((item) => item.id)] } }] } });
     await prisma.paymentAllocation.deleteMany({ where: { paymentId: { in: paymentIds } } });

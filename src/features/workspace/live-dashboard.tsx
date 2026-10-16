@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { authClient } from "@/lib/auth-client";
+import { AppointmentNotificationBell, AppointmentRequestInbox } from "./appointment-requests";
 import "./workspace.css";
 import "./live-dashboard.css";
 
@@ -56,11 +57,15 @@ type NavItem = { name: string; href: string; icon: ComponentType<{ size?: number
 const navigation: NavItem[] = [
   { name: "Dashboard", href: "/app/live-dashboard", icon: LayoutDashboard },
   { name: "Patients", href: "/app/live-patients", icon: Users, permission: "patients.read" },
+  { name: "Doctors", href: "/app/live-doctors", icon: Stethoscope, permission: "patients.read" },
   { name: "Appointments", href: "/app/live-appointments", icon: CalendarDays, permission: "appointments.read" },
+  { name: "Calendar", href: "/app/live-calendar", icon: CalendarDays, permission: "appointments.read" },
+  { name: "Lab", href: "/app/live-lab", icon: ClipboardPlus, permission: "lab.read" },
   { name: "Visits", href: "/app/live-visits", icon: Stethoscope, permission: "clinical.read" },
   { name: "Billing", href: "/app/live-billing", icon: ReceiptText, permission: "billing.read" },
   { name: "Reports", href: "/app/live-reports", icon: ChartNoAxesCombined, permission: "reports.read" },
   { name: "Manage staff", href: "/app/live-staff", icon: UserCog, permission: "staff.manage" },
+  { name: "Branches", href: "/app/live-branches", icon: Building2, permission: "settings.manage" },
 ];
 
 const money = (paisa: string) => new Intl.NumberFormat("en-NP", {
@@ -117,6 +122,7 @@ export function LiveDashboard({
         <div className="ws-topbar-left"><button type="button" className="ws-menu-toggle ws-icon-button" onClick={() => setMenuOpen(true)} aria-label="Open workspace navigation" aria-expanded={menuOpen} aria-controls="saved-workspace-navigation"><Menu size={20} /></button><span className="ws-breadcrumb"><span className="live-dashboard-breadcrumb-context">Saved workspace</span><ChevronRight size={13} /><strong>Dashboard</strong></span></div>
         <div className="ws-topbar-actions">
           <span className="live-dashboard-live-label"><span />Saved records</span>
+          {allowed.has("appointments.write") && <AppointmentNotificationBell key={summary.scope.branchId ?? "all"} branchId={summary.scope.branchId ?? undefined} />}
           {isCentral ? <label className="ws-branch-picker"><Building2 size={15} /><span className="sr-only">Dashboard branch scope</span><select aria-label="Dashboard branch scope" value={summary.scope.branchId ?? ""} disabled={isChangingBranch} onChange={(event) => changeBranch(event.target.value)}><option value="">All branches</option>{summary.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label> : <span className="ws-fixed-branch"><Building2 size={15} />{workspaceName}</span>}
           <span className="ws-avatar small">{initials(viewer.name)}</span>
         </div>
@@ -125,7 +131,8 @@ export function LiveDashboard({
       <main className="ws-content" id="workspace-main">
         {error && <p className="live-dashboard-error" role="alert">{error}</p>}
         <div className="ws-page-head"><div><span className="eyebrow">{isCentral ? "CLINIC NETWORK" : "BRANCH WORKSPACE"}</span><h1>Welcome back, {viewer.name.split(/\s+/)[0]}.</h1><p>Today&apos;s activity across your authorised clinics.</p><div className="live-dashboard-context"><span>{viewer.role.name}</span><span><Building2 size={14} />{workspaceName}</span></div></div><span className="ws-date-chip"><CalendarDays size={15} />{summary.scope.date}<span>Nepal date</span></span></div>
-        <section className="ws-welcome-strip"><div><span className="ws-sun">✦</span><p><strong>Clinic overview</strong><span>Review today&apos;s schedule, care activity and collections in one place.</span></p></div>{allowed.has("appointments.write") && <Link href="/app/live-appointments">Book an appointment <ArrowUpRight size={15} /></Link>}</section>
+        <section className="ws-welcome-strip"><div><span className="ws-sun">✦</span><p><strong>Today&apos;s priorities</strong><span>Review requests, prepare arrivals and follow the day&apos;s collections.</span></p></div>{allowed.has("appointments.write") && <Link href="/app/live-appointments">Book an appointment <ArrowUpRight size={15} /></Link>}</section>
+        {allowed.has("appointments.write") && <AppointmentRequestInbox key={summary.scope.branchId ?? "all"} branchId={summary.scope.branchId ?? undefined} />}
 
         <section className="ws-stats live-dashboard-stats" aria-label="Saved dashboard summary">
           <Metric label="Total patients" value={String(summary.counts.patients)} note={summary.scope.branchId ? "Registered at this branch" : "Unique patients across branches"} icon={<Users size={18} />} />

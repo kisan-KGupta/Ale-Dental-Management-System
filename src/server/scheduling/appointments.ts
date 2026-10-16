@@ -2,9 +2,10 @@ import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import { AccessError, type AccessContext } from "@/server/access/access";
 import { prisma } from "@/server/db/prisma";
+import { nepalToday } from "@/lib/dates";
 
 export class SchedulingError extends Error {
-  constructor(message: string, public readonly status: 400 | 404 | 409 = 400) {
+  constructor(message: string, public readonly status: 400 | 404 | 409 | 429 = 400) {
     super(message);
   }
 }
@@ -29,6 +30,8 @@ export const createAppointmentSchema = slotSchema.safeExtend({
   patientId: z.string().min(1).max(100),
   doctorId: z.string().min(1).max(100),
   serviceId: z.string().min(1).max(100).optional(),
+  requestId: z.string().min(1).max(100).optional(),
+  confirmPatientMatch: z.literal(true).optional(),
 });
 export const listAppointmentsSchema = z.object({
   branchId: z.string().min(1).max(100).optional(),
@@ -212,6 +215,8 @@ export async function getSchedulingOptions(access: AccessContext, input: Options
 }
 
 export async function createAppointment(access: AccessContext, input: CreateInput) {
+  if (!access.permissions.has("appointments.write")) throw new AccessError(403, "This action is not permitted.");
+  if (input.requestId && input.date < nepalToday()) throw new SchedulingError("Choose today or a future date when confirming a website request.");
   const branchId = access.branchId;
   if (!branchId) throw new SchedulingError("Choose a branch.");
   const [branch, registration] = await Promise.all([
@@ -234,12 +239,22 @@ export async function createAppointment(access: AccessContext, input: CreateInpu
   await checkConflict(input.doctorId, date, startTime, endTime);
   try {
     const row = await prisma.$transaction(async (tx) => {
+      if (input.requestId) {
+        if (!input.confirmPatientMatch) throw new SchedulingError("Verify that the selected patient matches the website request.");
+        const request = await tx.appointmentRequest.findUnique({ where: { id: input.requestId } });
+        if (!request) throw new SchedulingError("Request not found.", 404);
+        if (request.branchId !== branchId) throw new AccessError(403, "This request belongs to another branch.");
+        if (request.serviceId !== (input.serviceId ?? null)) throw new SchedulingError("Use the requested service, or decline this request and book separately.");
+        const reviewed = await tx.appointmentRequest.updateMany({ where: { id: request.id, status: "PENDING" }, data: { status: "CONFIRMED", reviewedAt: new Date() } });
+        if (!reviewed.count) throw new SchedulingError("This request has already been reviewed. Refresh the queue.", 409);
+      }
       const created = await tx.appointment.create({
         data: {
           branchId,
           patientId: input.patientId,
           doctorId: input.doctorId,
           serviceId: input.serviceId,
+          requestId: input.requestId,
           date,
           startTime,
           endTime,
@@ -255,6 +270,7 @@ export async function createAppointment(access: AccessContext, input: CreateInpu
           subjectId: created.id,
         },
       });
+      if (input.requestId) await tx.auditEvent.create({ data: { actorId: access.userId, branchId, action: "appointment-request.confirmed", subject: "appointment-request", subjectId: input.requestId } });
       return created;
     });
     return serialize(row);

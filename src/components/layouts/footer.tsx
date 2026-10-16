@@ -39,7 +39,7 @@ export function Footer() {
         <div className="footer-bottom">
           <span>© {new Date().getFullYear()} Ale Dental · Website preview</span>
           <span>
-            Draft content & illustrative locations. No appointments are sent.
+            Development preview. Use fictional details. Appointment requests need staff confirmation.
           </span>
           <Link href="/privacy">About your data</Link>
         </div>

@@ -5,6 +5,7 @@ import {
   VisitCTA,
 } from "@/components/ui/public-sections";
 export const metadata: Metadata = { title: "Our branches" };
+export const dynamic = "force-dynamic";
 
 export default function BranchesPage() {
   return (
@@ -17,9 +18,8 @@ export default function BranchesPage() {
       </PageIntro>
       <section className="container section-after-intro">
         <div className="preview-notice">
-          Preview locations only. The final branch directory, contact numbers,
-          addresses, and hours are awaiting confirmation. These maps are
-          decorative.
+          Three branches in Butwal and two in Palpa, coordinated by Butwal Head Branch.
+          Exact addresses, contact numbers and hours are awaiting clinic confirmation. Maps are illustrative.
         </div>
         <BranchCards />
       </section>

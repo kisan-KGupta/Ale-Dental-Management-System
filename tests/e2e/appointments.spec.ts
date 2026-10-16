@@ -1,3 +1,4 @@
+import { submitStaffSignIn } from "./support/staff-sign-in";
 import "dotenv/config";
 import { randomUUID } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
@@ -38,7 +39,7 @@ test("staff books, reloads, reschedules and cancels a saved appointment", async 
   await page.goto("/login");
   await page.getByLabel("Staff email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Sign in to saved records" }).click();
+  await submitStaffSignIn(page);
   await expect(page).toHaveURL(/\/app\/live-dashboard$/, { timeout: 15000 });
   await page.getByRole("navigation", { name: "Persistent workspace navigation" }).getByRole("link", { name: "Appointments" }).click();
   await expect(page.getByRole("heading", { name: "Appointments" })).toBeVisible();
@@ -50,7 +51,12 @@ test("staff books, reloads, reschedules and cancels a saved appointment", async 
   await page.getByRole("region", { name: "Book appointment" }).getByRole("button", { name: "Book appointment" }).click();
   await expect(page.getByRole("status")).toContainText("Appointment booked");
   await expect(page.getByRole("row", { name: /SYN-0001/ })).toContainText("14:00–14:30");
+  await page.goto(`/app/live-calendar?date=${date}`);
+  await expect(page.locator(".calendar-day").first()).toContainText("Synthetic Patient One");
+  await expect(page.locator(".calendar-day").first()).toContainText("14:00–14:30");
   await page.reload();
+  await expect(page.locator(".calendar-day").first()).toContainText("Synthetic Patient One");
+  await page.locator(".calendar-day").first().getByRole("link", { name: "Open day schedule" }).click();
   await expect(page.getByRole("heading", { name: "Appointments" })).toBeVisible();
   await page.getByLabel("Date in Nepal").fill(date);
   await page.getByRole("button", { name: "Show appointments" }).click();

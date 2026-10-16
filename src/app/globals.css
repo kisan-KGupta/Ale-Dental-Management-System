@@ -1486,6 +1486,8 @@ img {
   margin: 5px 0 0;
   padding-left: 20px;
 }
+.booking-honeypot { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.receipt-reference strong { overflow-wrap: anywhere; font-size: clamp(16px, 2vw, 22px); }
 .form-two {
   display: grid;
   grid-template-columns: 1fr 1fr;

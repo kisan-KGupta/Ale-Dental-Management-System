@@ -35,7 +35,7 @@ function serializeInvoice(row: InvoiceRow) {
     id: row.id, reference: row.reference, branchId: row.branchId, branchName: row.branch.name, branchCode: row.branch.code,
     patientId: row.patientId, patientName: row.registration.patient.name, patientNumber: row.registration.patient.patientNumber,
     visitId: row.visitId, visitDate: row.visit.visitDate.toISOString().slice(0, 10), createdBy: row.creator.name,
-    invoiceDate: row.invoiceDate.toISOString().slice(0, 10), status: row.status,
+    invoiceDate: row.invoiceDate.toISOString().slice(0, 10), status: row.status, category: row.category,
     subtotalPaisa: row.subtotalPaisa.toString(), discountPaisa: row.discountPaisa.toString(), totalPaisa: row.totalPaisa.toString(),
     paidPaisa: paid.toString(), outstandingPaisa: (row.totalPaisa - paid).toString(),
     lines: row.lines.map((line) => ({ ...line, unitPricePaisa: line.unitPricePaisa.toString(), totalPaisa: line.totalPaisa.toString() })),

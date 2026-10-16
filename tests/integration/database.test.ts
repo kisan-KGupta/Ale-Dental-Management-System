@@ -65,8 +65,8 @@ test("one patient identity is registered at two separate branches", async () => 
     );
     await expectConstraint(
       db,
-      'INSERT INTO "Invoice" ("id", "reference", "idempotencyKey", "branchId", "patientId", "invoiceDate", "subtotalPaisa", "totalPaisa") VALUES ($1, $2, $3, $4, $5, CURRENT_DATE, 100, 100)',
-      [randomUUID(), randomUUID(), randomUUID(), thirdBranchId, patient.id],
+      'INSERT INTO "Invoice" ("id", "reference", "idempotencyKey", "branchId", "patientId", "invoiceDate", "subtotalPaisa", "totalPaisa", "visitId", "createdById") VALUES ($1, $2, $3, $4, $5, CURRENT_DATE, 100, 100, $6, $7)',
+      [randomUUID(), randomUUID(), randomUUID(), thirdBranchId, patient.id, randomUUID(), "synthetic-dentist-b1"],
       "23503",
     );
   });

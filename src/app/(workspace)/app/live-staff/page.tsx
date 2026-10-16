@@ -21,7 +21,7 @@ export default async function LiveStaffPage() {
   }
   const [roles, branches, staff] = await Promise.all([
     prisma.role.findMany({
-      where: { active: true, ...(access.isCentral ? {} : { scope: "BRANCH" }) },
+      where: { active: true, code: { not: "CASHIER" }, ...(access.isCentral ? {} : { scope: "BRANCH" }) },
       select: { code: true, name: true, scope: true, permissions: { select: { permission: { select: { code: true } } } } },
       orderBy: { name: "asc" },
     }),

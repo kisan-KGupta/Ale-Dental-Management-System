@@ -1,0 +1,38 @@
+.request-notifications { position: relative; color: #172451; }
+.request-bell { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid #d5ddeb; background: #fff; border-radius: 12px; color: #24358b; cursor: pointer; }
+.request-bell > span { position: absolute; top: -5px; right: -6px; min-width: 21px; padding: 2px 4px; border-radius: 20px; background: #b83213; color: #fff; font-size: 11px; font-weight: 700; border: 2px solid #fff; }
+.request-popover { position: absolute; right: 0; top: 52px; width: min(360px, calc(100vw - 36px)); max-height: calc(100dvh - 90px); overflow-y: auto; overscroll-behavior: contain; padding: 20px; background: #fff; border: 1px solid #d5ddeb; border-radius: 14px; box-shadow: 0 16px 45px #17245126; z-index: 40; font-size: 14px; line-height: 1.5; }
+.request-popover-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.request-popover h2 { font-size: 18px; margin: 0; }
+.request-popover button, .request-toast button { background: transparent; color: #24358b; border: 0; padding: 8px; cursor: pointer; }
+.request-popover a { display: grid; gap: 4px; padding: 12px 0; border-top: 1px solid #e2e7f0; text-decoration: none; color: #24358b; }
+.request-popover a span { color: #52627f; font-size: 13px; }
+.request-toast { position: fixed; top: 86px; right: 24px; display: flex; align-items: center; gap: 14px; width: min(390px, calc(100vw - 36px)); padding: 16px; background: #fff; color: #172451; border: 1px solid #d5ddeb; border-left: 4px solid #ec5a10; border-radius: 12px; box-shadow: 0 12px 32px #17245120; z-index: 45; font-size: 14px; line-height: 1.5; }
+.request-inbox { margin: 24px 0; padding: 26px; background: #fff; border: 1px solid #dce3ef; border-radius: 16px; color: #172451; }
+.request-inbox-heading { display: flex; justify-content: space-between; align-items: start; gap: 20px; margin-bottom: 20px; }
+.request-eyebrow { color: #923508; font-size: 11px; font-weight: 700; letter-spacing: .08em; }
+.request-inbox h2 { font-size: 21px; line-height: 1.3; margin: 7px 0; }
+.request-inbox h2 span { display: inline-block; min-width: 27px; background: #fff0e6; color: #923508; border-radius: 20px; padding: 3px 9px; font-size: 15px; text-align: center; }
+.request-inbox p { font-size: 14px; line-height: 1.6; color: #52627f; margin: 7px 0; }
+.request-inbox button, .request-card-actions a { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 10px 14px; border: 1px solid #b9c5da; border-radius: 8px; background: #fff; color: #24358b; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; text-decoration: none; }
+.request-inbox button:disabled { opacity: .6; cursor: wait; }
+.request-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.request-cards article { min-width: 0; padding: 20px; border: 1px solid #e2e7f0; border-radius: 12px; background: #fafbfe; }
+.request-card-title { display: flex; justify-content: space-between; gap: 12px; }
+.request-card-title strong { font-size: 16px; overflow-wrap: anywhere; }
+.request-card-title span { color: #923508; font-size: 12px; }
+.request-cards dl { display: grid; grid-template-columns: 105px minmax(0, 1fr); gap: 7px 12px; font-size: 14px; line-height: 1.5; }
+.request-cards dt { color: #52627f; }
+.request-cards dd { margin: 0; overflow-wrap: anywhere; }
+.request-cards small { display: block; font-size: 11px; color: #52627f; overflow-wrap: anywhere; }
+.request-card-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 17px; }
+.request-card-actions > :first-child { background: #24358b; color: #fff; border-color: #24358b; }
+.request-card-actions .request-decline { color: #a32a20; }
+.request-empty { display: grid; justify-items: center; text-align: center; padding: 18px; background: #f5f7fc; border-radius: 12px; gap: 7px; }
+.request-empty p { max-width: 540px; }
+.request-error { color: #a32a20 !important; }
+.request-review-context { padding: 16px; margin-bottom: 18px; background: #fff3e9; border: 1px solid #f2ccb1; border-radius: 10px; font-size: 14px; line-height: 1.5; }
+.request-review-context p { margin: 8px 0; }
+.live-patients-register .request-patient-match { display: flex; align-items: start; gap: 10px; font-weight: 500; }
+.live-patients-register .request-patient-match input { width: 18px; min-height: 18px; margin-top: 3px; flex: none; }
+@media (max-width: 700px) { .request-inbox { padding: 18px; } .request-cards { grid-template-columns: 1fr; } .request-inbox-heading { flex-direction: column; } .request-toast { right: 18px; } .request-popover { position: fixed; top: 72px; left: 18px; right: 18px; width: auto; } }

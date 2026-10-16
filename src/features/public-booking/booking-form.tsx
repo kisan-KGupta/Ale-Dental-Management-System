@@ -10,12 +10,13 @@ import {
 } from "react";
 import { Icon } from "@/components/ui/icon";
 import { publicBooking } from "@/data/adapters/mock/public-booking";
+import { savedPublicBooking } from "@/data/adapters/http/public-booking";
 import type {
   AppointmentInput,
   AppointmentReceipt,
   FieldErrors,
 } from "@/data/contracts/public";
-import { branches, services, timePreferences } from "@/data/fixtures/public";
+import { branches as demoBranches, services as demoServices, timePreferences } from "@/data/fixtures/public";
 import { validateBooking } from "@/lib/booking-validation";
 import { formatDate, nepalToday } from "@/lib/dates";
 
@@ -47,11 +48,16 @@ export function BookingForm({
   initialBranch = "",
   initialService = "",
   today,
+  catalogue,
 }: {
   initialBranch?: string;
   initialService?: string;
   today: string;
+  catalogue?: { branches: { id: string; name: string; district: string | null }[]; services: { id: string; name: string }[] };
 }) {
+  const live = Boolean(catalogue);
+  const branches = catalogue?.branches ?? demoBranches;
+  const services = catalogue?.services ?? demoServices;
   const [step, setStep] = useState(0);
   const [input, setInput] = useState<AppointmentInput>({
     branch: initialBranch,
@@ -62,6 +68,7 @@ export function BookingForm({
     phone: "",
     note: "",
     acknowledged: false,
+    ...(live ? { website: "" } : {}),
   });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [failure, setFailure] = useState("");
@@ -91,6 +98,7 @@ export function BookingForm({
     setInput((previous) => ({ ...previous, [key]: value }));
     setErrors((previous) => ({ ...previous, [key]: undefined }));
     setFailure("");
+    requestKey.current = "";
   }
   const fieldProps = (name: keyof AppointmentInput) => ({
     id: name,
@@ -104,7 +112,8 @@ export function BookingForm({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitted.current) return;
-    const allErrors = validateBooking(input, nepalToday());
+    const allErrors = validateBooking(input, nepalToday(), { branches, services });
+    if (live && allErrors.acknowledged) allErrors.acknowledged = "Please agree that staff may contact you about this request.";
     const relevant: (keyof AppointmentInput)[] =
       step === 0
         ? ["branch", "service", "date", "time"]
@@ -135,7 +144,7 @@ export function BookingForm({
     setFailure("");
     requestKey.current ||= crypto.randomUUID();
     try {
-      const result = await publicBooking.requestAppointment(
+      const result = await (live ? savedPublicBooking : publicBooking).requestAppointment(
         input,
         requestKey.current,
       );
@@ -156,7 +165,7 @@ export function BookingForm({
       }
     } catch {
       setFailure(
-        "We couldn’t create the demo receipt. Your details are still here. Please try again.",
+        live ? "We couldn’t send your request. Your details are still here. Please try again." : "We couldn’t create the demo receipt. Your details are still here. Please try again.",
       );
     } finally {
       setBusy(false);
@@ -171,18 +180,17 @@ export function BookingForm({
           <span className="receipt-icon">
             <Icon name="check" size={30} />
           </span>
-          <span className="eyebrow">DEMO REQUEST COMPLETE</span>
+          <span className="eyebrow">{live ? "REQUEST RECEIVED" : "DEMO REQUEST COMPLETE"}</span>
           <h2 ref={titleRef} tabIndex={-1}>
             A first step toward
             <br />
             your next smile.
           </h2>
           <p className="receipt-lead">
-            You’ve reached the end of the preview.{" "}
-            <strong>No appointment was sent or booked.</strong>
+            {live ? <>Your request has been saved for the branch team. <strong>Your appointment is not confirmed yet.</strong> Staff will contact you to agree a time.</> : <>You’ve reached the end of the preview. <strong>No appointment was sent or booked.</strong></>}
           </p>
           <div className="receipt-reference">
-            <span>Preview reference</span>
+            <span>{live ? "Request reference" : "Preview reference"}</span>
             <strong>{receipt.reference}</strong>
           </div>
           <dl className="review-details">
@@ -192,7 +200,7 @@ export function BookingForm({
             </div>
             <div>
               <dt>Branch</dt>
-              <dd>{branch?.name} · Demo location</dd>
+              <dd>{branch?.name}{!live && " · Demo location"}</dd>
             </div>
             <div>
               <dt>Visit</dt>
@@ -216,8 +224,7 @@ export function BookingForm({
           <div className="info-note">
             <Icon name="clock" />
             <p>
-              In the live service, the clinic will confirm availability before
-              your appointment is booked.
+              {live ? "The branch team must confirm availability and agree a time with you before your appointment is booked." : "In the live service, the clinic will confirm availability before your appointment is booked."}
             </p>
           </div>
           <div className="receipt-actions">
@@ -228,11 +235,11 @@ export function BookingForm({
               className="button button-outline"
               onClick={() => window.print()}
             >
-              Print demo receipt
+              {live ? "Print request summary" : "Print demo receipt"}
             </button>
           </div>
         </section>
-        <BookingAside />
+        <BookingAside live={live} />
       </div>
     );
 
@@ -256,6 +263,7 @@ export function BookingForm({
           ))}
         </ol>
         <form onSubmit={handleSubmit} noValidate aria-busy={busy}>
+          {live && <label className="booking-honeypot" aria-hidden="true">Website<input name="website" tabIndex={-1} autoComplete="off" value={input.website ?? ""} onChange={(event) => update("website", event.target.value)} /></label>}
           <div className="form-heading">
             <span className="overline">STEP 0{step + 1} OF 03</span>
             <h2 ref={titleRef} tabIndex={-1}>
@@ -271,8 +279,8 @@ export function BookingForm({
               {
                 [
                   "Choose where and when you’d like to see us.",
-                  "Use fictional details while exploring this preview.",
-                  "Check your preferences before creating a demo receipt.",
+                  live ? "Tell the branch team how to contact you." : "Use fictional details while exploring this preview.",
+                  live ? "Check your preferences before sending your request." : "Check your preferences before creating a demo receipt.",
                 ][step]
               }
             </p>
@@ -303,7 +311,7 @@ export function BookingForm({
               <fieldset className="branch-choices">
                 <legend>
                   Choose a branch{" "}
-                  <span className="label-note">Illustrative locations</span>
+                  <span className="label-note">{live ? "Available branches" : "Illustrative locations"}</span>
                 </legend>
                 {branches.map((item) => (
                   <label
@@ -380,8 +388,7 @@ export function BookingForm({
               <div className="info-note">
                 <Icon name="clock" />
                 <p>
-                  This is a preferred time, not a reserved slot. The clinic will
-                  confirm availability in the live service.
+                  {live ? "This is a preferred time, not a reserved slot. The branch team must confirm availability." : "This is a preferred time, not a reserved slot. The clinic will confirm availability in the live service."}
                 </p>
               </div>
             </>
@@ -445,8 +452,7 @@ export function BookingForm({
                   }
                 />
                 <span>
-                  I’m using sample details and understand that this preview does
-                  not send a request or book an appointment.
+                  {live ? "I agree that the branch team may contact me about this request. I understand the appointment needs staff confirmation." : "I’m using sample details and understand that this preview does not send a request or book an appointment."}
                 </span>
               </label>
               {errors.acknowledged && (
@@ -472,7 +478,7 @@ export function BookingForm({
                 <dl className="review-details">
                   <div>
                     <dt>Branch</dt>
-                    <dd>{branch?.name} · Demo location</dd>
+                    <dd>{branch?.name}{!live && " · Demo location"}</dd>
                   </div>
                   <div>
                     <dt>Service</dt>
@@ -524,8 +530,7 @@ export function BookingForm({
               <div className="info-note">
                 <Icon name="shield" />
                 <p>
-                  This creates a temporary demo receipt in this browser. Nothing
-                  is sent to the clinic.
+                  {live ? "Your contact details will be saved for authorized branch staff. Please do not include medical or sensitive details. Staff must confirm a slot before the appointment is booked." : "This creates a temporary demo receipt in this browser. Nothing is sent to the clinic."}
                 </p>
               </div>
             </>
@@ -551,21 +556,21 @@ export function BookingForm({
             )}
             <button type="submit" disabled={busy} className="button">
               {busy
-                ? "Creating demo receipt…"
+                ? live ? "Sending request…" : "Creating demo receipt…"
                 : step === 2
-                  ? "Create demo request"
+                  ? live ? "Send appointment request" : "Create demo request"
                   : "Continue"}
               {!busy && <Icon name="arrow" size={18} />}
             </button>
           </div>
         </form>
       </section>
-      <BookingAside />
+      <BookingAside live={live} />
     </div>
   );
 }
 
-function BookingAside() {
+function BookingAside({ live = false }: { live?: boolean }) {
   return (
     <aside className="booking-aside">
       <div className="aside-illustration">
@@ -597,8 +602,8 @@ function BookingAside() {
         </p>
       </div>
       <div className="aside-preview">
-        <strong>You’re exploring a preview</strong>
-        <p>Use fictional details. No booking, message, or payment is made.</p>
+        <strong>{live ? "Your request needs confirmation" : "You’re exploring a preview"}</strong>
+        <p>{live ? "The branch team reviews requests and agrees an available time with you. This form does not take payment." : "Use fictional details. No booking, message, or payment is made."}</p>
         <Link href="/privacy">
           About your data <Icon name="outward" size={14} />
         </Link>

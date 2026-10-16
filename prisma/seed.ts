@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
+import { seedClientFoundation } from "./client-foundation-seed";
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) {
@@ -25,6 +26,8 @@ const permissions = [
   "reports.read",
   "staff.manage",
   "settings.manage",
+  "lab.read",
+  "lab.write",
 ] as const;
 
 const roles = [
@@ -55,6 +58,9 @@ const roles = [
       "patients.write",
       "appointments.read",
       "appointments.write",
+      "billing.read",
+      "billing.write",
+      "lab.read",
     ],
   },
   {
@@ -70,6 +76,13 @@ const roles = [
     ],
   },
   {
+    code: "LAB_TECH",
+    name: "Lab technician",
+    scope: "BRANCH" as const,
+    permissions: ["patients.read", "lab.read", "lab.write"],
+  },
+  {
+    // Legacy role retained only for compatibility with existing accounts/tests.
     code: "CASHIER",
     name: "Cashier",
     scope: "BRANCH" as const,
@@ -223,6 +236,7 @@ async function main() {
   console.info(
     "Seeded synthetic branches, dentists, patients, roles, and prices.",
   );
+  await seedClientFoundation(prisma);
 }
 
 main()

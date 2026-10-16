@@ -82,9 +82,9 @@ test("persistent dashboard summarizes saved records with permission and branch i
     assert.deepEqual(new Set(central.appointments.map((item) => item.patientName)), new Set(["Synthetic dashboard patient B1", "Synthetic dashboard patient B2"]));
 
     const receptionistResponse = await dashboardRoute(request(`/api/dashboard?date=${date}`, receptionistHeaders));
-    const receptionist = await receptionistResponse.json() as { scope: { branchId: string }; finance: null; appointments: { branchName: string }[] };
+    const receptionist = await receptionistResponse.json() as { scope: { branchId: string }; finance: { collectedTodayPaisa: string }; appointments: { branchName: string }[] };
     assert.equal(receptionist.scope.branchId, b1.id);
-    assert.equal(receptionist.finance, null);
+    assert.equal(receptionist.finance.collectedTodayPaisa, "40000");
     assert.ok(receptionist.appointments.every((item) => item.branchName === b1.name));
   } finally {
     await prisma.paymentAllocation.deleteMany({ where: { paymentId: { in: payments } } });

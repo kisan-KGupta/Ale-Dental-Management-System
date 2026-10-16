@@ -1,0 +1,101 @@
+import { submitStaffSignIn } from "./support/staff-sign-in";
+import "dotenv/config";
+import { randomUUID } from "node:crypto";
+import { hashPassword } from "better-auth/crypto";
+import { expect, test } from "@playwright/test";
+import { Client } from "pg";
+import { nepalToday } from "../../src/lib/dates";
+
+const id = randomUUID();
+const email = `${id}@example.invalid`;
+const name = `Synthetic website patient ${id.slice(0, 6)}`;
+const patientId = randomUUID();
+const phone = `98${String(Math.floor(Math.random() * 100000000)).padStart(8, "0")}`;
+const password = "SyntheticWebsiteJourney!123456789";
+const db = new Client({ connectionString: process.env.DATABASE_URL });
+let branchId = "";
+let serviceId = "";
+let originalPublicListed = false;
+
+test.beforeAll(async () => {
+  await db.connect();
+  const branch = await db.query('SELECT "id" FROM "Branch" WHERE "code" = $1', ["B1"]);
+  const role = await db.query('SELECT "id" FROM "Role" WHERE "code" = $1', ["RECEPTIONIST"]);
+  const service = await db.query('SELECT "id" FROM "Service" WHERE "active" = true ORDER BY "id" LIMIT 1');
+  branchId = branch.rows[0].id; serviceId = service.rows[0].id;
+  originalPublicListed = (await db.query('SELECT "publicListed" FROM "Branch" WHERE id=$1', [branchId])).rows[0].publicListed;
+  await db.query('UPDATE "Branch" SET "publicListed"=true WHERE id=$1', [branchId]);
+  await db.query('INSERT INTO "User" ("id","name","email","roleId","branchId","updatedAt") VALUES ($1,$2,$3,$4,$5,NOW())', [id, "Synthetic website receptionist", email, role.rows[0].id, branchId]);
+  await db.query('INSERT INTO "Account" ("id","providerId","accountId","userId","password","updatedAt") VALUES ($1,$2,$3,$4,$5,NOW())', [randomUUID(), "credential", id, id, await hashPassword(password)]);
+  await db.query('INSERT INTO "Patient" ("id","patientNumber","name","phone","updatedAt") VALUES ($1,$2,$3,$4,NOW())', [patientId, `SYN-WEB-${id.slice(0, 8)}`, name, phone]);
+  await db.query('INSERT INTO "BranchPatient" ("branchId","patientId") VALUES ($1,$2)', [branchId, patientId]);
+});
+
+test.afterAll(async () => {
+  await db.query('UPDATE "Branch" SET "publicListed"=$2 WHERE id=$1', [branchId, originalPublicListed]);
+  const requests = await db.query('SELECT "id" FROM "AppointmentRequest" WHERE "patientPhone" = $1', [phone]);
+  const appointments = await db.query('SELECT "id" FROM "Appointment" WHERE "requestId" = ANY($1::text[])', [requests.rows.map((row) => row.id)]);
+  await db.query('DELETE FROM "AuditEvent" WHERE "actorId"=$1 OR "subjectId"=ANY($2::text[])', [id, [...requests.rows, ...appointments.rows].map((row) => row.id)]);
+  await db.query('DELETE FROM "Appointment" WHERE "patientId"=$1', [patientId]);
+  await db.query('DELETE FROM "AppointmentRequest" WHERE "patientPhone"=$1', [phone]);
+  await db.query('DELETE FROM "BranchPatient" WHERE "patientId"=$1', [patientId]);
+  await db.query('DELETE FROM "Patient" WHERE "id"=$1', [patientId]);
+  await db.query('DELETE FROM "Session" WHERE "userId"=$1', [id]);
+  await db.query('DELETE FROM "Account" WHERE "userId"=$1', [id]);
+  await db.query('DELETE FROM "User" WHERE "id"=$1', [id]);
+  await db.end();
+});
+
+test("website request reaches branch dashboard, alerts staff and becomes a saved appointment", async ({ page, context }) => {
+  test.setTimeout(150000);
+  await page.goto("/login");
+  await page.getByLabel("Staff email").fill(email); await page.getByLabel("Password", { exact: true }).fill(password);
+  await submitStaffSignIn(page);
+  await expect(page).toHaveURL(/live-dashboard/, { timeout: 20000 });
+  const bell = page.getByRole("button", { name: /^Appointment notifications/ });
+  await expect(bell).not.toHaveAttribute("aria-label", /loading/, { timeout: 15000 });
+  const baseline = Number((await bell.getAttribute("aria-label"))?.match(/(\d+) pending/)?.[1]);
+  const publicPage = await context.newPage();
+  await publicPage.goto(`/book?branch=${branchId}&service=${serviceId}`);
+  await publicPage.getByLabel("Preferred date").fill(nepalToday());
+  await publicPage.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(publicPage.getByRole("heading", { name: "A little about you." })).toBeVisible();
+  await publicPage.getByLabel("Full name").fill(name);
+  await publicPage.getByLabel("Nepal mobile number").fill(phone);
+  await publicPage.getByRole("checkbox").check();
+  await publicPage.getByRole("button", { name: "Continue", exact: true }).click();
+  await publicPage.getByRole("button", { name: "Send appointment request" }).click();
+  await expect(publicPage.getByText("Your appointment is not confirmed yet.")).toBeVisible();
+  await expect(publicPage.getByText("Request reference", { exact: true })).toBeVisible();
+  await page.bringToFront();
+  await expect(bell).toHaveAttribute("aria-label", `Appointment notifications, ${baseline + 1} pending requests`, { timeout: 25000 });
+  await expect(page.locator(".request-toast")).toContainText("new website appointment request");
+  for (const width of [1366, 820, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await bell.click();
+    await expect(page.getByRole("region", { name: "Appointment notifications" }).getByText(name)).toBeVisible();
+    const bounds = await page.getByRole("region", { name: "Appointment notifications" }).boundingBox();
+    expect(bounds?.x).toBeGreaterThanOrEqual(0);
+    expect((bounds?.x ?? 0) + (bounds?.width ?? 0)).toBeLessThanOrEqual(width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(2);
+    await page.screenshot({ path: `test-results/website-request-dashboard-${width}.png`, fullPage: true });
+    await page.keyboard.press("Escape"); await expect(bell).toBeFocused();
+  }
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.getByRole("region", { name: "Website appointment requests" }).getByRole("link", { name: "Review request" }).first().click();
+  await expect(page.getByRole("heading", { name: "Appointments", exact: true })).toBeVisible({ timeout: 15000 });
+  await page.getByRole("region", { name: "Website appointment requests" }).getByRole("article").filter({ hasText: name }).getByRole("button", { name: "Review and book" }).click();
+  const form = page.getByRole("region", { name: "Book appointment" });
+  await form.getByLabel("Registered patient").selectOption(patientId);
+  await form.getByLabel("Dentist").selectOption({ label: "Synthetic Dentist One" });
+  await form.getByLabel("Start time").fill("21:00"); await form.getByLabel("End time").fill("21:20");
+  await form.getByRole("checkbox").check();
+  await form.getByRole("button", { name: "Confirm request and book" }).click();
+  await expect(page.getByText(/Website request confirmed and appointment booked/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("row").filter({ hasText: name })).toContainText("CONFIRMED");
+  await expect(page.getByRole("region", { name: "Website appointment requests" }).getByText(name)).toHaveCount(0);
+  const saved = await db.query('SELECT ar."status", a."patientId" FROM "AppointmentRequest" ar JOIN "Appointment" a ON a."requestId"=ar."id" WHERE ar."patientPhone"=$1', [phone]);
+  expect(saved.rows).toEqual([{ status: "CONFIRMED", patientId }]);
+  await publicPage.close();
+});

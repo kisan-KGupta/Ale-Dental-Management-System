@@ -6,9 +6,10 @@ import { Icon } from "@/components/ui/icon";
 import { demoRoles, type RoleId } from "@/data/fixtures/workspace";
 import { useDemoSession } from "@/features/workspace/demo-session";
 import { authClient } from "@/lib/auth-client";
+import { staffReturnPath } from "@/lib/staff-return-path";
 import "./workspace.css";
 
-export function StaffLogin({ passwordReady = false }: { passwordReady?: boolean }) {
+export function StaffLogin({ passwordReady = false, showDemo = false, next }: { passwordReady?: boolean; showDemo?: boolean; next?: string }) {
   const [role, setRole] = useState<RoleId>("super");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -50,7 +51,7 @@ export function StaffLogin({ passwordReady = false }: { passwordReady?: boolean 
       <div className="staff-entry-copy">
         <span className="eyebrow">WELCOME TO YOUR WORKSPACE</span>
         <h2>Good to have you here.</h2>
-        <p>Sign in with a staff account to see saved patient records.</p>
+        <p>Sign in with your individual staff account.</p>
         {passwordReady && <p role="status" className="real-login-success">Password saved. Sign in with your staff email.</p>}
         <form
           className="real-login-form"
@@ -66,7 +67,7 @@ export function StaffLogin({ passwordReady = false }: { passwordReady?: boolean 
                   : "Sign-in failed. Check your email and password.");
                 return;
               }
-              router.push("/app/live-dashboard");
+              router.push(staffReturnPath(next));
             } catch {
               setSignInError("Could not reach the sign-in service. Try again.");
             } finally {
@@ -96,10 +97,10 @@ export function StaffLogin({ passwordReady = false }: { passwordReady?: boolean 
           </label>
           {signInError && <p role="alert" className="real-login-error">{signInError}</p>}
           <button className="button" type="submit" disabled={signingIn}>
-            {signingIn ? "Signing in…" : "Sign in to saved records"}
+            {signingIn ? "Signing in…" : "Sign in"}
           </button>
         </form>
-        <div className="login-mode-divider"><span>Frontend preview</span></div>
+        {showDemo && <><div className="login-mode-divider"><span>Frontend preview</span></div>
         <p>Choose a sample account to explore the full dashboard preview.</p>
         <form
           className="demo-login-form"
@@ -150,6 +151,7 @@ export function StaffLogin({ passwordReady = false }: { passwordReady?: boolean 
           Demo access only. No password, authentication, or real patient data.
           Refreshing signs you out.
         </p>
+        </>}
         <details className="login-help">
           <summary>About staff access</summary>
           <p>

@@ -15,6 +15,13 @@
 .live-dashboard-empty strong { color: #334155; }
 .live-dashboard-empty span { font-size: 12px; }
 .live-dashboard-error { margin: 0 0 18px; padding: 11px 13px; border-radius: 8px; background: #fff0f0; color: #a32222; }
+@media (max-width: 1100px) {
+  .live-dashboard-shell .live-dashboard-live-label, .live-dashboard-breadcrumb-context, .live-dashboard-breadcrumb-context + svg { display: none; }
+  .live-dashboard-shell .ws-topbar { padding-inline: 19px; gap: 10px; }
+  .live-dashboard-shell .ws-topbar-actions { gap: 10px; min-width: 0; }
+  .live-dashboard-shell .ws-branch-picker { min-width: 0; max-width: 195px; }
+  .live-dashboard-shell .ws-branch-picker select { min-width: 0; width: 100%; max-width: 175px; }
+}
 @media (max-width: 1100px) { .live-dashboard-grid { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { .live-dashboard-live-label { display: none; } .live-dashboard-stats { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 520px) { .live-dashboard-stats { grid-template-columns: 1fr; } .ws-topbar-actions .ws-fixed-branch { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }

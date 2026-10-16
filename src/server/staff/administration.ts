@@ -13,6 +13,7 @@ export const profileSchema = z.object({
 }).strict();
 export const updateStaffSchema = z.object({
   name: z.string().trim().min(2).max(80), roleCode: z.string().min(1).max(60),
+  phone: z.string().trim().max(30).optional(),
   branchId: z.string().min(1).max(100).nullable(), active: z.boolean(),
   expectedUpdatedAt: z.iso.datetime(), profile: profileSchema.optional(),
 }).strict();
@@ -32,15 +33,16 @@ export async function assignment(access: AccessContext, roleCode: string, branch
 }
 
 const staffSelect = {
-  id: true, name: true, email: true, active: true, branchId: true, updatedAt: true,
+  id: true, name: true, email: true, phone: true, isTraining: true, active: true, branchId: true, updatedAt: true,
   branch: { select: { name: true } }, role: { select: { code: true, name: true, scope: true } },
+  homeBranch: { select: { name: true } },
   staffProfile: { select: { designation: true, specialty: true, licenseNumber: true } },
   accounts: { where: { providerId: "credential" }, select: { id: true } },
   setupTokens: { where: { usedAt: null }, select: { expiresAt: true }, orderBy: { createdAt: "desc" }, take: 1 },
 } satisfies Prisma.UserSelect;
 function serialize(row: Prisma.UserGetPayload<{ select: typeof staffSelect }>) {
-  return { id: row.id, name: row.name, email: row.email, active: row.active, branchId: row.branchId,
-    branchName: row.branch?.name ?? "All branches", role: row.role, profile: row.staffProfile,
+  return { id: row.id, name: row.name, email: row.email, phone: row.phone, isTraining: row.isTraining, active: row.active, branchId: row.branchId,
+    branchName: row.branch?.name ?? (row.homeBranch ? `${row.homeBranch.name} · all branches access` : "All branches"), role: row.role, profile: row.staffProfile,
     updatedAt: row.updatedAt.toISOString(), setupStatus: row.accounts.length ? "READY" : row.setupTokens[0] ? (row.setupTokens[0].expiresAt > new Date() ? "PENDING" : "EXPIRED") : "NOT_ISSUED" };
 }
 export async function listStaff(access: AccessContext) {
@@ -72,7 +74,7 @@ export async function updateStaff(access: AccessContext, id: string, input: z.in
       // An unused profile may be removed when a branch account becomes central.
       // Never cascade a branch change through existing clinical history.
       if (!input.branchId && current.staffProfile) await tx.staffProfile.delete({ where: { id: current.staffProfile.id } });
-      await tx.user.update({ where: { id }, data: { name: input.name, roleId: role.id, branchId: input.branchId, active: input.active } });
+      await tx.user.update({ where: { id }, data: { name: input.name, ...(input.phone !== undefined ? { phone: input.phone || null } : {}), roleId: role.id, branchId: input.branchId, active: input.active } });
       if (input.branchId) await tx.staffProfile.upsert({ where: { userId: id }, create: { userId: id, branchId: input.branchId, designation: input.profile?.designation ?? role.name, specialty: input.profile?.specialty || null, licenseNumber: input.profile?.licenseNumber || null, active: input.active }, update: { active: input.active, ...(input.profile ? { designation: input.profile.designation, specialty: input.profile.specialty || null, licenseNumber: input.profile.licenseNumber || null } : {}) } });
       if (roleChanged || branchChanged || activeChanged) {
         await tx.session.deleteMany({ where: { userId: id } });

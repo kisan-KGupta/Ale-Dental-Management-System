@@ -1,3 +1,4 @@
+import { submitStaffSignIn } from "./support/staff-sign-in";
 import "dotenv/config";
 import { randomUUID } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
@@ -71,7 +72,7 @@ async function signIn(page: import("@playwright/test").Page, email: string) {
   await page.goto("/login");
   await page.getByLabel("Staff email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Sign in to saved records" }).click();
+  await submitStaffSignIn(page);
   await expect(page).toHaveURL(/\/app\/live-dashboard$/, { timeout: 20_000 });
 }
 
