@@ -61,7 +61,8 @@ test("client foundation: lab catalogue, calendar, patient QR and login return re
   await page.setViewportSize({width:1366,height:900}); await page.goto("/app/live-patients");
   const registration=page.getByRole("region",{name:"Register a patient",exact:true}); await registration.getByRole("combobox",{name:/^Branch/}).selectOption(headId); await registration.getByLabel("Full name").fill(patientName); await registration.getByRole("button",{name:"Save patient"}).click();
   await expect(page.getByRole("row").filter({hasText:patientName})).toContainText("ALE-BTL-01-P-"); await page.getByRole("link",{name:patientName,exact:true}).click();
-  await expect(page.getByRole("heading",{name:"Patient QR",exact:true})).toBeVisible();
+  await expect(page).toHaveURL(/\/app\/live-patients\/[^/]+$/,{timeout:20000});
+  await expect(page.getByRole("heading",{name:"Patient QR",exact:true})).toBeVisible({timeout:20000});
   const qr=page.getByRole("img",{name:/Patient lookup QR code/}); await expect(qr).toBeVisible(); expect(await qr.evaluate(img=>(img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   const scanPath=await page.getByRole("link",{name:"Open secure patient lookup"}).getAttribute("href"); expect(scanPath).toMatch(/^\/patients\/scan\/[a-f0-9]{64}$/);
   for (const width of [820,390]) { await page.setViewportSize({width,height:900}); expect(await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(2); await page.screenshot({path:`test-results/foundation-patient-${width}.png`,fullPage:true}); }

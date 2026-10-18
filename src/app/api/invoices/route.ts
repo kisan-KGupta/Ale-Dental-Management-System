@@ -1,5 +1,5 @@
 import { requireAccess } from "@/server/access/access";
-import { branchQuery, createInvoice, createInvoiceSchema, listInvoices } from "@/server/billing/billing";
+import { branchQuery, createInvoice, createInvoiceSchema, createIntegratedInvoice, createIntegratedInvoiceSchema, listInvoices } from "@/server/billing/billing";
 import { errorResponse } from "@/server/http/errors";
 export const runtime = "nodejs";
 export async function GET(request: Request) {
@@ -13,7 +13,10 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const access = await requireAccess(request.headers, "billing.write");
-    const input = createInvoiceSchema.parse(await request.json());
-    return Response.json({ invoice: await createInvoice(access, input) }, { status: 201, headers: { "Cache-Control": "no-store" } });
+    const body: unknown = await request.json();
+    const invoice = typeof body === "object" && body !== null && "category" in body
+      ? await createIntegratedInvoice(access, createIntegratedInvoiceSchema.parse(body))
+      : await createInvoice(access, createInvoiceSchema.parse(body));
+    return Response.json({ invoice }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) { return errorResponse(error); }
 }

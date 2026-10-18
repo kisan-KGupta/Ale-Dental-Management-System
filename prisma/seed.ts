@@ -28,7 +28,11 @@ const permissions = [
   "settings.manage",
   "lab.read",
   "lab.write",
+  "lab.order",
+  "lab.collect",
 ] as const;
+
+const verifierPermissions = ["lab.result", "lab.verify"] as const;
 
 const roles = [
   {
@@ -61,6 +65,8 @@ const roles = [
       "billing.read",
       "billing.write",
       "lab.read",
+      "lab.order",
+      "lab.collect",
     ],
   },
   {
@@ -70,6 +76,8 @@ const roles = [
     permissions: [
       "patients.read",
       "appointments.read",
+      "lab.read",
+      "lab.order",
       "clinical.read",
       "clinical.write",
       "prescriptions.write",
@@ -79,7 +87,13 @@ const roles = [
     code: "LAB_TECH",
     name: "Lab technician",
     scope: "BRANCH" as const,
-    permissions: ["patients.read", "lab.read", "lab.write"],
+    permissions: ["patients.read", "lab.read", "lab.write", "lab.order", "lab.collect", "lab.result"],
+  },
+  {
+    code: "LAB_VERIFIER",
+    name: "Lab verifier",
+    scope: "BRANCH" as const,
+    permissions: ["patients.read", "lab.read", "lab.collect", "lab.result", "lab.verify"],
   },
   {
     // Legacy role retained only for compatibility with existing accounts/tests.
@@ -96,7 +110,7 @@ const roles = [
 ] as const;
 
 async function main() {
-  for (const code of permissions) {
+  for (const code of [...permissions, ...verifierPermissions]) {
     await prisma.permission.upsert({
       where: { code },
       update: {},

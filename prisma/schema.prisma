@@ -53,20 +53,152 @@ enum InvoiceCategory {
   COMBINED
 }
 
+enum LabOrderStatus {
+  REQUESTED
+  SAMPLE_COLLECTED
+  IN_PROGRESS
+  RESULTS_ENTERED
+  VERIFIED
+  RELEASED
+  CANCELLED
+}
+
 model LabTest {
-  id             String   @id @default(cuid())
-  branchId       String
-  name           String
-  department     String
-  unit           String?
-  referenceRange String?
-  method         String?
-  pricePaisa     BigInt?
-  active         Boolean  @default(true)
-  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
-  branch         Branch   @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  id               String         @id @default(cuid())
+  branchId         String
+  name             String
+  code             String?
+  department       String
+  sampleType       String?
+  unit             String?
+  referenceRange   String?
+  method           String?
+  pricePaisa       BigInt?
+  active           Boolean        @default(true)
+  updatedAt        DateTime       @updatedAt @db.Timestamptz(3)
+  branch           Branch         @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  panelMemberships LabPanelTest[]
+  orderItems       LabOrderItem[]
 
   @@unique([branchId, name])
+  @@unique([branchId, code])
+  @@unique([id, branchId])
+}
+
+model LabPanel {
+  id        String         @id @default(cuid())
+  branchId  String
+  name      String
+  code      String?
+  active    Boolean        @default(true)
+  updatedAt DateTime       @updatedAt @db.Timestamptz(3)
+  branch    Branch         @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  tests     LabPanelTest[]
+
+  @@unique([branchId, name])
+  @@unique([branchId, code])
+  @@unique([id, branchId])
+}
+
+model LabPanelTest {
+  branchId  String
+  panelId   String
+  labTestId String
+  panel     LabPanel @relation(fields: [panelId, branchId], references: [id, branchId], onDelete: Restrict)
+  labTest   LabTest  @relation(fields: [labTestId, branchId], references: [id, branchId], onDelete: Restrict)
+
+  @@id([panelId, labTestId])
+}
+
+model LabOrder {
+  id                    String          @id @default(cuid())
+  reference             String          @unique
+  idempotencyKey        String          @unique
+  requestHash           String
+  qrToken               String          @unique @default(dbgenerated("patient_lookup_token()"))
+  branchId              String
+  patientId             String
+  referringDoctorId     String
+  visitId               String?
+  requestedById         String
+  sampleType            String?
+  plannedCollectionDate DateTime?       @db.Date
+  collectedAt           DateTime?       @db.Timestamptz(3)
+  collectedById         String?
+  notes                 String?
+  reportNotes           String?
+  status                LabOrderStatus  @default(REQUESTED)
+  verifierId            String?
+  verifiedAt            DateTime?       @db.Timestamptz(3)
+  releasedAt            DateTime?       @db.Timestamptz(3)
+  requestedAt           DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime        @updatedAt @db.Timestamptz(3)
+  branch                Branch          @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  registration          BranchPatient   @relation(fields: [branchId, patientId], references: [branchId, patientId], onDelete: Restrict)
+  referringDoctor       StaffProfile    @relation("LabReferringDoctor", fields: [referringDoctorId, branchId], references: [id, branchId], onDelete: Restrict)
+  visit                 Visit?          @relation(fields: [visitId, branchId, patientId], references: [id, branchId, patientId], onDelete: Restrict)
+  requestedBy           User            @relation("LabOrderRequester", fields: [requestedById], references: [id], onDelete: Restrict)
+  collectedBy           User?           @relation("LabOrderCollector", fields: [collectedById], references: [id], onDelete: Restrict)
+  verifier              User?           @relation("LabOrderVerifier", fields: [verifierId], references: [id], onDelete: Restrict)
+  items                 LabOrderItem[]
+  events                LabOrderEvent[]
+
+  @@unique([id, branchId])
+  @@index([branchId, status, requestedAt])
+  @@index([branchId, patientId, requestedAt])
+}
+
+model LabOrderItem {
+  id             String           @id @default(cuid())
+  branchId       String
+  orderId        String
+  labTestId      String
+  testCode       String?
+  testName       String
+  department     String
+  sampleType     String?
+  unit           String?
+  method         String?
+  referenceRange String?
+  order          LabOrder         @relation(fields: [orderId, branchId], references: [id, branchId], onDelete: Restrict)
+  labTest        LabTest          @relation(fields: [labTestId, branchId], references: [id, branchId], onDelete: Restrict)
+  results        LabResultEntry[]
+  invoiceLine    InvoiceLine?
+
+  @@unique([orderId, labTestId])
+  @@index([branchId, orderId])
+}
+
+model LabResultEntry {
+  id             String       @id @default(cuid())
+  itemId         String
+  revision       Int
+  value          String
+  unit           String?
+  referenceRange String?
+  flag           String?
+  method         String?
+  notes          String?
+  enteredById    String
+  enteredAt      DateTime     @default(now()) @db.Timestamptz(3)
+  item           LabOrderItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  enteredBy      User         @relation("LabResultAuthor", fields: [enteredById], references: [id], onDelete: Restrict)
+
+  @@unique([itemId, revision])
+}
+
+model LabOrderEvent {
+  id         String          @id @default(cuid())
+  orderId    String
+  branchId   String
+  actorId    String
+  fromStatus LabOrderStatus?
+  toStatus   LabOrderStatus
+  createdAt  DateTime        @default(now()) @db.Timestamptz(3)
+  order      LabOrder        @relation(fields: [orderId, branchId], references: [id, branchId], onDelete: Restrict)
+  actor      User            @relation("LabOrderEventActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, createdAt])
 }
 
 enum FollowUpStatus {
@@ -83,6 +215,8 @@ model Branch {
   legalName           String?
   registerCounter     Int                     @default(0)
   labTests            LabTest[]
+  labPanels           LabPanel[]
+  labOrders           LabOrder[]
   doctorAffiliations  DoctorAffiliation[]
   pendingIdentities   PendingClinicIdentity[]
   affiliatedUsers     User[]                  @relation("HomeBranch")
@@ -184,6 +318,11 @@ model User {
   authoredDocuments      Document[]        @relation("DocumentAuthor")
   createdInvoices        Invoice[]         @relation("InvoiceCreator")
   receivedPayments       Payment[]         @relation("PaymentReceiver")
+  requestedLabOrders     LabOrder[]        @relation("LabOrderRequester")
+  collectedLabOrders     LabOrder[]        @relation("LabOrderCollector")
+  verifiedLabOrders      LabOrder[]        @relation("LabOrderVerifier")
+  labOrderEvents         LabOrderEvent[]   @relation("LabOrderEventActor")
+  labResults             LabResultEntry[]  @relation("LabResultAuthor")
 
   @@unique([id, branchId])
   @@index([branchId])
@@ -247,23 +386,24 @@ model StaffSetupToken {
 }
 
 model StaffProfile {
-  id               String           @id @default(cuid())
-  userId           String           @unique
-  branchId         String
-  designation      String
-  specialty        String?
-  licenseNumber    String?
-  active           Boolean          @default(true)
-  user             User             @relation(fields: [userId, branchId], references: [id, branchId], onDelete: Restrict)
-  branch           Branch           @relation(fields: [branchId], references: [id], onDelete: Restrict)
-  appointments     Appointment[]
-  visits           Visit[]
-  clinicalNotes    ClinicalNote[]
-  treatmentPlans   TreatmentPlan[]
-  prescriptions    Prescription[]
-  followUps        FollowUp[]
-  testRequests     TestRequest[]
-  directoryProfile DoctorDirectory?
+  id                String           @id @default(cuid())
+  userId            String           @unique
+  branchId          String
+  designation       String
+  specialty         String?
+  licenseNumber     String?
+  active            Boolean          @default(true)
+  user              User             @relation(fields: [userId, branchId], references: [id, branchId], onDelete: Restrict)
+  branch            Branch           @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  appointments      Appointment[]
+  visits            Visit[]
+  clinicalNotes     ClinicalNote[]
+  treatmentPlans    TreatmentPlan[]
+  prescriptions     Prescription[]
+  followUps         FollowUp[]
+  testRequests      TestRequest[]
+  referredLabOrders LabOrder[]       @relation("LabReferringDoctor")
+  directoryProfile  DoctorDirectory?
 
   @@unique([id, branchId])
   @@unique([userId, branchId])
@@ -336,6 +476,7 @@ model BranchPatient {
   prescriptions     Prescription[]
   followUps         FollowUp[]
   tests             TestRequest[]
+  labOrders         LabOrder[]
   documents         Document[]
   invoices          Invoice[]
   payments          Payment[]
@@ -407,6 +548,7 @@ model Visit {
   prescriptions  Prescription[]
   followUps      FollowUp[]
   testRequests   TestRequest[]
+  labOrders      LabOrder[]
   documents      Document[]
   invoices       Invoice[]
 
@@ -632,7 +774,7 @@ model Invoice {
   idempotencyKey String              @unique
   branchId       String
   patientId      String
-  visitId        String
+  visitId        String?
   createdById    String
   invoiceDate    DateTime            @db.Date
   status         InvoiceStatus       @default(DRAFT)
@@ -643,7 +785,7 @@ model Invoice {
   createdAt      DateTime            @default(now()) @db.Timestamptz(3)
   branch         Branch              @relation(fields: [branchId], references: [id], onDelete: Restrict)
   registration   BranchPatient       @relation(fields: [branchId, patientId], references: [branchId, patientId], onDelete: Restrict)
-  visit          Visit               @relation(fields: [visitId, branchId, patientId], references: [id, branchId, patientId], onDelete: Restrict)
+  visit          Visit?              @relation(fields: [visitId, branchId, patientId], references: [id, branchId, patientId], onDelete: Restrict)
   creator        User                @relation("InvoiceCreator", fields: [createdById], references: [id], onDelete: Restrict)
   lines          InvoiceLine[]
   allocations    PaymentAllocation[]
@@ -657,6 +799,7 @@ model InvoiceLine {
   invoiceId       String
   serviceId       String?
   treatmentItemId String?        @unique
+  labOrderItemId  String?        @unique
   serviceCode     String
   description     String
   quantity        Int
@@ -665,6 +808,7 @@ model InvoiceLine {
   invoice         Invoice        @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
   service         Service?       @relation(fields: [serviceId], references: [id], onDelete: SetNull)
   treatmentItem   TreatmentItem? @relation(fields: [treatmentItemId], references: [id], onDelete: Restrict)
+  labOrderItem    LabOrderItem?  @relation(fields: [labOrderItemId], references: [id], onDelete: Restrict)
 }
 
 model Payment {

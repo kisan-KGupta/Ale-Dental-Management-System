@@ -3,7 +3,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 export type BranchRow = { id: string; code: string; name: string; district: string | null; address: string | null; phone: string | null; isHead: boolean; publicListed: boolean; active: boolean; updatedAt: string };
-export type LabRow = { id: string; branchId: string; name: string; department: string; unit: string | null; referenceRange: string | null; method: string | null; pricePaisa: string | null; active: boolean; updatedAt: string };
+export type LabRow = { id: string; branchId: string; name: string; code: string | null; department: string; sampleType: string | null; unit: string | null; referenceRange: string | null; method: string | null; pricePaisa: string | null; active: boolean; updatedAt: string };
 const departments = ["Haematology", "Biochemistry", "Radiology/Imaging", "Dental Lab Work", "Other"];
 const price = (value: string | null) => value === null ? "" : `${BigInt(value)/BigInt(100)}.${(BigInt(value)%BigInt(100)).toString().padStart(2,"0")}`;
 
@@ -32,6 +32,7 @@ export function FoundationCatalogue({ kind, branches, tests = [], branchId = "",
         <label>{kind === "branches" ? "Branch name" : "Test name"}<input name="name" defaultValue={editing?.name} required minLength={2} maxLength={kind === "branches" ? 100 : 120} /></label>
         {kind === "branches" ? <><label>District<input name="district" defaultValue={branch?.district ?? ""} maxLength={100} /></label><label>Address<input name="address" defaultValue={branch?.address ?? ""} placeholder="Awaiting clinic confirmation" maxLength={300} /></label><label>Phone<input name="phone" defaultValue={branch?.phone ?? ""} maxLength={30} /></label><label className="foundation-check"><input type="checkbox" name="publicListed" defaultChecked={branch?.publicListed ?? true} />Show on public website</label></> : <>
           <label>Department<select name="department" defaultValue={lab?.department ?? departments[0]}>{departments.map(item => <option key={item}>{item}</option>)}</select></label>
+          <label>Test code (optional)<input name="code" defaultValue={lab?.code ?? ""} maxLength={40} /></label><label>Sample type (optional)<input name="sampleType" defaultValue={lab?.sampleType ?? ""} maxLength={100} /></label>
           <label>Unit<input name="unit" defaultValue={lab?.unit ?? ""} maxLength={60} /></label><label>Reference range<input name="referenceRange" defaultValue={lab?.referenceRange ?? ""} maxLength={160} /></label><label>Method<input name="method" defaultValue={lab?.method ?? ""} maxLength={120} /></label>
           <label>Price (NPR, optional)<input name="price" defaultValue={price(lab?.pricePaisa ?? null)} inputMode="decimal" placeholder="Not set" pattern="[0-9]{1,8}(\.[0-9]{1,2})?" /></label>
         </>}

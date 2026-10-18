@@ -54,6 +54,8 @@ test("client foundation preserves identities, scopes lab and protects QR lookup"
       const response = await scan(request(`/patients/scan/${patient.qrToken}`),{params:Promise.resolve({token:patient.qrToken})});
       assert.equal(response.status,303); assert.equal(response.headers.get("location"),`/login?next=${encodeURIComponent(`/patients/scan/${patient.qrToken}`)}`);
       assert.equal(staffReturnPath("https://outside.invalid"),"/app/live-dashboard"); assert.equal(staffReturnPath("//outside.invalid"),"/app/live-dashboard");
+      assert.equal(staffReturnPath(`/lab/reports/scan/${"a".repeat(64)}`), `/lab/reports/scan/${"a".repeat(64)}`);
+      assert.equal(staffReturnPath("/lab/reports/scan/not-a-token"), "/app/live-dashboard");
     });
     await t.test("authorized staff scan audits and other branches receive no patient details", async () => {
       for (const actor of [reception,dentist]) {
