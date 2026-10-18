@@ -5,6 +5,7 @@ import { AccessError, requireAccess } from "@/server/access/access";
 import { prisma } from "@/server/db/prisma";
 import { billingOptions, listInvoices } from "@/server/billing/billing";
 import { LiveBilling } from "@/features/workspace/live-billing";
+import { UnifiedWorkspaceShell } from "@/features/workspace/unified-shell";
 
 export const metadata: Metadata = { title: "Saved billing" };
 
@@ -21,6 +22,34 @@ export default async function LiveBillingPage({ searchParams }: { searchParams: 
   const branchId = access.isCentral && branches.some((branch) => branch.id === query.branchId) ? query.branchId! : branches[0]?.id;
   if (!branchId) return <main className="container" style={{ paddingBlock: 80 }}><h1>No active branch</h1></main>;
   const scopedAccess = { ...access, branchId };
-  const [options, invoices] = await Promise.all([billingOptions(scopedAccess, branchId), listInvoices(scopedAccess, branchId)]);
-  return <LiveBilling branches={branches} initialOptions={options} initialInvoices={invoices} initialVisitId={query.visitId ?? ""} canWrite={access.permissions.has("billing.write")} isCentral={access.isCentral} navigationPermissions={[...access.permissions]} />;
+  const [options, invoices, viewer] = await Promise.all([
+    billingOptions(scopedAccess, branchId),
+    listInvoices(scopedAccess, branchId),
+    prisma.user.findUnique({
+      where: { id: access.userId },
+      select: { name: true, role: { select: { name: true } } },
+    }),
+  ]);
+  return (
+    <UnifiedWorkspaceShell
+      title="Billing"
+      subtitle="Invoices, partial payments, receipts, dental and lab billing statements."
+      breadcrumb={[{ label: "Billing", href: "/app/live-billing" }]}
+      permissions={[...access.permissions]}
+      branches={branches}
+      currentBranchId={branchId}
+      isCentral={access.isCentral}
+      viewer={viewer ?? undefined}
+    >
+      <LiveBilling
+        branches={branches}
+        initialOptions={options}
+        initialInvoices={invoices}
+        initialVisitId={query.visitId ?? ""}
+        canWrite={access.permissions.has("billing.write")}
+        isCentral={access.isCentral}
+        navigationPermissions={[...access.permissions]}
+      />
+    </UnifiedWorkspaceShell>
+  );
 }

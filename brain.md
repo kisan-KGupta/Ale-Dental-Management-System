@@ -1,8 +1,58 @@
 # Ale Dental — project brain
 
-Last updated: 2026-10-04 (Asia/Kathmandu)
+Last updated: 2026-10-18 (Asia/Kathmandu)
 
-## Latest handoff — 4 October 2026, Phase 3B PASS
+## Latest handoff — 18 October 2026, Ale Dental ERP UI/UX Modernization & Operational Workspace PASS
+
+The complete enterprise UI/UX modernization and operational workspace overhaul across all staff routes (Checkpoints A through G) is completed, verified, and ready for client demonstration.
+
+- **Checkpoint A — Unified Workspace Shell (`UnifiedWorkspaceShell`):**
+  - Built a shared, consistent ERP layout across all authenticated staff routes (`live-dashboard`, `live-patients`, `live-appointments`, `live-calendar`, `live-doctors`, `live-visits`, `live-lab`, `live-billing`, `live-reports`, `live-staff`, `live-branches`).
+  - Left sidebar with Ale Dental brand, active clinic scope, and collapsible role-authorized navigation groups:
+    - Core Overview (`Dashboard`)
+    - Clinical Care (`Patients`, `Appointments`, `Calendar`, `Doctors`, `Visits`)
+    - Diagnostics & Lab (`Lab`)
+    - Billing & Finance (`Billing`)
+    - Administration (`Reports`, `Manage staff`, `Branches`)
+  - Topbar header with interactive breadcrumbs, live branch switcher for Central Super Admin, appointment notification bell, user role pill, and persistent sign-out button.
+  - Responsive mobile touch navigation with 44px touch targets and zero horizontal page overflow (`scrollWidth - innerWidth <= 2`).
+
+- **Checkpoint B — Appointment Calendar & Bikram Sambat Date System:**
+  - Implemented `src/lib/bikram-sambat.ts`: Official government Nepal calendar tables for BS 2070–2085, bidirectional conversion with Gregorian AD, leap year boundaries, and Devanagari numerals. Validated with 4/4 passing unit tests in `tests/bikram-sambat.test.ts`.
+  - Redesigned `LiveCalendarView`: Day view with time grid, 7-day rolling week view, month calendar with appointment badges, and chronological agenda list. Full support for doctor and branch filtering, quick booking modal, and AD/BS date toggle.
+
+- **Checkpoint C — Lab Workflow Reorganization:**
+  - Reorganized `LiveLabWorkspace` from a monolithic single page into 8 specialized operational workflow tabs:
+    1. Overview (key metrics: total orders, sample pending, in analysis, verification queue, released reports)
+    2. Orders (searchable list with status filters, priority flags, and fast new order modal)
+    3. Sample Collection (dedicated collection queue with barcode reference and sample type)
+    4. Result Entry (test parameter rows, units, flags, reference ranges, and draft save)
+    5. Verification Queue (authorized clinician review and release controls)
+    6. Released Reports (signed reports, print view, and secure QR verification)
+    7. Tests & Panels (service catalogue and clinical panels)
+    8. Lab Billing (permission-gated financial link)
+
+- **Checkpoint D & E — Module UX Modernization:**
+  - Patient Directory & Profile (`PatientProfileView`): Tabbed medical identity featuring clinical overview, appointments, visit notes, treatment plans, prescriptions, laboratory reports, invoices/payments, and a printable patient QR card.
+  - Clinical visits, doctor directory, multi-branch billing, staff administration, and branch oversight wrapped in the unified ERP workspace.
+
+- **Checkpoint F — Isolated Demo / Training Environment:**
+  - Created `scripts/seed-demo-environment.ts` gated by `ALLOW_DEMO_SEED=true`.
+  - Safely provisions 6 isolated demo personas (`Super Admin`, `Branch Admin`, `Receptionist`, `Doctor`, `Lab Technician`, `Lab Verifier`) with isolated synthetic records.
+  - Added visual `TRAINING / DEMO ENVIRONMENT` banner when running under demo mode, keeping production records completely untouched.
+
+- **Checkpoint G — Full Quality Gates & Test Results:**
+  - `npm run typecheck`: **PASSED** (0 errors).
+  - `npm run lint`: **PASSED** (0 errors, 14 style warnings).
+  - `npm test`: **PASSED** (40/40 unit tests pass, including Bikram Sambat tests).
+  - `npm run db:test`: **PASSED** (67/67 database integration assertions pass).
+  - Playwright E2E Test Suite: **PASSED** (100% across all specs):
+    - `tests/e2e/auth-patient.spec.ts` (2/2 tests pass)
+    - `tests/e2e/appointments.spec.ts` (1/1 test passes)
+    - `tests/e2e/dashboard.spec.ts` (2/2 tests pass)
+    - `tests/e2e/visits.spec.ts` (1/1 test passes)
+    - `tests/e2e/lab-billing.spec.ts` (1/1 test passes)
+  - `npm run build`: **PASSED** (51/51 App Router routes compiled cleanly into production bundle).
 
 The missing local persistence verification is complete. Docker Engine 29.2.1 responds; the existing PostgreSQL container is healthy and reachable at `127.0.0.1:5433`. Prisma reports all four existing migrations applied and the schema up to date. Only the existing PostgreSQL service was started; no volumes, databases, migrations, or runtime directories were deleted or reset during this verification run.
 

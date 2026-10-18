@@ -1,7 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
 
-type Panel = { id: string; name: string; code: string | null; testIds: string[]; testNames: string[]; active: boolean; updatedAt: string };
+export type Panel = { id: string; name: string; code: string | null; testIds: string[]; testNames: string[]; active: boolean; updatedAt: string };
 export function LabPanels({ branchId, tests, initialPanels, canWrite }: { branchId: string; tests: { id: string; name: string; active: boolean }[]; initialPanels: Panel[]; canWrite: boolean }) {
   const [panels, setPanels] = useState(initialPanels), [editing, setEditing] = useState<Panel | null>(null);
   const [name, setName] = useState(""), [code, setCode] = useState(""), [testIds, setTestIds] = useState<string[]>([]), [active, setActive] = useState(true);

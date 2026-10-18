@@ -5,6 +5,7 @@ import { AccessError, requireAccess } from "@/server/access/access";
 import { prisma } from "@/server/db/prisma";
 import { LiveStaff } from "@/features/workspace/live-staff";
 import { listStaff } from "@/server/staff/administration";
+import { UnifiedWorkspaceShell } from "@/features/workspace/unified-shell";
 
 export const metadata: Metadata = { title: "Staff account setup" };
 
@@ -19,7 +20,7 @@ export default async function LiveStaffPage() {
     }
     throw error;
   }
-  const [roles, branches, staff] = await Promise.all([
+  const [roles, branches, staff, viewer] = await Promise.all([
     prisma.role.findMany({
       where: { active: true, code: { not: "CASHIER" }, ...(access.isCentral ? {} : { scope: "BRANCH" }) },
       select: { code: true, name: true, scope: true, permissions: { select: { permission: { select: { code: true } } } } },
@@ -33,7 +34,35 @@ export default async function LiveStaffPage() {
       orderBy: { name: "asc" },
     }),
     listStaff(access),
+    prisma.user.findUnique({
+      where: { id: access.userId },
+      select: { name: true, role: { select: { name: true } } },
+    }),
   ]);
   const manageableRoles = roles.filter((role) => access.isCentral || role.permissions.every(({ permission }) => access.permissions.has(permission.code)));
-  return <LiveStaff roles={manageableRoles.map((role) => ({ code: role.code, name: role.name, scope: role.scope, permissions: role.permissions.map(({ permission }) => permission.code) }))} branches={branches} initialStaff={staff} currentUserId={access.userId} navigationPermissions={[...access.permissions]} />;
+  return (
+    <UnifiedWorkspaceShell
+      title="Manage staff"
+      subtitle="Staff profiles, role assignments, branch privileges, and secure account invitations."
+      breadcrumb={[{ label: "Administration", href: "/app/live-staff" }]}
+      permissions={[...access.permissions]}
+      branches={branches}
+      currentBranchId={access.branchId}
+      isCentral={access.isCentral}
+      viewer={viewer ?? undefined}
+    >
+      <LiveStaff
+        roles={manageableRoles.map((role) => ({
+          code: role.code,
+          name: role.name,
+          scope: role.scope,
+          permissions: role.permissions.map(({ permission }) => permission.code),
+        }))}
+        branches={branches}
+        initialStaff={staff}
+        currentUserId={access.userId}
+        navigationPermissions={[...access.permissions]}
+      />
+    </UnifiedWorkspaceShell>
+  );
 }

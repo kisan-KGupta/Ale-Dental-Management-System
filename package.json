@@ -23,6 +23,7 @@
     "db:test": "tsx --test tests/integration/*.test.ts",
     "auth:bootstrap": "tsx scripts/bootstrap-staff.ts",
     "auth:configure-local-admin": "tsx scripts/configure-local-super-admin.ts",
+    "demo:seed": "ALLOW_DEMO_SEED=true tsx scripts/seed-demo-environment.ts",
     "data:preview-local": "tsx scripts/preview-client-data.ts",
     "legacy": "node legacy/server.mjs"
   },

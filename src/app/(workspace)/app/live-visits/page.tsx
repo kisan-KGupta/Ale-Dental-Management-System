@@ -6,6 +6,7 @@ import { prisma } from "@/server/db/prisma";
 import { nepalToday } from "@/lib/dates";
 import { listVisits } from "@/server/visits/visits";
 import { LiveVisits } from "@/features/workspace/live-visits";
+import { UnifiedWorkspaceShell } from "@/features/workspace/unified-shell";
 
 export const metadata: Metadata = { title: "Saved visits" };
 
@@ -20,10 +21,16 @@ export default async function LiveVisitsPage({ searchParams }: {
     throw error;
   }
   const query = await searchParams;
-  const branches = await prisma.branch.findMany({
-    where: access.isCentral ? { active: true } : { id: access.branchId ?? undefined, active: true },
-    select: { id: true, name: true, code: true }, orderBy: { code: "asc" },
-  });
+  const [branches, viewer] = await Promise.all([
+    prisma.branch.findMany({
+      where: access.isCentral ? { active: true } : { id: access.branchId ?? undefined, active: true },
+      select: { id: true, name: true, code: true }, orderBy: { code: "asc" },
+    }),
+    prisma.user.findUnique({
+      where: { id: access.userId },
+      select: { name: true, role: { select: { name: true } } },
+    }),
+  ]);
   const branchId = access.isCentral && query.branchId && branches.some((branch) => branch.id === query.branchId)
     ? query.branchId : access.branchId ?? "";
   const date = query.patientId ? "" : nepalToday();
@@ -34,9 +41,31 @@ export default async function LiveVisitsPage({ searchParams }: {
   const currentStaff = access.roleCode === "DENTIST"
     ? await prisma.staffProfile.findUnique({ where: { userId: access.userId }, select: { id: true } })
     : null;
-  return <LiveVisits branches={branches} initialBranchId={branchId} initialDate={date}
-    patientId={query.patientId ?? ""} initialVisitId={query.visitId ?? ""} initialVisits={visits}
-    canWrite={access.permissions.has("clinical.write")} canPrescribe={access.permissions.has("prescriptions.write")}
-    canReadBilling={access.permissions.has("billing.read")}
-    currentStaffProfileId={currentStaff?.id ?? null} isCentral={access.isCentral} navigationPermissions={[...access.permissions]} />;
+  return (
+    <UnifiedWorkspaceShell
+      title="Visits"
+      subtitle="Clinical consultations, SOAP clinical notes, treatment plans, prescriptions, and follow-ups."
+      breadcrumb={[{ label: "Clinical", href: "/app/live-visits" }]}
+      permissions={[...access.permissions]}
+      branches={branches}
+      currentBranchId={branchId}
+      isCentral={access.isCentral}
+      viewer={viewer ?? undefined}
+    >
+      <LiveVisits
+        branches={branches}
+        initialBranchId={branchId}
+        initialDate={date}
+        patientId={query.patientId ?? ""}
+        initialVisitId={query.visitId ?? ""}
+        initialVisits={visits}
+        canWrite={access.permissions.has("clinical.write")}
+        canPrescribe={access.permissions.has("prescriptions.write")}
+        canReadBilling={access.permissions.has("billing.read")}
+        currentStaffProfileId={currentStaff?.id ?? null}
+        isCentral={access.isCentral}
+        navigationPermissions={[...access.permissions]}
+      />
+    </UnifiedWorkspaceShell>
+  );
 }

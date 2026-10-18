@@ -5,6 +5,7 @@ import { AccessError, requireAccess } from "@/server/access/access";
 import { prisma } from "@/server/db/prisma";
 import { listPatients } from "@/server/patients/list-patients";
 import { LivePatients } from "@/features/workspace/live-patients";
+import { UnifiedWorkspaceShell } from "@/features/workspace/unified-shell";
 
 export const metadata: Metadata = { title: "Saved patients" };
 
@@ -27,7 +28,7 @@ export default async function LivePatientsPage() {
     throw error;
   }
 
-  const [branches, initialPatients] = await Promise.all([
+  const [branches, initialPatients, viewer] = await Promise.all([
     prisma.branch.findMany({
       where: access.isCentral
         ? { active: true }
@@ -36,15 +37,30 @@ export default async function LivePatientsPage() {
       orderBy: { code: "asc" },
     }),
     listPatients(access),
+    prisma.user.findUnique({
+      where: { id: access.userId },
+      select: { name: true, role: { select: { name: true } } },
+    }),
   ]);
   return (
-    <LivePatients
+    <UnifiedWorkspaceShell
+      title="Patients"
+      subtitle="Comprehensive multi-branch patient registry and medical identity."
+      breadcrumb={[{ label: "Patients", href: "/app/live-patients" }]}
+      permissions={[...access.permissions]}
       branches={branches}
-      initialPatients={initialPatients}
+      currentBranchId={access.branchId}
       isCentral={access.isCentral}
-      canWrite={access.permissions.has("patients.write")}
-      canReadVisits={access.permissions.has("clinical.read")}
-      navigationPermissions={[...access.permissions]}
-    />
+      viewer={viewer ?? undefined}
+    >
+      <LivePatients
+        branches={branches}
+        initialPatients={initialPatients}
+        isCentral={access.isCentral}
+        canWrite={access.permissions.has("patients.write")}
+        canReadVisits={access.permissions.has("clinical.read")}
+        navigationPermissions={[...access.permissions]}
+      />
+    </UnifiedWorkspaceShell>
   );
 }

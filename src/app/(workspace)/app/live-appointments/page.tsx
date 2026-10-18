@@ -7,6 +7,7 @@ import { prisma } from "@/server/db/prisma";
 import { nepalToday } from "@/lib/dates";
 import { getSchedulingOptions, listAppointments } from "@/server/scheduling/appointments";
 import { LiveAppointments } from "@/features/workspace/live-appointments";
+import { UnifiedWorkspaceShell } from "@/features/workspace/unified-shell";
 
 export const metadata: Metadata = { title: "Saved appointments" };
 
@@ -28,12 +29,37 @@ export default async function LiveAppointmentsPage({ searchParams }: { searchPar
   });
   const selectedBranchId = branches.find((branch) => branch.id === query.branchId)?.id ?? branches[0]?.id;
   const scopedAccess = { ...access, branchId: selectedBranchId ?? null };
-  const [appointments, options] = await Promise.all([
+  const [appointments, options, viewer] = await Promise.all([
     listAppointments(scopedAccess, { date }),
     selectedBranchId ? getSchedulingOptions(scopedAccess, {}) : Promise.resolve({ patients: [], doctors: [], services: [] }),
+    prisma.user.findUnique({
+      where: { id: access.userId },
+      select: { name: true, role: { select: { name: true } } },
+    }),
   ]);
-  return <LiveAppointments key={`${selectedBranchId}-${date}`} branches={branches} initialBranchId={selectedBranchId} initialDate={date} initialAppointments={appointments} initialOptions={options}
-    canWrite={access.permissions.has("appointments.write")}
-    canReadVisits={access.permissions.has("clinical.read")}
-    canWriteVisits={access.permissions.has("clinical.write")} navigationPermissions={[...access.permissions]} />;
+  return (
+    <UnifiedWorkspaceShell
+      title="Appointments"
+      subtitle="Bookings, day schedule, check-in, and rescheduling."
+      breadcrumb={[{ label: "Appointments", href: "/app/live-appointments" }]}
+      permissions={[...access.permissions]}
+      branches={branches}
+      currentBranchId={selectedBranchId}
+      isCentral={access.isCentral}
+      viewer={viewer ?? undefined}
+    >
+      <LiveAppointments
+        key={`${selectedBranchId}-${date}`}
+        branches={branches}
+        initialBranchId={selectedBranchId}
+        initialDate={date}
+        initialAppointments={appointments}
+        initialOptions={options}
+        canWrite={access.permissions.has("appointments.write")}
+        canReadVisits={access.permissions.has("clinical.read")}
+        canWriteVisits={access.permissions.has("clinical.write")}
+        navigationPermissions={[...access.permissions]}
+      />
+    </UnifiedWorkspaceShell>
+  );
 }

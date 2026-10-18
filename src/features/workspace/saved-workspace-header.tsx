@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { AppointmentNotificationBell } from "./appointment-requests";
+import { useIsInsideUnifiedShell } from "./unified-shell-context";
 import "./saved-workspace-header.css";
 
 const links = [
@@ -22,9 +23,12 @@ const links = [
 ];
 
 export function SavedWorkspaceHeader({ permissions, onError, branchId }: { permissions: string[]; onError?: (message: string) => void; branchId?: string }) {
+  const isInside = useIsInsideUnifiedShell();
   const pathname = usePathname();
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
+
+  if (isInside) return null;
   const allowed = new Set(permissions);
 
   async function signOut() {
