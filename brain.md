@@ -41,8 +41,14 @@ Last updated: 2026-10-27 (Asia/Kathmandu)
   - Expanded laboratory tests catalogue to 226 tests, including dental lab work (Zirconia Crowns, PFM, E-Max, Complete BPS Dentures, Flexible Valplast, Hawley Retainers, Aligners, Night Guards, Bleaching Trays, OPG, RVG, BT/CT).
   - Built `FunctionalLabReport` (`functional-lab-report.tsx` and `functional-lab-report.css`): A4 investigation report with real patient quick-fill presets (`Tej Prasad Khanal`, `Barsha Bohora`, `Rolisha Rana`), doctor signatures (`Dr. Birat Thapa`, `Dr. Santosh Kandel`), reference ranges, and dedicated print stylesheet (`/app/live-lab/print-template`).
 
+- **Lab LIMS Header Badge & Cluttered Text Fix:**
+  - Resolved CSS conflict in `src/features/workspace/live-lab-workspace.css` where `.lab-lims-system-badge span` inadvertently targeted the text container instead of only the status dot, forcing the text `LIMS Active · MediMaster Workflow` to squish into a 7px vertical strip.
+  - Separated `.lab-lims-dot` and `.lab-lims-text` with `white-space: nowrap`, `flex-shrink: 0`, and added responsive flex styling on `.lab-workspace-actions` so all action buttons and status badges stay horizontally aligned without wrapping into tiny columns.
+  - Streamlined synthetic workspace session in `src/features/workspace/demo-session.tsx` and `src/app/(public)/login/page.tsx` so synthetic demo roles (`super`, `frontdesk`, `doctor`, etc.) are active by default and preserved in localStorage without requiring manual password sign-in.
+
 - **Verification:**
   - `npm run typecheck`: **PASSED** (0 errors).
+  - `npm test`: **PASSED** (41/41 unit tests pass).
   - `npm test`: **PASSED** (41/41 unit tests pass).
   - Database verification: 2,621 real patients, 5 corrected branches, 20 doctors, 226 lab tests active in local PostgreSQL.
 
