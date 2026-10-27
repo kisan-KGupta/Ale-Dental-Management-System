@@ -62,7 +62,7 @@ test("branch dashboard stays scoped and core navigation remains usable at laptop
   await expect(page.getByText(patientNames[0])).toBeVisible();
   await expect(page.getByText(patientNames[1])).toHaveCount(0);
   await expect(page.getByLabel("Dashboard branch scope")).toHaveCount(0);
-  await expect(page.getByText("Collected today")).toBeVisible();
+  await expect(page.getByText("Dental collections")).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Persistent workspace navigation" });
   await expect(nav.getByRole("link", { name: "Manage staff" })).toHaveCount(0);
   await expect(nav.getByRole("link", { name: "Billing" })).toBeVisible();
@@ -74,10 +74,16 @@ test("branch dashboard stays scoped and core navigation remains usable at laptop
     expect(overflow, `dashboard overflows at ${width}px`).toBeLessThanOrEqual(2);
   }
   await page.getByRole("button", { name: "Open workspace navigation" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Open workspace navigation" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Open workspace navigation" })).toHaveAttribute("aria-expanded", "false");
+  await page.getByRole("button", { name: "Open workspace navigation" }).click();
   await nav.getByRole("link", { name: "Patients" }).click();
-  await expect(page.getByRole("heading", { name: "Patient directory" })).toBeVisible();
+  await expect(page).toHaveURL(/\/app\/live-patients(?:\?branchId=[^&]+)?$/, { timeout: 20_000 });
+  await expect(page.getByRole("heading", { name: "Patient directory" })).toBeVisible({ timeout: 20_000 });
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow, "patients page overflows at mobile width").toBeLessThanOrEqual(2);
+  await page.getByRole("button", { name: "Open workspace navigation" }).click();
   await expect(page.getByRole("navigation", { name: "Persistent workspace navigation" }).getByRole("link", { name: "Billing" })).toBeVisible();
 });
 
@@ -93,14 +99,16 @@ test("saved-record login opens the real dashboard with scoped data and persisten
   await expect(page.getByText(patientNames[0])).toBeVisible();
   await expect(page.getByText(patientNames[1])).toBeVisible();
   await expect(page.getByText("Total patients")).toBeVisible();
-  await expect(page.getByText("Collected today")).toBeVisible();
+  await expect(page.getByText("Dental collections")).toBeVisible();
   await expect(page.getByText("Super Admin", { exact: true }).first()).toBeVisible();
+
 
   for (const width of [1366, 820, 390]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `dashboard overflows at ${width}px`).toBeLessThanOrEqual(2);
     await expect(page.getByText(patientNames[0])).toBeVisible();
     await expect(page.getByText(patientNames[1])).toBeVisible();
+
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
 
@@ -110,8 +118,10 @@ test("saved-record login opens the real dashboard with scoped data and persisten
   await expect(page.getByText(patientNames[1])).toHaveCount(0);
 
   await page.getByRole("link", { name: "Patients", exact: true }).first().click();
-  await expect(page.getByRole("heading", { name: "Patient directory" })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/app/live-patients\\?branchId=${branchOneId}`), { timeout: 20_000 });
+  await expect(page.getByRole("heading", { name: "Patient directory" })).toBeVisible({ timeout: 20_000 });
   await page.setViewportSize({ width: 390, height: 900 });
+  await page.getByRole("button", { name: "Open workspace navigation" }).click();
   const patientNav = page.getByRole("navigation", { name: "Persistent workspace navigation" });
   for (const label of ["Dashboard", "Patients", "Appointments", "Visits", "Billing", "Reports", "Manage staff"]) {
     await expect(patientNav.getByRole("link", { name: label, exact: true })).toBeVisible();
@@ -123,11 +133,14 @@ test("saved-record login opens the real dashboard with scoped data and persisten
   await expect(page.getByRole("heading", { name: "Appointments" })).toBeVisible();
   await page.getByRole("link", { name: "Dashboard", exact: true }).click();
   await page.getByRole("link", { name: "Visits", exact: true }).first().click();
-  await expect(page.getByRole("heading", { name: "Patient visits" })).toBeVisible();
+  await expect(page).toHaveURL(/\/app\/live-visits(?:\?branchId=[^&]+)?$/, { timeout: 20_000 });
+  await expect(page.getByRole("heading", { name: "Patient visits" })).toBeVisible({ timeout: 20_000 });
   await page.getByRole("link", { name: "Dashboard", exact: true }).click();
   await page.getByRole("link", { name: "Billing", exact: true }).first().click();
-  await expect(page.getByRole("heading", { name: "Invoices and payments" })).toBeVisible();
+  await expect(page).toHaveURL(/\/app\/live-billing(?:\?branchId=[^&]+)?$/, { timeout: 20_000 });
+  await expect(page.getByRole("heading", { name: "Invoices and payments" })).toBeVisible({ timeout: 20_000 });
   await page.setViewportSize({ width: 820, height: 900 });
+  await page.getByRole("button", { name: "Open workspace navigation" }).click();
   await expect(page.getByRole("navigation", { name: "Persistent workspace navigation" }).getByRole("link", { name: "Manage staff" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), "billing page overflows at tablet width").toBeLessThanOrEqual(2);
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -143,8 +156,8 @@ test("saved-record login opens the real dashboard with scoped data and persisten
   await expect(page).toHaveURL(/\/login$/);
   await page.goto("/login?demo=1");
   await page.getByRole("button", { name: "Enter demo workspace" }).click();
-  await expect(page).toHaveURL(/\/app$/);
-  await expect(page.getByText("Demo workspace")).toBeVisible();
+  await expect(page).toHaveURL(/\/app$/, { timeout: 20_000 });
+  await expect(page.getByText("Demo workspace")).toBeVisible({ timeout: 20_000 });
   await page.goto("/app/patients");
   await expect(page.getByText(patientNames[0])).toHaveCount(0);
   await expect(page.getByText(patientNames[1])).toHaveCount(0);

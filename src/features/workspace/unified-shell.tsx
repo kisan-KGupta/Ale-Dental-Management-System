@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, useTransition, type ReactNode, type ComponentType } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode, type ComponentType } from "react";
 import {
   Building2,
   CalendarDays,
@@ -45,14 +45,14 @@ export type NavGroup = {
 export const WORKSPACE_NAV_GROUPS: NavGroup[] = [
   {
     id: "core",
-    label: "Core Overview",
+    label: "Overview",
     items: [
       { name: "Dashboard", href: "/app/live-dashboard", icon: LayoutDashboard },
     ],
   },
   {
     id: "clinical",
-    label: "Clinical Care",
+    label: "Clinic",
     items: [
       { name: "Patients", href: "/app/live-patients", icon: Users, permission: "patients.read" },
       { name: "Appointments", href: "/app/live-appointments", icon: Clock, permission: "appointments.read" },
@@ -63,14 +63,14 @@ export const WORKSPACE_NAV_GROUPS: NavGroup[] = [
   },
   {
     id: "diagnostics",
-    label: "Diagnostics & Lab",
+    label: "Laboratory",
     items: [
       { name: "Lab", href: "/app/live-lab", icon: ClipboardPlus, permission: "lab.read" },
     ],
   },
   {
     id: "finance",
-    label: "Billing & Finance",
+    label: "Finance",
     items: [
       { name: "Billing", href: "/app/live-billing", icon: ReceiptText, permission: "billing.read" },
     ],
@@ -101,6 +101,7 @@ export interface UnifiedWorkspaceShellProps {
   error?: string;
   notice?: string;
   pendingCount?: number;
+  hidePageHeader?: boolean;
 }
 
 const initials = (name?: string) => {
@@ -123,11 +124,35 @@ export function UnifiedWorkspaceShell({
   error,
   notice,
   pendingCount = 0,
+  hidePageHeader = false,
 }: UnifiedWorkspaceShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const sidebarRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const sidebar = sidebarRef.current;
+    const focusable = () => Array.from(sidebar?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), select') ?? []).filter((node) => node.getClientRects().length > 0);
+    focusable()[0]?.focus();
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
+      if (event.key === "Tab" && window.matchMedia("(max-width: 1024px)").matches) {
+        const nodes = focusable();
+        const first = nodes[0], last = nodes[nodes.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+        if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+      }
+    };
+    document.addEventListener("keydown", handleKey);
+    return () => document.removeEventListener("keydown", handleKey);
+  }, [mobileMenuOpen]);
   const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState("");
   const [, startBranchChange] = useTransition();
 
   // Collapsible groups state
@@ -149,11 +174,17 @@ export function UnifiedWorkspaceShell({
 
 
   const selectedBranch = branches.find((b) => b.id === currentBranchId);
+  const requiresBranch = ["/app/live-billing", "/app/live-appointments", "/app/live-lab"].includes(pathname);
+  const networkOnly = pathname === "/app/live-branches" || pathname.startsWith("/app/live-patients/");
   const workspaceTitle = selectedBranch?.name ?? (isCentral ? "All branches" : (branches[0]?.name ?? "Assigned branch"));
   const roleName = typeof viewer?.role === "string" ? viewer.role : viewer?.role?.name ?? (isCentral ? "Central Admin" : "Staff");
   const userName = viewer?.name ?? "Ale Dental Staff";
+  const scopedHref = (href: string) => isCentral && currentBranchId && !href.includes("?")
+    ? `${href}?branchId=${encodeURIComponent(currentBranchId)}`
+    : href;
 
   async function handleSignOut() {
+    setSignOutError("");
     setSigningOut(true);
     try {
       const result = await authClient.signOut();
@@ -161,7 +192,7 @@ export function UnifiedWorkspaceShell({
       router.replace("/login");
     } catch {
       setSigningOut(false);
-      router.replace("/login");
+      setSignOutError("Sign-out failed. Please try again.");
     }
   }
 
@@ -196,7 +227,7 @@ export function UnifiedWorkspaceShell({
       )}
 
       {/* LEFT SIDEBAR */}
-      <aside className="ws-sidebar" id="saved-workspace-navigation" aria-label="Saved workspace navigation">
+      <aside ref={sidebarRef} className="ws-sidebar" id="saved-workspace-navigation" aria-label="Saved workspace navigation">
         <div className="ws-sidebar-brand">
           <Logo />
           <button
@@ -236,12 +267,12 @@ export function UnifiedWorkspaceShell({
                 {!isCollapsed && (
                   <div className="ws-nav-group-items">
                     {group.items.map((item) => {
-                      const isActive = pathname === item.href;
+                      const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
                       const Icon = item.icon;
                       return (
                         <Link
                           key={item.href}
-                          href={item.href}
+                          href={scopedHref(item.href)}
                           aria-current={isActive ? "page" : undefined}
                           className={`ws-nav-link ${isActive ? "active" : ""}`}
                           onClick={() => setMobileMenuOpen(false)}
@@ -297,8 +328,11 @@ export function UnifiedWorkspaceShell({
             <button
               type="button"
               className="ws-mobile-open ws-icon-button"
+              ref={menuButtonRef}
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open workspace navigation"
+              aria-expanded={mobileMenuOpen}
+              aria-controls="saved-workspace-navigation"
             >
               <Menu size={20} />
             </button>
@@ -324,7 +358,7 @@ export function UnifiedWorkspaceShell({
 
           <div className="ws-topbar-actions saved-workspace-account-actions">
             {/* Branch selector or badge */}
-            {isCentral && branches.length > 0 ? (
+            {isCentral && branches.length > 0 && !networkOnly ? (
               <div className="ws-branch-picker" title="Switch active clinic branch">
                 <Building2 size={15} />
                 <select
@@ -332,7 +366,7 @@ export function UnifiedWorkspaceShell({
                   value={currentBranchId ?? ""}
                   onChange={(e) => handleBranchSwitch(e.target.value)}
                 >
-                  <option value="">All 5 branches</option>
+                  {!requiresBranch && <option value="">All authorised branches</option>}
                   {branches.map((b) => (
                     <option key={b.id} value={b.id}>
                       {b.name}
@@ -375,8 +409,9 @@ export function UnifiedWorkspaceShell({
 
         {/* WORKSPACE CONTENT AREA */}
         <main id="workspace-main" className="ws-content">
+          {signOutError && <p className="ws-alert ws-alert-error" role="alert">{signOutError}</p>}
           {/* Page Header */}
-          <div className="ws-page-head">
+          {!hidePageHeader && <div className="ws-page-head">
             <div className="ws-page-title-group">
               <span className="live-dashboard-live-label">
                 <span />
@@ -386,7 +421,7 @@ export function UnifiedWorkspaceShell({
               {subtitle && <p className="ws-page-subtitle">{subtitle}</p>}
             </div>
             {actions && <div className="ws-page-actions">{actions}</div>}
-          </div>
+          </div>}
 
           {/* Feedback alerts */}
           {error && (

@@ -456,6 +456,51 @@
 }
 
 /* Print CSS */
+@media (max-width: 1024px) {
+  .unified-workspace-shell.workspace-shell { display: block; }
+  .unified-workspace-shell .ws-sidebar {
+    display: flex !important;
+    flex-direction: column;
+    position: fixed !important;
+    inset: 0 auto 0 0;
+    width: min(280px, 86vw) !important;
+    height: 100dvh !important;
+    padding: 18px 16px !important;
+    overflow-y: auto;
+    border-right: 1px solid #dce4ef;
+    border-bottom: 0;
+    box-shadow: 16px 0 48px #17245122;
+    transform: translateX(-105%) !important;
+    visibility: hidden;
+    transition: transform .2s ease, visibility .2s ease;
+    z-index: 50;
+  }
+  .unified-workspace-shell.ws-menu-open .ws-sidebar { transform: translateX(0) !important; visibility: visible; }
+  .unified-workspace-shell .ws-menu-backdrop { display: block !important; position: fixed; inset: 0; z-index: 49; background: #17245170; border: 0; }
+  .unified-workspace-shell .ws-sidebar-brand,
+  .unified-workspace-shell .ws-organisation,
+  .unified-workspace-shell .ws-nav-label,
+  .unified-workspace-shell .ws-sidebar-bottom { display: flex !important; }
+  .unified-workspace-shell .ws-mobile-close { display: inline-flex !important; }
+  .unified-workspace-shell .ws-mobile-open { display: inline-flex; }
+  .unified-workspace-shell .ws-grouped-nav { display: flex; flex-direction: column; gap: 12px; width: auto; }
+  .unified-workspace-shell .ws-nav-section { display: flex; flex-direction: column; }
+  .unified-workspace-shell .ws-nav-group-header { display: flex; }
+  .unified-workspace-shell .ws-nav-group-items { display: flex; flex-direction: column; }
+  .unified-workspace-shell .ws-nav-link { flex-direction: row; justify-content: flex-start; min-height: 38px; padding: 8px 12px; border: 0; background: transparent; font-size: 13px; text-align: left; }
+  .unified-workspace-shell .ws-nav-link.active { background: #eef2ff; color: #24358b; }
+  .unified-workspace-shell .ws-content { padding: 20px; }
+}
+@media (max-width: 520px) {
+  .unified-workspace-shell .ws-topbar { padding-inline: 12px; }
+  .unified-workspace-shell .ws-topbar-actions { gap: 6px; }
+  .unified-workspace-shell .ws-user-pill,
+  .unified-workspace-shell .ws-signout-btn { display: none; }
+  .unified-workspace-shell .ws-breadcrumb { min-width: 0; }
+  .unified-workspace-shell .ws-content { padding: 16px 14px 28px; }
+}
+
+/* Print CSS */
 @media print {
   .ws-sidebar,
   .ws-topbar,
@@ -479,4 +524,9 @@
     margin: 0 !important;
     max-width: 100% !important;
   }
+}
+.unified-workspace-shell .ws-module-branch-control { display: none; }
+@media (max-width: 1024px) {
+  .unified-workspace-shell:not(.ws-menu-open) .ws-sidebar { visibility: hidden; }
+  .unified-workspace-shell.ws-menu-open .ws-sidebar { visibility: visible; }
 }

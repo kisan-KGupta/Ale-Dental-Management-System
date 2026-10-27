@@ -30,7 +30,7 @@ export default async function LiveDashboardPage({
     dashboardSummary(access, input),
     prisma.user.findUniqueOrThrow({
       where: { id: access.userId },
-      select: { name: true, role: { select: { name: true } } },
+      select: { name: true, role: { select: { name: true } }, homeBranch: { select: { name: true } } },
     }),
   ]);
   return <LiveDashboard

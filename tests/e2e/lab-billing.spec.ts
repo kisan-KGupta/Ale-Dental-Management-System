@@ -21,6 +21,8 @@ async function signIn(page: Page, userId: string) {
   await submitStaffSignIn(page);
   await page.goto("/app/live-lab");
   await expect(page.getByRole("heading", { name: "Lab", exact: true })).toBeVisible({ timeout: 20000 });
+  await expect(page.getByRole("tab", { name: "Overview", exact: true })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("tab", { name: "All Workflows", exact: true }).click();
 }
 
 test.beforeAll(async () => {
@@ -85,27 +87,35 @@ test("lab order to released report and branch-safe dental/lab billing", async ({
   await expect(page.getByText(/Lab order LAB-.* saved\./)).toBeVisible();
   orderId = (await db.query('SELECT id FROM "LabOrder" WHERE "patientId"=$1', [patientId])).rows[0].id;
   const itemId = (await db.query('SELECT id FROM "LabOrderItem" WHERE "orderId"=$1', [orderId])).rows[0].id;
-  const openOrder = async () => page.getByRole("row").filter({ hasText: patientName }).getByRole("button", { name: "Open" }).click();
 
-  await signIn(page, ids.receptionist); await openOrder();
-  await page.getByRole("button", { name: "Record sample collection" }).click();
-  await expect(page.getByRole("heading", { name: /SAMPLE COLLECTED/ })).toBeVisible();
+  await signIn(page, ids.receptionist);
+  await page.getByRole("tab", { name: /Collection/ }).click();
+  await page.getByRole("row").filter({ hasText: patientName }).getByRole("button", { name: "Collect Sample" }).click();
+  await expect(page.getByRole("status")).toContainText("updated to sample collected", { timeout: 15000 });
 
-  await signIn(page, ids.technician); await openOrder();
+  await signIn(page, ids.technician);
+  await page.getByRole("tab", { name: /Result/ }).click();
+  await page.getByRole("button", { name: new RegExp(patientName) }).click();
   await page.getByRole("button", { name: "Start processing" }).click();
-  await page.getByLabel("Result value").fill("Synthetic textual result");
-  await page.getByRole("button", { name: "Save result revision" }).click();
-  await expect(page.getByRole("status")).toContainText("Result revision saved");
-  await page.getByRole("button", { name: "Submit results for verification" }).click();
-  await expect(page.getByRole("heading", { name: /RESULTS ENTERED/ })).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("updated to in progress", { timeout: 15000 });
+  await page.getByLabel("Result Value *").fill("Synthetic textual result");
+  await page.getByRole("button", { name: "Save Result Revision" }).click();
+  await expect(page.getByRole("status")).toContainText("Draft result saved", { timeout: 15000 });
+  await page.getByRole("button", { name: "Submit All for Verification" }).click();
+  await expect(page.getByRole("status")).toContainText("updated to results entered", { timeout: 15000 });
   const illegalVerify = await context.request.patch(`/api/lab/orders/${orderId}`, { data: { status: "VERIFIED" } });
   expect(illegalVerify.status()).toBe(403);
 
-  await signIn(page, ids.verifier); await openOrder();
-  await page.getByRole("button", { name: "Verify results" }).click();
-  await page.getByRole("button", { name: "Release report" }).click();
-  await page.getByRole("link", { name: "Open and print released report" }).click();
-  await expect(page.getByText("LABORATORY REPORT")).toBeVisible();
+  await signIn(page, ids.verifier);
+  await page.getByRole("tab", { name: /Verification/ }).click();
+  await page.getByRole("row").filter({ hasText: patientName }).getByRole("button", { name: "Verify Results" }).click();
+  await expect(page.getByRole("status")).toContainText("updated to verified", { timeout: 15000 });
+  await page.getByRole("row").filter({ hasText: patientName }).getByRole("button", { name: "Release Final Report" }).click();
+  await expect(page.getByRole("status")).toContainText("updated to released", { timeout: 15000 });
+  await page.getByRole("tab", { name: /Released Reports|Reports/ }).click();
+  await page.getByRole("row").filter({ hasText: patientName }).getByRole("link", { name: "View / Print Report" }).click();
+  await expect(page).toHaveURL(new RegExp(`/app/live-lab/reports/${orderId}`), { timeout: 20000 });
+  await expect(page.getByText("LABORATORY REPORT")).toBeVisible({ timeout: 20000 });
   await expect(page.getByText("Synthetic textual result")).toBeVisible();
   await page.emulateMedia({ media: "print" });
   await expect(page.locator(".lab-report-sheet")).toBeVisible();

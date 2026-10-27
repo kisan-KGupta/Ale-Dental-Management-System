@@ -164,7 +164,7 @@ export function LiveAppointments({ branches, initialBranchId, initialDate, initi
       <div className="live-appointments-grid">
         <section className="live-patients-card" aria-label="Saved appointments">
           <div className="live-patients-controls">
-            <label>Branch<select value={branchId} onChange={(event) => changeBranch(event.target.value)}>{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label>
+            <label className="ws-module-branch-control">Branch<select value={branchId} onChange={(event) => changeBranch(event.target.value)}>{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label>
             <label>Date in Nepal<input type="date" value={date} onChange={(event) => { setDate(event.target.value); setEditingId(""); }} /></label>
             <button type="button" className="live-appointments-refresh" disabled={loading} onClick={() => void loadAppointments()}>{loading ? "Loading…" : "Show appointments"}</button>
           </div>

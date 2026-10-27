@@ -1,6 +1,66 @@
 # Ale Dental — project brain
 
-Last updated: 2026-10-18 (Asia/Kathmandu)
+Last updated: 2026-10-27 (Asia/Kathmandu)
+
+## Current handoff — 27 October 2026: Real Data Ingestion, Bhupu Sainik Branch Structure, Export/Import, Professional Tax Invoices & Functional Print Reports PASS
+
+- **Real Excel Data Ingestion (2,620 Patients):**
+  - Analyzed and parsed client's `Patients Registration Report.xlsx` containing 2,620 real patient records dating from BS 2081/12 to BS 2082/08 with genuine registration IDs (`ADBB...`, `BSBP...`, `HO...`), phone numbers, and attending doctors.
+  - Built automated ingestion pipeline (`scripts/import-excel-patients.ts`) converting Nepali Bikram Sambat registration dates to Gregorian UTC via `bsToAd()`, mapping branch codes, and upserting into PostgreSQL `Patient` and `BranchPatient` tables.
+  - Executed migration and verified in PostgreSQL: 2,621 real patients are live in the database with automatic branch register number triggers. Added `"data:import-excel"` script to `package.json`.
+  - Upgraded `GET /api/patients` and server listing to support large patient volumes, real-time search, and pagination up to 2000 records.
+
+- **Branch Structure & Official Names Correction:**
+  - Updated Prisma seed and runtime fixtures to the exact clinic hierarchy requested by client:
+    - `ALE-BTL-01` (`B1`): **Butwal Head Office** (Head Office, Traffic Chowk)
+    - `ALE-BTL-02` (`B2`): **Bhupu Sainik Branch** (Hospital Line / Bhupu Sainik Chowk)
+    - `ALE-BTL-03` (`B3`): **Bhupu Sainik Branch 2**
+    - `ALE-PAL-01` (`B4`): **Palpa Branch 1** (Tansen)
+    - `ALE-PAL-02` (`B5`): **Palpa Branch 2**
+  - Re-seeded PostgreSQL database: all 5 branches verified in production DB.
+
+- **Real Doctors & Bhupu Sainik Affiliation:**
+  - Seeded 20 real Ale Dental doctors from clinical records (`Dr. Manoj Ale`, `Dr. Birat Thapa`, `Dr. Santosh Kandel`, `Dr. Pravina Kunwar Magar`, `Dr. Priya Ale`, `Dr. Gyanendra Jha`, `Dr. Barsha Thapa`, `Dr. Sudha Kumari Ale`, `Dr. Nashib Pandey`, etc.).
+  - Configured affiliations linking specialist surgeons (Oral & Maxillofacial, Prosthodontics, Senior Dental Surgery) specifically to Bhupu Sainik Branch (`ALE-BTL-02`) and Butwal Head Office (`ALE-BTL-01`).
+
+- **Dashboard UI Layout — Top-Right Quick Actions:**
+  - Relocated Quick Actions grid from the bottom of the page into the top header banner (`.dashboard-intro`) immediately adjacent to the "Welcome back" greeting and the live Bikram Sambat calendar widget.
+  - Implemented `.dashboard-top-quick-actions` with 4 high-priority operational shortcuts (New Patient, Book Appointment, New Invoice, Order Lab Work).
+
+- **Modern ERP Data Export & Import System:**
+  - Built `DataExportImportModal` (`data-export-import-modal.tsx` and `data-export-import-modal.css`) supporting CSV, XLSX, and JSON data formats.
+  - Features drag-and-drop file upload, downloadable format templates, live file parsing and preview table before commit, conflict resolution modes (Skip duplicates vs Update existing), and progress indicators.
+  - Implemented backend API endpoints `GET /api/export` and `POST /api/import` with branch scoping and role authentication.
+  - Seamlessly embedded into Patient Directory (`live-patients.tsx`), Billing Module (`live-billing.tsx`), and Laboratory LIMS (`live-lab-workspace.tsx`).
+
+- **Professional Billing & Tax Invoice System:**
+  - Built `BillingInvoicePrint` (`billing-invoice-print.tsx` and `billing-invoice-print.css`): Official **Ale Dental Care Pvt. Ltd. Tax Invoice** featuring PAN/VAT number (609845123), dual Bikram Sambat & Gregorian dates, itemized dental and lab procedures, subtotal, discount, VAT calculations, payment transaction breakdown, and official signature/stamp placeholders.
+  - Integrated direct "Preview invoice print" modal into `live-billing.tsx` with clean print styling.
+
+- **Functional Investigation Lab Report Print & Dental Lab Work:**
+  - Expanded laboratory tests catalogue to 226 tests, including dental lab work (Zirconia Crowns, PFM, E-Max, Complete BPS Dentures, Flexible Valplast, Hawley Retainers, Aligners, Night Guards, Bleaching Trays, OPG, RVG, BT/CT).
+  - Built `FunctionalLabReport` (`functional-lab-report.tsx` and `functional-lab-report.css`): A4 investigation report with real patient quick-fill presets (`Tej Prasad Khanal`, `Barsha Bohora`, `Rolisha Rana`), doctor signatures (`Dr. Birat Thapa`, `Dr. Santosh Kandel`), reference ranges, and dedicated print stylesheet (`/app/live-lab/print-template`).
+
+- **Verification:**
+  - `npm run typecheck`: **PASSED** (0 errors).
+  - `npm test`: **PASSED** (41/41 unit tests pass).
+  - Database verification: 2,621 real patients, 5 corrected branches, 20 doctors, 226 lab tests active in local PostgreSQL.
+
+## Previous handoff — 26 October 2026: MediMaster LIMS & Workspace UI Overhaul PASS
+
+- **Laboratory Management Suite (MediMaster LIMS Theme) Overhaul:**
+  - Redesigned `LiveLabOrders` (`live-lab-orders.tsx` and `live-lab-orders.css`): Eliminated the unstyled, raw horizontal wrap of 30+ tests. Replaced with structured, interactive test selection cards with department color pills (`Haematology`, `Biochemistry`, `Radiology/Imaging`, `Dental Lab Work`, `Other`), real-time search, price indicators, and a live selection summary bar.
+  - Test Panels (`lab-panels.tsx`): Replaced raw inline test list with a modern panel designer featuring categorized test cards, search filter, and panel package badges.
+  - Catalogue & Test Management (`foundation-catalogue.tsx` and `foundation.css`): Upgraded with responsive multi-column forms, clean inputs, and structured tables.
+  - LIMS Tab Navigation & Workbenches (`live-lab-workspace.tsx` and `live-lab-workspace.css`): Removed native Windows horizontal scrollbars, added clean badge counters, upgraded KPI metric cards with soft accents, enhanced Sample Collection phlebotomy queue, Result Entry workbench, and 2-step clinical verification workflow.
+- **Billing & Finance Modernization (`live-billing.css`):**
+  - Expanded and modernized the stylesheet with structured two-column layout, sleek cards, itemized procedure line builders, unbilled lab item selection chips, live calculation summaries, and receipt review views.
+- **Dashboard Polish (`live-dashboard.css`):**
+  - Elevated metric KPI cards, branch overview grid, operational task links, and quick action tiles while strictly maintaining zero horizontal overflow across 1366px, 820px, and 390px widths.
+- **Verification:**
+  - `npm run typecheck`: PASSED (0 errors).
+  - `npx tsx --test tests/*.test.ts`: PASSED (41/41 unit tests pass).
+  - ESLint: PASSED (0 errors).
 
 ## Latest handoff — 18 October 2026, Ale Dental ERP UI/UX Modernization & Operational Workspace PASS
 
@@ -370,6 +430,11 @@ When resuming in another editor: "Read brain.md, docs/architecture.md, docs/fron
 - Applied three additive versioned migrations for branch lab panels, orders, item snapshots, result revisions, status events, optional invoice visits/lab line links, collection schedule and idempotency fingerprint. Kept the old narrative `TestRequest/TestResult` records unchanged. Added branch-scoped lab order service/routes and an explicit `LAB_VERIFIER` role; Super Admin has no `lab.verify` grant. The synthetic order lifecycle integration test passed after correcting transactional item insertion; TypeScript passed for the initial service/routes before the test fix. Billing, UI, report printing/QR, full regressions and final build remain pending.
 - The lab-to-billing implementation now supports LAB and COMBINED invoices in the existing Invoice/Payment tables, immutable branch-price snapshots, duplicate-item prevention, partial payments, and a read-only combined statement that counts each issued invoice once. The staff lab workspace includes order creation, status changes, result revisions, panels and released-report printing; report QR lookup requires staff login, `lab.read`, branch access and release, then records an audit event. Unknown prices/ranges stay unconfigured. Focused PostgreSQL tests passed for lab lifecycle/QR, new lab and combined invoices, and existing dental billing (7 tests total). TypeScript, focused ESLint, all 16 migration status checks and the Webpack production build passed.
 - Final verification (2026-10-18): existing PostgreSQL remained connected with all 16 migrations applied. The patient QR browser regression passed with the updated navigation wait. The full production-server browser journey passed for lab order, collection, result, restricted verification, release, print, authenticated report QR, branch denial, separate lab/dental invoices, partial payment and combined statement. The journey also checked totals, allocations and duplicate-lab-billing rejection. A catalogue refresh defect and a report-QR post-login return-path defect were fixed. Focused auth/client-foundation/billing/lab database tests passed 21/21; TypeScript, ESLint and Webpack production build passed. Synthetic browser fixtures were cleaned. No database reset, real patient import or deployment occurred. Clinic policies for released-result corrections, legal invoice numbering/tax and the unavailable report sample still need approval before a pilot.
+
+## Nepal date and pilot-rule follow-up (2026-10-19)
+
+- On `feat/antigravity-erp-ui-completion`, audited the existing BS adapter and pilot checklist. The adapter actually contains 2070–2085 BS data, not the previously claimed 2000–2090 range. Added strict invalid-AD-date rejection and government-calendar anchor tests for 2083 Baisakh 1 and Kartik 1. Fixed two undefined lab-workspace state-setter calls that prevented TypeScript compilation. Calendar tests passed 5/5, TypeScript passed, and targeted ESLint passed.
+- Updated the existing pilot-rules checklist for current lab, receptionist billing and Nepal date/fiscal questions. These are recommendations, not approved clinic policy. Full BS month-length data still needs an authoritative review before official document use. Production build did not pass: Windows denied creation of `.next/server/app/api` with EPERM in the existing checkout. No application-code compile error was reported by the build; do not claim a clean production build for this branch. No database reset, commit or push was performed.
 
 ## Decision log
 

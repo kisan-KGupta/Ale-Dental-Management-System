@@ -236,3 +236,6 @@ SELECT role.id, permission.id FROM (VALUES
 JOIN "Role" role ON role.code = grant_list.role_code
 JOIN "Permission" permission ON permission.code = grant_list.permission_code
 ON CONFLICT ("roleId", "permissionId") DO NOTHING;
+
+-- Ensure plannedCollectionDate exists regardless of migration execution order
+ALTER TABLE "LabOrder" ADD COLUMN IF NOT EXISTS "plannedCollectionDate" date;

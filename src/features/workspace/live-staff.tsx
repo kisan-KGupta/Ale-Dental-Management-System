@@ -10,7 +10,7 @@ type Branch = { id: string; name: string };
 type Staff = { id: string; name: string; email: string; phone: string | null; isTraining: boolean; active: boolean; branchId: string | null; branchName: string; role: { code: string; name: string; scope: "CENTRAL" | "BRANCH" }; profile: { designation: string; specialty: string | null; licenseNumber: string | null } | null; updatedAt: string; setupStatus: string };
 type Detail = { staff: Staff; audit: { id: string; action: string; createdAt: string; actorName: string }[]; passwordRecoveryAvailable: boolean };
 
-export function LiveStaff({ roles, branches, initialStaff, currentUserId, navigationPermissions }: { roles: Role[]; branches: Branch[]; initialStaff: Staff[]; currentUserId: string; navigationPermissions: string[] }) {
+export function LiveStaff({ roles, branches, initialStaff, currentUserId, navigationPermissions, scopeBranchId }: { scopeBranchId?: string | null; roles: Role[]; branches: Branch[]; initialStaff: Staff[]; currentUserId: string; navigationPermissions: string[] }) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -23,6 +23,7 @@ export function LiveStaff({ roles, branches, initialStaff, currentUserId, naviga
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [staff, setStaff] = useState(initialStaff);
+  const visibleStaff = scopeBranchId ? staff.filter(person => person.branchId === scopeBranchId) : staff;
   const [detail, setDetail] = useState<Detail | null>(null);
   const [editName, setEditName] = useState("");
   const [editPhone, setEditPhone] = useState("");
@@ -168,8 +169,8 @@ export function LiveStaff({ roles, branches, initialStaff, currentUserId, naviga
       <section className="live-patients-card live-staff-directory">
         <h2>Staff directory</h2>
         <p>Named accounts and their current access. Roles use the system permissions shown below.</p>
-        {staff.length === 0 ? <p>No staff accounts are available.</p> : <div className="live-staff-list">
-          {staff.map((person) => <button type="button" key={person.id} onClick={() => openStaff(person.id)} disabled={busy} aria-label={`View ${person.name} ${person.email}`}>
+        {visibleStaff.length === 0 ? <p>No staff accounts are available.</p> : <div className="live-staff-list">
+          {visibleStaff.map((person) => <button type="button" key={person.id} onClick={() => openStaff(person.id)} disabled={busy} aria-label={`View ${person.name} ${person.email}`}>
             <strong>{person.name}{person.isTraining ? " · Training" : ""}</strong><span>{person.role.name} · {person.branchName}</span><span>{person.active ? "Active" : "Inactive"} · {person.setupStatus.replaceAll("_", " ").toLowerCase()}</span>
           </button>)}
         </div>}

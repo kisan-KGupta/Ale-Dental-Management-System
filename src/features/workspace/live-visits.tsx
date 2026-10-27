@@ -77,7 +77,7 @@ export function LiveVisits({ branches, initialBranchId, initialDate, patientId, 
       <div className={`live-appointments-grid${selected ? " live-visits-open" : ""}`}>
         <section className="live-patients-card" aria-label="Visit history">
           <div className="live-patients-controls">
-            {isCentral && <label>Branch<select value={branchId} onChange={(event) => { setBranchId(event.target.value); void refresh(event.target.value, date); }}><option value="">All branches</option>{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label>}
+            {isCentral && <label className="ws-module-branch-control">Branch<select value={branchId} onChange={(event) => { setBranchId(event.target.value); void refresh(event.target.value, date); }}><option value="">All branches</option>{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label>}
             <label>Date in Nepal<input type="date" value={date} onChange={(event) => setDate(event.target.value)} /></label>
             <button type="button" className="live-appointments-refresh" disabled={loading} onClick={() => void refresh()}>{loading ? "Loading…" : "Show visits"}</button>
           </div>

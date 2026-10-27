@@ -9,7 +9,7 @@ import { UnifiedWorkspaceShell } from "@/features/workspace/unified-shell";
 
 export const metadata: Metadata = { title: "Saved patients" };
 
-export default async function LivePatientsPage() {
+export default async function LivePatientsPage({ searchParams }: { searchParams: Promise<{ branchId?: string }> }) {
   let access;
   try {
     access = await requireAccess(await headers(), "patients.read");
@@ -28,6 +28,8 @@ export default async function LivePatientsPage() {
     throw error;
   }
 
+  const query = await searchParams;
+  const selectedBranchId = access.isCentral ? query.branchId || null : access.branchId;
   const [branches, initialPatients, viewer] = await Promise.all([
     prisma.branch.findMany({
       where: access.isCentral
@@ -36,7 +38,7 @@ export default async function LivePatientsPage() {
       select: { id: true, name: true, code: true },
       orderBy: { code: "asc" },
     }),
-    listPatients(access),
+    listPatients({ ...access, branchId: selectedBranchId }),
     prisma.user.findUnique({
       where: { id: access.userId },
       select: { name: true, role: { select: { name: true } } },
@@ -49,11 +51,13 @@ export default async function LivePatientsPage() {
       breadcrumb={[{ label: "Patients", href: "/app/live-patients" }]}
       permissions={[...access.permissions]}
       branches={branches}
-      currentBranchId={access.branchId}
+      currentBranchId={selectedBranchId}
       isCentral={access.isCentral}
       viewer={viewer ?? undefined}
     >
       <LivePatients
+        key={selectedBranchId ?? "all"}
+        initialBranchId={selectedBranchId ?? ""}
         branches={branches}
         initialPatients={initialPatients}
         isCentral={access.isCentral}

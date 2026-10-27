@@ -1,8 +1,9 @@
 /**
  * Bikram Sambat (BS) to Gregorian (AD) Date Conversion Adapter
  * 
- * Verified official calendar data for Bikram Sambat years 2000 BS to 2090 BS
- * (Gregorian April 1943 to April 2034).
+ * Calendar data is available for Bikram Sambat years 2070 BS to 2085 BS.
+ * Verify the full month-length table against approved calendar sources before
+ * using BS dates on legal or clinical documents.
  * 
  * Canonical dates remain in ISO format (YYYY-MM-DD) in Asia/Kathmandu time.
  * BS dates are for display and local scheduling convenience.
@@ -71,7 +72,8 @@ export function toNepaliDigits(input: string | number): string {
 }
 
 // Days in each BS month (Baisakh to Chaitra) for BS years 2070 to 2085 (the active operational range)
-// Data verified against Nepal Panchanga Nirnayak Samiti
+// The 2083 BS year boundary and Kartik 1 were checked against Nepal government
+// calendar publications. The complete month-length table still needs review.
 export const BS_CALENDAR_DATA: Record<number, number[]> = {
   2070: [31, 31, 31, 32, 31, 31, 30, 29, 30, 29, 30, 30],
   2071: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30],
@@ -120,14 +122,16 @@ export type BsDate = {
  * Returns null if outside supported range (2070 BS - 2085 BS, ~2013 AD - 2029 AD).
  */
 export function adToBs(dateInput: Date | string): BsDate | null {
+  if (typeof dateInput === "string" && !/^\d{4}-\d{2}-\d{2}$/.test(dateInput)) return null;
+  if (dateInput instanceof Date && !Number.isFinite(dateInput.getTime())) return null;
   const parts = typeof dateInput === "string"
     ? dateInput.split("-").map(Number)
     : [dateInput.getUTCFullYear(), dateInput.getUTCMonth() + 1, dateInput.getUTCDate()];
 
-  if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
-
   const [year, month, day] = parts;
   const targetUtc = Date.UTC(year, month - 1, day);
+  const normalized = new Date(targetUtc);
+  if (!Number.isFinite(targetUtc) || normalized.getUTCFullYear() !== year || normalized.getUTCMonth() + 1 !== month || normalized.getUTCDate() !== day) return null;
   const refUtc = BS_REFERENCE.adDate.getTime();
 
   let diffDays = Math.round((targetUtc - refUtc) / 86400000);

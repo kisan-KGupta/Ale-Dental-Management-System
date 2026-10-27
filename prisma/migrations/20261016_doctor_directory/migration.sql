@@ -22,7 +22,7 @@ CREATE TABLE "DoctorAffiliation" (
   PRIMARY KEY ("doctorId", "branchId")
 );
 
-CREATE TABLE "PendingClinicIdentity" (
+CREATE TABLE IF NOT EXISTS "PendingClinicIdentity" (
   id text PRIMARY KEY,
   name text NOT NULL UNIQUE,
   "branchId" text,

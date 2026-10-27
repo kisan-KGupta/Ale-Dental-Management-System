@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { Download, Upload } from "lucide-react";
 import { SavedWorkspaceHeader } from "./saved-workspace-header";
+import { DataExportImportModal } from "./data-export-import-modal";
 import "./live-patients.css";
 
 type Branch = { id: string; code: string; name: string };
@@ -22,6 +24,7 @@ export function LivePatients({
   canWrite,
   canReadVisits,
   navigationPermissions,
+  initialBranchId,
 }: {
   branches: Branch[];
   initialPatients: Patient[];
@@ -29,9 +32,10 @@ export function LivePatients({
   canWrite: boolean;
   canReadVisits: boolean;
   navigationPermissions: string[];
+  initialBranchId?: string;
 }) {
   const router = useRouter();
-  const [branchId, setBranchId] = useState(isCentral ? "" : branches[0]?.id ?? "");
+  const [branchId, setBranchId] = useState(initialBranchId ?? (isCentral ? "" : branches[0]?.id ?? ""));
   const [registrationBranch, setRegistrationBranch] = useState(branches[0]?.id ?? "");
   const [patients, setPatients] = useState<Patient[] | null>(initialPatients);
   const [loading, setLoading] = useState(false);
@@ -48,6 +52,8 @@ export function LivePatients({
   const [attachBranch, setAttachBranch] = useState(branches[0]?.id ?? "");
   const [identityConfirmed, setIdentityConfirmed] = useState(false);
   const [attaching, setAttaching] = useState(false);
+  const [showTransferModal, setShowTransferModal] = useState(false);
+  const [transferDefaultTab, setTransferDefaultTab] = useState<"export" | "import">("export");
 
   async function loadPatients(scope = branchId) {
     setLoading(true);
@@ -164,9 +170,38 @@ export function LivePatients({
           <div>
             <p className="live-patients-kicker">SAVED WORKSPACE · PATIENTS</p>
             <h1>Patient directory</h1>
-            <p>One patient ID across branches. Your account controls which records you can see.</p>
+            <p>One patient ID across branches. Total {patients ? `${patients.length.toLocaleString()} records` : "records"} loaded.</p>
+          </div>
+          <div className="live-patients-actions-bar" style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+            <button
+              type="button"
+              className="live-appointments-refresh"
+              onClick={() => {
+                setTransferDefaultTab("export");
+                setShowTransferModal(true);
+              }}
+              style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+            >
+              <Download size={14} />
+              <span>Export</span>
+            </button>
+            {canWrite && (
+              <button
+                type="button"
+                className="live-appointments-refresh"
+                onClick={() => {
+                  setTransferDefaultTab("import");
+                  setShowTransferModal(true);
+                }}
+                style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+              >
+                <Upload size={14} />
+                <span>Import Data</span>
+              </button>
+            )}
           </div>
         </div>
+
         <div className="live-patients-grid">
           <section className="live-patients-card live-patients-directory" aria-label="Saved patients">
             <div className="live-patients-controls">
@@ -175,7 +210,7 @@ export function LivePatients({
                 <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Patient ID, name, or phone" />
               </label>
               {isCentral && (
-                <label>
+                <label className="ws-module-branch-control">
                   Branch scope
                   <select value={branchId} onChange={(event) => {
                     const nextBranch = event.target.value;
@@ -211,7 +246,7 @@ export function LivePatients({
             <p className="live-patients-limit">Showing up to 50 saved patient identities. Pagination is the next directory step.</p>
           </section>
           {canWrite && (
-            <section className="live-patients-card live-patients-register" aria-label="Register a patient">
+            <section id="register-patient" className="live-patients-card live-patients-register" aria-label="Register a patient">
               <h2>Register a patient</h2>
               <p>This creates a saved patient ID and registers it at one branch.</p>
               <form onSubmit={register}>
@@ -262,6 +297,17 @@ export function LivePatients({
           </section>}
         </div>
       </div>
+      <DataExportImportModal
+        isOpen={showTransferModal}
+        onClose={() => setShowTransferModal(false)}
+        defaultEntity="patients"
+        branchId={branchId}
+        branchName={branches.find((b) => b.id === branchId)?.name ?? "All branches"}
+        onImportComplete={() => {
+          void loadPatients();
+          setShowTransferModal(false);
+        }}
+      />
     </main>
   );
 }

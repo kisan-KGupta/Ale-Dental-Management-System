@@ -9,7 +9,7 @@ import { UnifiedWorkspaceShell } from "@/features/workspace/unified-shell";
 
 export const metadata: Metadata = { title: "Staff account setup" };
 
-export default async function LiveStaffPage() {
+export default async function LiveStaffPage({ searchParams }: { searchParams: Promise<{ branchId?: string }> }) {
   let access;
   try {
     access = await requireAccess(await headers(), "staff.manage");
@@ -40,6 +40,8 @@ export default async function LiveStaffPage() {
     }),
   ]);
   const manageableRoles = roles.filter((role) => access.isCentral || role.permissions.every(({ permission }) => access.permissions.has(permission.code)));
+  const query = await searchParams;
+  const selectedBranchId = access.isCentral ? query.branchId || null : access.branchId;
   return (
     <UnifiedWorkspaceShell
       title="Manage staff"
@@ -47,11 +49,13 @@ export default async function LiveStaffPage() {
       breadcrumb={[{ label: "Administration", href: "/app/live-staff" }]}
       permissions={[...access.permissions]}
       branches={branches}
-      currentBranchId={access.branchId}
+      currentBranchId={selectedBranchId}
       isCentral={access.isCentral}
       viewer={viewer ?? undefined}
     >
       <LiveStaff
+        key={selectedBranchId ?? "all"}
+        scopeBranchId={selectedBranchId}
         roles={manageableRoles.map((role) => ({
           code: role.code,
           name: role.name,

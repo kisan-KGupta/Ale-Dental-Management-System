@@ -39,7 +39,7 @@ test("client foundation: lab catalogue, calendar, patient QR and login return re
   await page.getByLabel("Staff email").fill(`${adminId}@example.invalid`); await page.getByLabel("Password",{exact:true}).fill(password); await submitStaffSignIn(page);
   await expect(page).toHaveURL(/live-dashboard/,{timeout:20000});
   await page.getByRole("navigation",{name:"Persistent workspace navigation"}).getByRole("link",{name:"Doctors",exact:true}).click();
-  await expect(page.getByRole("heading",{name:"Doctor directory"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Clinic doctors"})).toBeVisible();
   await expect(page.getByRole("row").filter({hasText:"Dr. Birat Thapa"})).toContainText("Awaiting confirmation");
   await expect(page.getByRole("row").filter({hasText:"Dr. Pratikshya Neupane"})).toContainText("Not linked");
   await expect(page.getByRole("row").filter({hasText:"Dr. Birat Thapa"})).toContainText("Not available");
@@ -47,11 +47,12 @@ test("client foundation: lab catalogue, calendar, patient QR and login return re
   await page.setViewportSize({width:1366,height:900});
   await page.getByRole("navigation",{name:"Persistent workspace navigation"}).getByRole("link",{name:"Lab",exact:true}).click();
   await expect(page.getByRole("heading",{name:"Lab",exact:true})).toBeVisible();
+  await page.getByRole("tab",{name:"Catalogue",exact:true}).click();
   await page.getByLabel("Test name").fill(labName); await page.getByRole("combobox",{name:/^Department/}).selectOption("Other"); await page.getByLabel("Price (NPR, optional)").fill("150.25"); await page.getByRole("button",{name:"Save lab test"}).click();
   await expect(page.getByRole("status")).toHaveText("Lab test saved.");
   const row=page.getByRole("row").filter({hasText:labName}); await expect(row).toContainText("150.25");
   await row.getByRole("button",{name:`Edit ${labName}`}).click(); await page.getByLabel("Price (NPR, optional)").fill("175.50"); await page.getByRole("button",{name:"Save lab test"}).click(); await expect(row).toContainText("175.50");
-  await page.reload(); await expect(row).toContainText("175.50");
+  await page.reload(); await page.getByRole("tab",{name:"Catalogue",exact:true}).click(); await expect(row).toContainText("175.50");
   await page.getByRole("link",{name:"Review lab report layout"}).click(); await expect(page.getByText(/NOT A PATIENT REPORT/)).toBeVisible();
   await page.goto("/app/live-branches"); await expect(page.getByRole("row").filter({hasText:"ALE-BTL-01"})).toContainText("Head branch");
   await expect(page.getByText("Manoj Ale",{exact:false})).toBeVisible();
@@ -71,6 +72,7 @@ test("client foundation: lab catalogue, calendar, patient QR and login return re
   await context.clearCookies(); await page.goto(scanPath!); await expect(page).toHaveURL(/\/login\?next=/);
   await page.getByLabel("Staff email").fill(`${receptionId}@example.invalid`); await page.getByLabel("Password",{exact:true}).fill(password); await submitStaffSignIn(page);
   await expect(page.getByRole("heading",{name:patientName,exact:true})).toBeVisible({timeout:20000}); await expect(page.getByRole("heading",{name:"Visits and clinical history"})).toHaveCount(0);
+  await page.getByRole("button",{name:"Open workspace navigation"}).click();
   await expect(page.getByRole("navigation",{name:"Persistent workspace navigation"}).getByRole("link",{name:"Billing",exact:true})).toBeVisible();
   await context.clearCookies(); await page.goto("/login");
   await page.getByLabel("Staff email").fill(`${foreignId}@example.invalid`); await page.getByLabel("Password",{exact:true}).fill(password); await submitStaffSignIn(page);

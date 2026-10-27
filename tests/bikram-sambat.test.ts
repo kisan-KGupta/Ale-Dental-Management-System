@@ -18,6 +18,12 @@ test("Bikram Sambat: reference date matches exactly", () => {
   assert.equal(roundtrip, "2013-04-14");
 });
 
+test("Bikram Sambat: 2083 government calendar anchors", () => {
+  assert.equal(adToBs("2026-04-14")?.formattedEn, "2083-01-01");
+  assert.equal(adToBs("2026-10-18")?.formattedEn, "2083-07-01");
+  assert.equal(bsToAd(2083, 7, 1), "2026-10-18");
+});
+
 test("Bikram Sambat: bidirectional conversion holds for operational range dates", () => {
   const sampleDates = [
     "2024-04-13",
@@ -44,6 +50,10 @@ test("Bikram Sambat: nepali digits formatting converts properly", () => {
 
 test("Bikram Sambat: out of range dates safely return null without throwing", () => {
   assert.equal(adToBs("1900-01-01"), null);
+  assert.equal(adToBs("2026-02-31"), null);
+  assert.equal(adToBs("2026-13-01"), null);
+  assert.equal(adToBs("2026-10-18T00:00:00Z"), null);
+  assert.equal(adToBs(new Date(Number.NaN)), null);
   assert.equal(bsToAd(1990, 1, 1), null);
   assert.equal(bsToAd(3000, 1, 1), null);
   assert.equal(bsToAd(2080, 13, 1), null);

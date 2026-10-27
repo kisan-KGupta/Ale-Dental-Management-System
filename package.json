@@ -20,11 +20,12 @@
     "db:backup": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/backup-db.ps1",
     "db:restore": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/restore-db.ps1",
     "db:seed": "prisma db seed",
-    "db:test": "tsx --test tests/integration/*.test.ts",
+    "db:test": "tsx --test --test-concurrency=1 tests/integration/*.test.ts",
     "auth:bootstrap": "tsx scripts/bootstrap-staff.ts",
     "auth:configure-local-admin": "tsx scripts/configure-local-super-admin.ts",
     "demo:seed": "ALLOW_DEMO_SEED=true tsx scripts/seed-demo-environment.ts",
     "data:preview-local": "tsx scripts/preview-client-data.ts",
+    "data:import-excel": "tsx scripts/import-excel-patients.ts",
     "legacy": "node legacy/server.mjs"
   },
   "dependencies": {

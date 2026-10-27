@@ -2,16 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, useMemo, type FormEvent } from "react";
+import { useState, useMemo, type FormEvent } from "react";
 import {
   AlertCircle,
-  Building2,
   CheckCircle2,
-  CheckSquare,
-  Clock,
+  Download,
   FileCheck2,
   FileText,
-  Filter,
   FlaskConical,
   Microscope,
   Plus,
@@ -21,13 +18,16 @@ import {
   Settings,
   ShieldCheck,
   TestTube,
+  Upload,
   Wallet,
   X,
 } from "lucide-react";
 import { LabPanels, type Panel } from "./lab-panels";
 import { FoundationCatalogue, type BranchRow, type LabRow } from "./foundation-catalogue";
 import { LiveLabOrders } from "./live-lab-orders";
+import { DataExportImportModal } from "./data-export-import-modal";
 import "./live-lab-workspace.css";
+import "./foundation.css";
 
 export type LabTestItem = {
   id: string;
@@ -116,7 +116,7 @@ export function LiveLabWorkspace({
 }: LiveLabWorkspaceProps) {
   const router = useRouter();
   const [branchId, setBranchId] = useState(currentBranchId);
-  const [activeTab, setActiveTab] = useState<LabTab>("all");
+  const [activeTab, setActiveTab] = useState<LabTab>("overview");
   const [overrideOptions, setOverrideOptions] = useState<LabOptions | null>(null);
   const [overrideOrders, setOverrideOrders] = useState<LabOrderItem[] | null>(null);
   const options = overrideOptions ?? initialOptions;
@@ -251,8 +251,8 @@ export function LiveLabWorkspace({
         }),
       });
 
-      setOrders((current) =>
-        current.map((order) => (order.id === body.order.id ? body.order : order))
+      setOverrideOrders((current) =>
+        (current ?? initialOrders).map((order) => (order.id === body.order.id ? body.order : order))
       );
       setNotice(`${body.order.reference} updated to ${status.replaceAll("_", " ").toLowerCase()}.`);
     } catch (cause) {
@@ -279,8 +279,8 @@ export function LiveLabWorkspace({
         }),
       });
 
-      setOrders((current) =>
-        current.map((order) => (order.id === body.order.id ? body.order : order))
+      setOverrideOrders((current) =>
+        (current ?? initialOrders).map((order) => (order.id === body.order.id ? body.order : order))
       );
       setResultValue("");
       setResultFlag("");
@@ -300,6 +300,8 @@ export function LiveLabWorkspace({
     setPanelIds((prev) => (prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]));
   };
 
+  const [showTransferModal, setShowTransferModal] = useState(false);
+
   // Filtered orders
   const filteredOrders = useMemo(() => {
     return orders.filter((order) => {
@@ -318,8 +320,36 @@ export function LiveLabWorkspace({
   return (
     <div className="lab-workspace-container">
       <div className="lab-workspace-heading">
-        <h1>Lab</h1>
-        <p>Saved branch orders, sample collection, results, verification, reports and catalogue.</p>
+        <div>
+          <h1>
+            <FlaskConical size={24} color="#24358b" />
+            <span>Lab</span>
+          </h1>
+          <p>Saved branch orders, sample collection, results, verification, reports and catalogue.</p>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+          <div className="lab-lims-system-badge">
+            <span />
+            <span>LIMS Active · MediMaster Workflow</span>
+          </div>
+          <Link
+            href="/app/live-lab/print-template"
+            className="btn-print-report"
+            style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "6px" }}
+          >
+            <Printer size={14} />
+            <span>Official Report Print</span>
+          </Link>
+          <button
+            type="button"
+            className="btn-collect"
+            onClick={() => setShowTransferModal(true)}
+            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+          >
+            <Download size={14} />
+            <span>Export / Import</span>
+          </button>
+        </div>
       </div>
 
       {/* LAB NAVIGATION TABS */}
@@ -352,7 +382,8 @@ export function LiveLabWorkspace({
           onClick={() => setActiveTab("orders")}
         >
           <FileText size={16} />
-          <span>Orders ({orders.length})</span>
+          <span>Orders</span>
+          <span className="lab-tab-badge">{orders.length}</span>
         </button>
         <button
           type="button"
@@ -362,7 +393,8 @@ export function LiveLabWorkspace({
           onClick={() => setActiveTab("collection")}
         >
           <TestTube size={16} />
-          <span>Sample Collection ({metrics.samplePending})</span>
+          <span>Sample Collection</span>
+          <span className="lab-tab-badge">{metrics.samplePending}</span>
         </button>
         <button
           type="button"
@@ -372,7 +404,8 @@ export function LiveLabWorkspace({
           onClick={() => setActiveTab("results")}
         >
           <FlaskConical size={16} />
-          <span>Result Entry ({metrics.inAnalysis})</span>
+          <span>Result Entry</span>
+          <span className="lab-tab-badge">{metrics.inAnalysis}</span>
         </button>
         <button
           type="button"
@@ -382,7 +415,8 @@ export function LiveLabWorkspace({
           onClick={() => setActiveTab("verification")}
         >
           <ShieldCheck size={16} />
-          <span>Verification ({metrics.needsVerification})</span>
+          <span>Verification</span>
+          <span className="lab-tab-badge">{metrics.needsVerification}</span>
         </button>
         <button
           type="button"
@@ -392,7 +426,8 @@ export function LiveLabWorkspace({
           onClick={() => setActiveTab("reports")}
         >
           <FileCheck2 size={16} />
-          <span>Released Reports ({metrics.released})</span>
+          <span>Released Reports</span>
+          <span className="lab-tab-badge">{metrics.released}</span>
         </button>
         <button
           type="button"
@@ -915,7 +950,7 @@ export function LiveLabWorkspace({
                               type="button"
                               className="btn-collect"
                               disabled={busy}
-                              onClick={() => void handleStatusChange(ord.id, "SAMPLE_COLLECTED", "Standard Tube")}
+                              onClick={() => void handleStatusChange(ord.id, "SAMPLE_COLLECTED")}
                             >
                               Collect Sample
                             </button>
@@ -950,7 +985,8 @@ export function LiveLabWorkspace({
                   {orders
                     .filter((o) => ["SAMPLE_COLLECTED", "IN_PROGRESS"].includes(o.status))
                     .map((ord) => (
-                      <div
+                      <button
+                        type="button"
                         key={ord.id}
                         className={`queue-order-item ${ord.id === selectedOrderId ? "active" : ""}`}
                         onClick={() => {
@@ -966,7 +1002,7 @@ export function LiveLabWorkspace({
                         </div>
                         <div className="ord-pat">{ord.patientName}</div>
                         <small>{ord.items.length} tests</small>
-                      </div>
+                      </button>
                     ))}
                 </div>
               )}
@@ -981,8 +1017,9 @@ export function LiveLabWorkspace({
 
                   <form onSubmit={handleSaveResult} className="result-form">
                     <div className="form-group">
-                      <label>Investigation Test</label>
+                      <label htmlFor="lab-result-test">Investigation Test</label>
                       <select
+                        id="lab-result-test"
                         value={resultItemId}
                         onChange={(e) => setResultItemId(e.target.value)}
                         required
@@ -997,8 +1034,9 @@ export function LiveLabWorkspace({
 
                     <div className="form-row">
                       <div className="form-group">
-                        <label>Result Value *</label>
+                        <label htmlFor="lab-result-value">Result Value *</label>
                         <input
+                          id="lab-result-value"
                           type="text"
                           required
                           placeholder="e.g. 14.2 gm/dL, Negative, 120 mg/dL"
@@ -1008,12 +1046,13 @@ export function LiveLabWorkspace({
                       </div>
 
                       <div className="form-group">
-                        <label>Clinical Flag</label>
+                        <label htmlFor="lab-result-flag">Clinical Flag</label>
                         <select
+                          id="lab-result-flag"
                           value={resultFlag}
                           onChange={(e) => setResultFlag(e.target.value)}
                         >
-                          <option value="">NORMAL (No flag)</option>
+                          <option value="">No flag recorded</option>
                           <option value="NORMAL">NORMAL</option>
                           <option value="HIGH">HIGH</option>
                           <option value="LOW">LOW</option>
@@ -1027,10 +1066,12 @@ export function LiveLabWorkspace({
                       <button
                         type="submit"
                         className="cal-primary-btn"
-                        disabled={busy || !resultValue.trim()}
+                        disabled={busy || !resultValue.trim() || !can("lab.result") || selectedOrder.status !== "IN_PROGRESS"}
                       >
                         Save Result Revision
                       </button>
+
+                      {selectedOrder.status === "SAMPLE_COLLECTED" && can("lab.result") && <button type="button" disabled={busy} onClick={() => void handleStatusChange(selectedOrder.id, "IN_PROGRESS")}>Start processing</button>}
 
                       {selectedOrder.status === "IN_PROGRESS" && can("lab.result") && (
                         <button
@@ -1060,7 +1101,7 @@ export function LiveLabWorkspace({
                         <tr key={it.id}>
                           <td>{it.testName}</td>
                           <td>{it.latestResult?.value ?? "—"}</td>
-                          <td>{it.latestResult?.flag ?? "Normal"}</td>
+                          <td>{it.latestResult?.flag ?? "Not flagged"}</td>
                           <td>{it.latestResult ? `rev ${it.latestResult.revision}` : "0"}</td>
                         </tr>
                       ))}
@@ -1306,18 +1347,27 @@ export function LiveLabWorkspace({
 
               {/* Individual Tests */}
               <div className="form-group">
-                <label>Select Tests *</label>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+                  <label>Select Tests *</label>
+                  <span style={{ fontSize: "12px", color: "#64748b", fontWeight: 600 }}>
+                    {testIds.length} selected
+                  </span>
+                </div>
                 <div className="checkbox-scroll-box">
                   {options.tests.map((t) => (
-                    <label key={t.id} className="checkbox-item">
+                    <label key={t.id} className={`checkbox-item ${testIds.includes(t.id) ? "selected" : ""}`}>
                       <input
                         type="checkbox"
                         checked={testIds.includes(t.id)}
                         onChange={() => toggleTest(t.id)}
                       />
-                      <span>
-                        <strong>{t.name}</strong> ({t.department}) — {npr(t.pricePaisa)}
+                      <span style={{ flex: 1, minWidth: 0 }}>
+                        <strong style={{ color: "#0f172a" }}>{t.name}</strong>{" "}
+                        <span style={{ fontSize: "10.5px", padding: "1px 6px", background: "#f1f5f9", borderRadius: "4px", color: "#475569" }}>
+                          {t.department}
+                        </span>
                       </span>
+                      <span style={{ fontSize: "11.5px", fontWeight: 700, color: "#047857" }}>{npr(t.pricePaisa)}</span>
                     </label>
                   ))}
                 </div>
@@ -1326,17 +1376,25 @@ export function LiveLabWorkspace({
               {/* Test Panels */}
               {options.panels.length > 0 && (
                 <div className="form-group">
-                  <label>Or Configured Panels</label>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+                    <label>Or Configured Panels</label>
+                    <span style={{ fontSize: "12px", color: "#64748b", fontWeight: 600 }}>
+                      {panelIds.length} selected
+                    </span>
+                  </div>
                   <div className="checkbox-scroll-box">
                     {options.panels.map((p) => (
-                      <label key={p.id} className="checkbox-item">
+                      <label key={p.id} className={`checkbox-item ${panelIds.includes(p.id) ? "selected" : ""}`}>
                         <input
                           type="checkbox"
                           checked={panelIds.includes(p.id)}
                           onChange={() => togglePanel(p.id)}
                         />
-                        <span>
-                          <strong>{p.name}</strong> ({p.testIds.length} tests included)
+                        <span style={{ flex: 1, minWidth: 0 }}>
+                          <strong style={{ color: "#0f172a" }}>{p.name}</strong>{" "}
+                          <span style={{ fontSize: "10.5px", padding: "1px 6px", background: "#eef2ff", borderRadius: "4px", color: "#24358b" }}>
+                            {p.testIds.length} tests included
+                          </span>
                         </span>
                       </label>
                     ))}
@@ -1394,6 +1452,15 @@ export function LiveLabWorkspace({
           </div>
         </div>
       )}
+
+      {/* DATA TRANSFER MODAL */}
+      <DataExportImportModal
+        isOpen={showTransferModal}
+        onClose={() => setShowTransferModal(false)}
+        defaultEntity="lab"
+        branchId={currentBranchId}
+        branchName={branches.find((b) => b.id === currentBranchId)?.name ?? "All branches"}
+      />
     </div>
   );
 }

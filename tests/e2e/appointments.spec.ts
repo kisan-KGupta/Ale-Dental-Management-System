@@ -65,7 +65,9 @@ test("staff books, reloads, reschedules and cancels a saved appointment", async 
   await page.getByLabel("Start time").fill("15:00");
   await page.getByLabel("End time").fill("15:30");
   await page.getByRole("button", { name: "Save new time" }).click();
+  await expect(page.getByRole("status")).toContainText("Appointment rescheduled");
   await expect(page.getByRole("row", { name: /SYN-0001/ })).toContainText("15:00–15:30");
   await page.getByRole("row", { name: /SYN-0001/ }).getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("status")).toContainText("Appointment cancelled");
   await expect(page.getByRole("row", { name: /SYN-0001/ })).toContainText("CANCELLED");
 });

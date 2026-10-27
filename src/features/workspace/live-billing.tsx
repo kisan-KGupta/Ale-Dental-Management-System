@@ -2,8 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { Download, Upload } from "lucide-react";
 import { paymentMethods } from "@/lib/money";
 import { LivePrintSheet } from "./live-print";
+import { ProfessionalInvoicePrint } from "./billing-invoice-print";
+import { DataExportImportModal } from "./data-export-import-modal";
 import { SavedWorkspaceHeader } from "./saved-workspace-header";
 import "./live-patients.css";
 import "./live-appointments.css";
@@ -112,10 +115,30 @@ export function LiveBilling({ branches, initialOptions, initialInvoices, initial
     finally { setSaving(false); }
   }
 
+  const [showTransferModal, setShowTransferModal] = useState(false);
+
   return <main className="live-patients-page live-billing-page"><SavedWorkspaceHeader permissions={navigationPermissions} onError={setError} />
-    <div className="live-patients-content"><div className="live-patients-heading"><div><p className="live-patients-kicker">PERSISTENT WORKSPACE · BILLING</p><h1>Invoices and payments</h1><p>Branch prices, saved invoices, partial payments and receipts.</p></div></div>
+    <div className="live-patients-content">
+      <div className="live-patients-heading">
+        <div>
+          <p className="live-patients-kicker">PERSISTENT WORKSPACE · BILLING</p>
+          <h1>Invoices and payments</h1>
+          <p>Branch prices, professional tax invoices, partial payments and official receipts.</p>
+        </div>
+        <div className="live-patients-actions-bar" style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+          <button
+            type="button"
+            className="live-appointments-refresh"
+            onClick={() => setShowTransferModal(true)}
+            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+          >
+            <Download size={14} />
+            <span>Export Financial Ledger</span>
+          </button>
+        </div>
+      </div>
       {error && <p className="live-patients-error" role="alert">{error}</p>}{notice && <p className="live-patients-notice" role="status">{notice}</p>}
-      <section className="live-patients-card" aria-label="Billing scope"><div className="live-patients-controls">{isCentral && <label>Branch<select value={branchId} onChange={(event) => { const next = event.target.value; setBranchId(next); setPatientId(""); setVisitId(""); setLines([]); setLabItemIds([]); setStatement(null); setSelectedId(""); setReceipt(null); setPrintMode(""); void load(next); }}>{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label>}<button type="button" className="live-appointments-refresh" disabled={loading} onClick={() => void load()}>{loading ? "Loading…" : "Refresh billing"}</button></div></section>
+      <section className="live-patients-card" aria-label="Billing scope"><div className="live-patients-controls">{isCentral && <label className="ws-module-branch-control">Branch<select value={branchId} onChange={(event) => { const next = event.target.value; setBranchId(next); setPatientId(""); setVisitId(""); setLines([]); setLabItemIds([]); setStatement(null); setSelectedId(""); setReceipt(null); setPrintMode(""); void load(next); }}>{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label>}<button type="button" className="live-appointments-refresh" disabled={loading} onClick={() => void load()}>{loading ? "Loading…" : "Refresh billing"}</button></div></section>
       <div className="live-appointments-grid"><section className="live-patients-card live-clinical-workspace" aria-label="Saved invoices"><h2>Saved invoices</h2>{loading ? <p>Loading invoices…</p> : invoices.length ? <div className="live-patients-table-wrap"><table><thead><tr><th>Invoice</th><th>Patient</th><th>Total</th><th>Paid</th><th>Outstanding</th><th></th></tr></thead><tbody>{invoices.map((invoice) => <tr key={invoice.id}><td>{invoice.reference}<br />{invoice.invoiceDate}</td><td>{invoice.patientNumber}<br />{invoice.patientName}</td><td>{npr(invoice.totalPaisa)}</td><td>{npr(invoice.paidPaisa)}</td><td>{npr(invoice.outstandingPaisa)}</td><td><button type="button" className="live-appointments-refresh" onClick={() => { setSelectedId(invoice.id); setReceipt(null); setPrintMode(""); }}>View invoice</button></td></tr>)}</tbody></table></div> : <p>No saved invoices at this branch.</p>}</section>
         <section className="live-patients-card live-clinical-workspace" aria-label="Create invoice"><h2>Create invoice</h2>{canWrite && <form onSubmit={(event) => void createInvoice(event)}><label>Invoice type<select value={category} onChange={event => { setCategory(event.target.value as typeof category); setLines([]); setLabItemIds([]); setInvoiceKey(""); }}><option value="DENTAL">Dental</option><option value="LAB">Lab</option><option value="COMBINED">Dental + lab</option></select></label><label>Registered patient<select required value={patientId} onChange={(event) => { setPatientId(event.target.value); setVisitId(""); setLines([]); setLabItemIds([]); setStatement(null); }}><option value="">Select patient</option>{options.patients.map((patient) => <option key={patient.id} value={patient.id}>{patient.patientNumber} · {patient.name}</option>)}</select></label>{category !== "LAB" && <label>Patient visit<select required value={visitId} onChange={(event) => { setVisitId(event.target.value); setLines([]); }}><option value="">Select visit</option>{options.visits.filter((item) => item.patientId === patientId).map((item) => <option key={item.id} value={item.id}>{item.date} · {item.id.slice(-6)}</option>)}</select></label>}
           {category !== "LAB" && visit && <><h3>Completed procedures</h3>{visit.procedures.length ? visit.procedures.map((item) => <div key={item.id} className="live-billing-choice"><span>{item.procedure} · {npr(options.prices.find((price) => price.serviceId === item.serviceId)?.amountPaisa ?? "0")}</span><button type="button" disabled={item.billed || lines.some((line) => line.treatmentItemId === item.id)} onClick={() => addProcedure(item)}>{item.billed ? "Invoiced" : "Add procedure"}</button></div>) : <p>No completed procedures for this visit.</p>}<h3>Other branch services</h3><label>Service<select value={serviceId} onChange={(event) => setServiceId(event.target.value)}><option value="">Select service</option>{options.prices.map((price) => <option key={price.serviceId} value={price.serviceId}>{price.name} · {npr(price.amountPaisa)}</option>)}</select></label><label>Quantity<input type="number" min="1" max="20" value={quantity} onChange={(event) => setQuantity(Number(event.target.value))} /></label><button type="button" onClick={addService}>Add service line</button></>}
@@ -128,16 +151,20 @@ export function LiveBilling({ branches, initialOptions, initialInvoices, initial
         <h3>Receipts</h3>{selected.receipts.length ? selected.receipts.map((item) => <div key={item.id} className="live-clinical-note"><p><strong>{item.reference}</strong> · {item.paidDate} · {npr(item.amountPaisa)} · {item.method}</p><p>Received by {item.receivedBy}</p><button type="button" onClick={() => setReceipt(item)}>View receipt</button></div>) : <p>No payments recorded.</p>}
       </section>}
       {receipt && <section className="live-patients-card live-billing-receipt" aria-label="Payment receipt"><h2>Payment receipt</h2><p>Ale Dental · {receipt.branchName}</p><dl><dt>Internal receipt reference</dt><dd>{receipt.reference}</dd><dt>Invoice category</dt><dd>{selected?.category ?? "DENTAL"}</dd><dt>Internal invoice reference</dt><dd>{receipt.invoiceReference}</dd><dt>Patient</dt><dd>{receipt.patientNumber} · {receipt.patientName}</dd><dt>Date</dt><dd>{receipt.paidDate}</dd><dt>Method</dt><dd>{receipt.method}</dd><dt>Received by</dt><dd>{receipt.receivedBy}</dd><dt>Amount received</dt><dd><strong>{npr(receipt.amountPaisa)}</strong></dd></dl><p>Internal payment receipt; official numbering policy pending.</p><button type="button" onClick={() => setPrintMode("receipt")}>Preview receipt print</button></section>}
-      {selected && printMode === "invoice" && <LivePrintSheet title="Invoice" branch={selected.branchName} onClose={() => setPrintMode("")}>
-        <dl className="live-print-details"><dt>Invoice category</dt><dd>{selected?.category ?? "DENTAL"}</dd><dt>Internal invoice reference</dt><dd>{selected.reference}</dd><dt>Date</dt><dd>{selected.invoiceDate}</dd><dt>Patient</dt><dd>{selected.patientNumber} · {selected.patientName}</dd>{selected.visitId && <><dt>Visit reference</dt><dd>{selected.visitId}</dd></>}</dl>
-        <table><thead><tr><th>Service / procedure snapshot</th><th>Qty</th><th>Unit price</th><th>Amount</th></tr></thead><tbody>{selected.lines.map((line) => <tr key={line.id}><td>{line.description}</td><td>{line.quantity}</td><td>{npr(line.unitPricePaisa)}</td><td>{npr(line.totalPaisa)}</td></tr>)}</tbody></table>
-        <div className="live-print-totals"><p>Total: <strong>{npr(selected.totalPaisa)}</strong></p><p>Paid: {npr(selected.paidPaisa)}</p><p>Outstanding: <strong>{npr(selected.outstandingPaisa)}</strong></p></div>
-        <p>Internal invoice reference only. Official numbering, tax and correction policy await clinic approval.</p>
-      </LivePrintSheet>}
+      {selected && printMode === "invoice" && (
+        <ProfessionalInvoicePrint invoice={selected} onClose={() => setPrintMode("")} />
+      )}
       {receipt && printMode === "receipt" && <LivePrintSheet title="Receipt" branch={receipt.branchName} onClose={() => setPrintMode("")}>
         <dl className="live-print-details"><dt>Internal receipt reference</dt><dd>{receipt.reference}</dd><dt>Invoice category</dt><dd>{selected?.category ?? "DENTAL"}</dd><dt>Internal invoice reference</dt><dd>{receipt.invoiceReference}</dd><dt>Payment date</dt><dd>{receipt.paidDate}</dd><dt>Patient</dt><dd>{receipt.patientNumber} · {receipt.patientName}</dd><dt>Method</dt><dd>{receipt.method}</dd><dt>Received by</dt><dd>{receipt.receivedBy}</dd><dt>Amount received</dt><dd><strong>{npr(receipt.amountPaisa)}</strong></dd>{selected && selected.reference === receipt.invoiceReference && <><dt>Current invoice balance</dt><dd>{npr(selected.outstandingPaisa)}</dd></>}</dl>
         <p>Internal payment receipt. Official numbering and finance policy await clinic approval.</p>
       </LivePrintSheet>}
       {statement && printMode === "statement" && <LivePrintSheet title="Dental and lab statement" branch={options.branch.name} onClose={() => setPrintMode("")}><p>Patient: {options.patients.find(item => item.id === patientId)?.name}</p><p>Existing invoices only; no new charge is created by this view.</p><table><thead><tr><th>Invoice</th><th>Type</th><th>Total</th><th>Paid</th><th>Balance</th></tr></thead><tbody>{statement.invoices.map(item => <tr key={item.id}><td>{item.reference}</td><td>{item.category}</td><td>{npr(item.totalPaisa)}</td><td>{npr(item.paidPaisa)}</td><td>{npr(item.outstandingPaisa)}</td></tr>)}</tbody></table><div className="live-print-totals"><p>Total: {npr(statement.totalPaisa)}</p><p>Paid: {npr(statement.paidPaisa)}</p><p>Outstanding: {npr(statement.outstandingPaisa)}</p></div></LivePrintSheet>}
+      <DataExportImportModal
+        isOpen={showTransferModal}
+        onClose={() => setShowTransferModal(false)}
+        defaultEntity="billing"
+        branchId={branchId}
+        branchName={branches.find((b) => b.id === branchId)?.name ?? "All branches"}
+      />
     </div></main>;
 }

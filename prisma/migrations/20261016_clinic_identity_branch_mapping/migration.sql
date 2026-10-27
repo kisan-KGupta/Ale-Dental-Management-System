@@ -1,3 +1,13 @@
+CREATE TABLE IF NOT EXISTS "PendingClinicIdentity" (
+  id text PRIMARY KEY,
+  name text NOT NULL UNIQUE,
+  "branchId" text,
+  note text NOT NULL
+);
+
+ALTER TABLE "PendingClinicIdentity"
+  DROP CONSTRAINT IF EXISTS "PendingClinicIdentity_branchId_fkey";
+
 ALTER TABLE "PendingClinicIdentity"
   ADD CONSTRAINT "PendingClinicIdentity_branchId_fkey"
   FOREIGN KEY ("branchId") REFERENCES "Branch"(id) ON DELETE RESTRICT ON UPDATE CASCADE;

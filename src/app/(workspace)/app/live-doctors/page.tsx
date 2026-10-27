@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   title: "Doctor Directory",
 };
 
-export default async function DoctorDirectoryPage() {
+export default async function DoctorDirectoryPage({ searchParams }: { searchParams: Promise<{ branchId?: string }> }) {
   let access;
   try {
     access = await requireAccess(await headers(), "patients.read");
@@ -57,6 +57,8 @@ export default async function DoctorDirectoryPage() {
     }),
   ]);
 
+  const query = await searchParams;
+  const selectedBranchId = access.isCentral ? query.branchId || null : access.branchId;
   return (
     <UnifiedWorkspaceShell
       title="Doctor Directory"
@@ -64,7 +66,7 @@ export default async function DoctorDirectoryPage() {
       breadcrumb={[{ label: "Doctors", href: "/app/live-doctors" }]}
       permissions={[...access.permissions]}
       branches={allBranches}
-      currentBranchId={access.branchId ?? allBranches[0]?.id ?? ""}
+      currentBranchId={selectedBranchId}
       isCentral={access.isCentral}
       viewer={viewer}
     >
@@ -73,7 +75,8 @@ export default async function DoctorDirectoryPage() {
           Client-supplied doctor names are directory records. Confirmed branch affiliations, qualifications, and active login accounts are maintained below without inventing credentials.
         </p>
         <DoctorDirectoryView
-          doctors={doctors}
+          key={selectedBranchId ?? "all"}
+          doctors={selectedBranchId ? doctors.filter((doctor) => doctor.branchIds.includes(selectedBranchId)) : doctors}
           branches={branches}
           staff={staff.map((item) => ({
             id: item.id,

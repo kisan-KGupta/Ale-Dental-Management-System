@@ -42,6 +42,7 @@ export default async function LiveBillingPage({ searchParams }: { searchParams: 
       viewer={viewer ?? undefined}
     >
       <LiveBilling
+        key={branchId}
         branches={branches}
         initialOptions={options}
         initialInvoices={invoices}

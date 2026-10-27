@@ -53,6 +53,7 @@ export default async function LiveVisitsPage({ searchParams }: {
       viewer={viewer ?? undefined}
     >
       <LiveVisits
+        key={branchId}
         branches={branches}
         initialBranchId={branchId}
         initialDate={date}

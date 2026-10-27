@@ -7,6 +7,8 @@ export type LabRow = { id: string; branchId: string; name: string; code: string 
 const departments = ["Haematology", "Biochemistry", "Radiology/Imaging", "Dental Lab Work", "Other"];
 const price = (value: string | null) => value === null ? "" : `${BigInt(value)/BigInt(100)}.${(BigInt(value)%BigInt(100)).toString().padStart(2,"0")}`;
 
+import "./foundation.css";
+
 export function FoundationCatalogue({ kind, branches, tests = [], branchId = "", canWrite = true }: { kind: "branches" | "lab"; branches: BranchRow[]; tests?: LabRow[]; branchId?: string; canWrite?: boolean }) {
   const router = useRouter();
   const [editing, setEditing] = useState<BranchRow | LabRow | null>(null);
@@ -26,7 +28,7 @@ export function FoundationCatalogue({ kind, branches, tests = [], branchId = "",
   }
   return <>
     {error && <p role="alert" className="foundation-message">{error}</p>}{message && <p role="status" className="foundation-message">{message}</p>}
-    {canWrite && <section className="live-patients-card"><h2>{editing ? "Edit" : "Add"} {kind === "branches" ? "branch" : "lab test"}</h2>
+    {canWrite && <section className="foundation-card live-patients-card"><h2>{editing ? "Edit" : "Add"} {kind === "branches" ? "branch" : "lab test"}</h2>
       <form className="foundation-form" key={`${editing?.id ?? "new"}-${formKey}`} onSubmit={save}>
         {kind === "branches" && <label>Branch code<input name="code" defaultValue={branch?.code} readOnly={Boolean(branch)} placeholder="ALE-BTL-04" required pattern="[A-Z0-9-]{2,30}" /></label>}
         <label>{kind === "branches" ? "Branch name" : "Test name"}<input name="name" defaultValue={editing?.name} required minLength={2} maxLength={kind === "branches" ? 100 : 120} /></label>
@@ -38,10 +40,10 @@ export function FoundationCatalogue({ kind, branches, tests = [], branchId = "",
         </>}
         <label className="foundation-check"><input type="checkbox" name="active" defaultChecked={editing?.active ?? true} />Active</label>
         <div className="foundation-actions"><button disabled={busy || (kind === "lab" && !branchId)}>{busy ? "Saving…" : kind === "branches" ? "Save branch" : "Save lab test"}</button>{editing && <button type="button" onClick={() => setEditing(null)}>Cancel edit</button>}</div>
-      </form>{kind === "lab" && <p>Leave unknown prices and reference ranges blank. Qualified clinic staff must approve them before use.</p>}
+      </form>{kind === "lab" && <p style={{ marginTop: 12, fontSize: "12.5px", color: "#64748b" }}>Leave unknown prices and reference ranges blank. Qualified clinic staff must approve them before use.</p>}
     </section>}
-    <section className="live-patients-card"><h2>{kind === "branches" ? "Branches" : "Lab test catalogue"}</h2><table className="foundation-table"><thead><tr><th>Name</th><th>{kind === "branches" ? "Code / location" : "Department / unit"}</th><th>{kind === "branches" ? "Public listing" : "Price (NPR)"}</th><th>Status</th>{canWrite && <th>Action</th>}</tr></thead><tbody>
-      {kind === "branches" ? branches.map(item => <tr key={item.id}><td data-label="Name">{item.name}{item.isHead && <small>Head branch · central administration</small>}</td><td data-label="Code">{item.code}<small>{item.address || "Address awaiting confirmation"}</small></td><td data-label="Public">{item.publicListed ? "Listed" : "Internal only"}</td><td data-label="Status">{item.active ? "Active" : "Inactive"}</td><td data-label="Action"><button onClick={() => {setEditing(item); setMessage("");}}>Edit {item.name}</button></td></tr>) : tests.map(item => <tr key={item.id}><td data-label="Test">{item.name}</td><td data-label="Department">{item.department}<small>{item.unit || "Unit not set"}</small></td><td data-label="NPR">{price(item.pricePaisa) || "Not set"}</td><td data-label="Status">{item.active ? "Active" : "Inactive"}</td>{canWrite && <td data-label="Action"><button onClick={() => {setEditing(item); setMessage("");}}>Edit {item.name}</button></td>}</tr>)}
-    </tbody></table>{kind === "lab" && !tests.length && <p>No tests configured for this branch.</p>}</section>
+    <section className="foundation-card live-patients-card"><h2>{kind === "branches" ? "Branches" : "Lab test catalogue"}</h2><div className="foundation-table-wrap"><table className="foundation-table"><thead><tr><th>Name</th><th>{kind === "branches" ? "Code / location" : "Department / unit"}</th><th>{kind === "branches" ? "Public listing" : "Price (NPR)"}</th><th>Status</th>{canWrite && <th>Action</th>}</tr></thead><tbody>
+      {kind === "branches" ? branches.map(item => <tr key={item.id}><td data-label="Name"><strong>{item.name}</strong>{item.isHead && <small style={{ display: "block", color: "#64748b" }}>Head branch · central administration</small>}</td><td data-label="Code">{item.code}<small style={{ display: "block", color: "#64748b" }}>{item.address || "Address awaiting confirmation"}</small></td><td data-label="Public">{item.publicListed ? "Listed" : "Internal only"}</td><td data-label="Status">{item.active ? "Active" : "Inactive"}</td><td data-label="Action"><button onClick={() => {setEditing(item); setMessage("");}}>Edit {item.name}</button></td></tr>) : tests.map(item => <tr key={item.id}><td data-label="Test"><strong>{item.name}</strong></td><td data-label="Department"><span style={{ fontWeight: 600 }}>{item.department}</span><small style={{ display: "block", color: "#64748b" }}>{item.unit || "Unit not set"}</small></td><td data-label="NPR"><strong>{price(item.pricePaisa) ? `NPR ${price(item.pricePaisa)}` : "Not set"}</strong></td><td data-label="Status"><span style={{ display: "inline-block", padding: "2px 8px", borderRadius: "12px", fontSize: "11px", fontWeight: 700, background: item.active ? "#ecfdf5" : "#f1f5f9", color: item.active ? "#065f46" : "#64748b" }}>{item.active ? "Active" : "Inactive"}</span></td>{canWrite && <td data-label="Action"><button type="button" onClick={() => {setEditing(item); setMessage("");}}>Edit</button></td>}</tr>)}
+    </tbody></table></div>{kind === "lab" && !tests.length && <p style={{ padding: "16px", color: "#64748b" }}>No tests configured for this branch.</p>}</section>
   </>;
 }

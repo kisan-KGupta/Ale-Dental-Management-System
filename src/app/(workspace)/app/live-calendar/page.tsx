@@ -157,6 +157,7 @@ export default async function CalendarPage({
       viewer={viewer}
     >
       <LiveCalendarView
+        key={`${activeBranchId}:${query.date ?? ""}`}
         branches={branches}
         currentBranchId={activeBranchId}
         initialDate={selectedDate}

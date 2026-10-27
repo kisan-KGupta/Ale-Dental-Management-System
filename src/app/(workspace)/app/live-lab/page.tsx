@@ -76,6 +76,7 @@ export default async function LabPage({
       viewer={viewer}
     >
       <LiveLabWorkspace
+        key={branchId}
         branches={branches.map((b) => ({
           ...b,
           updatedAt: b.updatedAt.toISOString(),
