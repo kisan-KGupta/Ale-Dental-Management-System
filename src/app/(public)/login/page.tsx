@@ -5,5 +5,5 @@ export default async function StaffEntryPage({
   searchParams,
 }: { searchParams: Promise<{ password?: string; demo?: string; next?: string }> }) {
   const { password, demo, next } = await searchParams;
-  return <StaffLogin passwordReady={password === "ready"} showDemo={demo === "1"} next={next} />;
+  return <StaffLogin passwordReady={password === "ready"} showDemo={demo !== "0"} next={next} />;
 }

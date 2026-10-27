@@ -12,11 +12,11 @@
 .lab-workspace-heading {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   flex-wrap: wrap;
   gap: 16px;
   background: #ffffff;
-  padding: 18px 22px;
+  padding: 18px 24px;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
@@ -39,25 +39,43 @@
   margin: 0;
 }
 
+.lab-workspace-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .lab-lims-system-badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
+  gap: 8px;
+  padding: 6px 14px;
   background: #f0fdf4;
   border: 1px solid #bbf7d0;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   color: #166534;
+  white-space: nowrap;
+  flex-shrink: 0;
+  letter-spacing: 0.01em;
 }
 
-.lab-lims-system-badge span {
-  width: 7px;
-  height: 7px;
+.lab-lims-system-badge .lab-lims-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: #16a34a;
-  box-shadow: 0 0 5px #16a34a;
+  box-shadow: 0 0 6px rgba(22, 163, 74, 0.6);
+  flex-shrink: 0;
+}
+
+.lab-lims-system-badge .lab-lims-text {
+  display: inline;
+  white-space: nowrap;
+  line-height: 1.2;
 }
 
 /* LIMS Navigation Tabs - Clean, no ugly scrollbar */
@@ -966,3 +984,18 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 768px) {
+  .lab-workspace-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+  }
+
+  .lab-workspace-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+

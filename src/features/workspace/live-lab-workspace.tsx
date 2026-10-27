@@ -327,10 +327,10 @@ export function LiveLabWorkspace({
           </h1>
           <p>Saved branch orders, sample collection, results, verification, reports and catalogue.</p>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+        <div className="lab-workspace-actions">
           <div className="lab-lims-system-badge">
-            <span />
-            <span>LIMS Active · MediMaster Workflow</span>
+            <span className="lab-lims-dot" />
+            <span className="lab-lims-text">LIMS Active · MediMaster Workflow</span>
           </div>
           <Link
             href="/app/live-lab/print-template"
