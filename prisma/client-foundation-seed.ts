@@ -129,16 +129,56 @@ export async function seedClientFoundation(prisma: PrismaClient) {
 
   const bhupuBranch = await prisma.branch.findUniqueOrThrow({ where: { code: "ALE-BTL-02" } });
   const headBranch = await prisma.branch.findUniqueOrThrow({ where: { code: "ALE-BTL-01" } });
+  const bhupuBranch2 = await prisma.branch.findUnique({ where: { code: "ALE-BTL-03" } });
+  const activeBranches = [headBranch, bhupuBranch, bhupuBranch2].filter(Boolean) as typeof clinicBranches;
+
+  const dentistRole = await prisma.role.findFirst({ where: { code: "DENTIST" } });
 
   for (const fullName of suppliedDoctors) {
+    const slug = fullName.toLowerCase().replace(/[^a-z0-9]/g, "");
+    let primaryStaffProfileId: string | null = null;
+
+    if (dentistRole) {
+      for (const branch of activeBranches) {
+        const branchRecord = await prisma.branch.findUnique({ where: { code: branch.code } });
+        if (!branchRecord) continue;
+
+        const userId = `usr-${slug}-${branch.code.toLowerCase()}`;
+        const staffProfileId = `stf-${slug}-${branch.code.toLowerCase()}`;
+        const email = `${slug}.${branch.code.toLowerCase()}@aledental.invalid`;
+
+        const user = await prisma.user.upsert({
+          where: { id: userId },
+          update: { name: fullName, active: true, roleId: dentistRole.id, branchId: branchRecord.id, homeBranchId: branchRecord.id },
+          create: { id: userId, name: fullName, email, active: true, roleId: dentistRole.id, branchId: branchRecord.id, homeBranchId: branchRecord.id },
+        });
+
+        const staff = await prisma.staffProfile.upsert({
+          where: { id: staffProfileId },
+          update: { active: true, designation: "Consultant Dental Surgeon", branchId: branchRecord.id },
+          create: { id: staffProfileId, userId: user.id, branchId: branchRecord.id, designation: "Consultant Dental Surgeon", active: true },
+        });
+
+        if (branch.code === "ALE-BTL-02" || (branch.code === "ALE-BTL-01" && fullName.includes("Manoj"))) {
+          primaryStaffProfileId = staff.id;
+        }
+      }
+    }
+
     const doc = await prisma.doctorDirectory.upsert({
       where: { fullName },
-      update: { active: true, consultationAvailable: true, appointmentEligible: false },
+      update: {
+        active: true,
+        consultationAvailable: true,
+        appointmentEligible: primaryStaffProfileId ? true : false,
+        ...(primaryStaffProfileId ? { staffProfileId: primaryStaffProfileId } : {}),
+      },
       create: {
         fullName,
         active: true,
         consultationAvailable: true,
-        appointmentEligible: false,
+        appointmentEligible: primaryStaffProfileId ? true : false,
+        ...(primaryStaffProfileId ? { staffProfileId: primaryStaffProfileId } : {}),
       },
     });
 

@@ -1,55 +1,527 @@
-.live-appointments-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 350px); align-items: start; gap: 22px; }
-.live-appointments-grid.live-visits-open { grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); }
-.live-visits-open > .live-patients-card { min-width: 0; }
-.live-visits-open .live-patients-table-wrap { overflow: visible; }
-.live-visits-open table, .live-visits-open tbody, .live-visits-open tr, .live-visits-open td { display: block; width: 100%; }
-.live-visits-open thead { display: none; }
-.live-visits-open tbody { display: grid; gap: 12px; }
-.live-visits-open tr { padding: 8px 12px; border: 1px solid #e2e7f0; border-radius: 10px; }
-.live-visits-open td { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 0; text-align: right; overflow-wrap: anywhere; }
-.live-visits-open td::before { content: attr(data-label); flex: 0 0 70px; color: #52627f; font-size: 13px; font-weight: 650; text-align: left; }
-.live-visits-open td:last-child { border-bottom: 0; }
-.live-visits-open td button { margin: 0; }
-.live-visits-open .live-clinical-workspace { margin-top: 30px; padding-top: 26px; }
-.live-visits-open .live-clinical-workspace h3 { font-size: 20px; margin: 0 0 16px; }
-.live-visits-open .live-clinical-workspace h4 { font-size: 16px; margin: 22px 0 10px; }
-.live-visits-open .live-clinical-workspace form { gap: 18px; }
-.live-visits-open .live-clinical-workspace form > button { justify-self: start; min-width: 170px; min-height: 44px; padding-inline: 16px; }
-.live-visits-open .live-clinical-note { padding: 18px; line-height: 1.55; }
-.live-visits-open .live-clinical-note dl { grid-template-columns: minmax(115px, 160px) minmax(0, 1fr); gap: 10px 18px; }
-.live-visits-open .live-clinical-note dd { overflow-wrap: anywhere; }
-.live-visits-open .live-prescription-medicine { padding: 18px; gap: 16px; }
-.live-appointments-refresh { align-self: end; min-height: 43px; border: 1px solid #24358b; border-radius: 8px; background: #fff; color: #24358b; padding: 9px 14px; font: inherit; font-weight: 700; cursor: pointer; }
-.live-appointments-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.live-appointments-actions button { border: 1px solid #bac6d8; border-radius: 7px; background: #fff; color: #24358b; padding: 6px 8px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
-.live-appointments-actions button:disabled { opacity: .55; cursor: wait; }
-.live-appointments-times { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.live-patients-register .live-appointments-secondary { border: 1px solid #24358b; background: #fff; color: #24358b; }
-@media (max-width: 1040px) { .live-appointments-grid, .live-appointments-grid.live-visits-open { grid-template-columns: 1fr; } }
-@media (min-width: 1100px) {
-  .live-visits-open .live-clinical-workspace form:has(> label:nth-of-type(3)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .live-visits-open .live-clinical-workspace form:has(> label:nth-of-type(3)) > button { grid-column: 1 / -1; }
-  .live-visits-open .live-prescription-medicine { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .live-visits-open .live-prescription-medicine > label:first-of-type,
-  .live-visits-open .live-prescription-medicine > label:nth-of-type(5) { grid-column: 1 / -1; }
+/* ==========================================================================
+   Ale Dental ERP — Live Appointments & Scheduling Styles
+   ========================================================================== */
+
+.live-appointments-page {
+  padding-bottom: 50px;
 }
-.live-visits-details { display: grid; grid-template-columns: 95px 1fr; gap: 12px; margin: 20px 0; font-size: 14px; }
-.live-visits-details dt { color: #52627f; font-weight: 700; }
-.live-visits-details dd { margin: 0; color: #172451; }
-.live-clinical-workspace { margin-top: 28px; border-top: 1px solid #e2e7f0; padding-top: 20px; }
-.live-clinical-workspace h3, .live-clinical-workspace h4 { color: #172451; }
-.live-clinical-workspace form { display: grid; gap: 14px; margin-bottom: 25px; }
-.live-clinical-workspace label { display: grid; gap: 6px; color: #172451; font-weight: 700; }
-.live-clinical-workspace textarea { width: 100%; min-height: 74px; padding: 10px; border: 1px solid #9cabc4; border-radius: 8px; font: inherit; color: #172451; resize: vertical; }
-.live-clinical-note { border: 1px solid #e2e7f0; border-radius: 10px; padding: 14px; margin: 12px 0; overflow-wrap: anywhere; }
-.live-clinical-note p { margin: 0 0 10px; }
-.live-clinical-note dl { display: grid; grid-template-columns: 110px 1fr; gap: 7px 12px; margin: 0; }
-.live-clinical-note dt { font-weight: 700; color: #52627f; }
-.live-clinical-note dd { margin: 0; white-space: pre-wrap; }
-.live-clinical-workspace select, .live-clinical-workspace input { width: 100%; min-height: 43px; padding: 9px; border: 1px solid #9cabc4; border-radius: 8px; font: inherit; color: #172451; }
-.live-treatment-items { padding-left: 20px; }
-.live-treatment-items li { margin: 12px 0; }
-.live-treatment-items p { white-space: pre-wrap; }
-.live-clinical-workspace button { margin: 4px 8px 4px 0; }
-.live-prescription-medicine { border: 1px solid #e2e7f0; border-radius: 8px; display: grid; gap: 12px; padding: 14px; }
-.live-prescription-medicine legend { color: #172451; font-weight: 700; }
+
+/* ==========================================================================
+   Top Appointments KPI Grid
+   ========================================================================== */
+
+.apt-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+@media (max-width: 960px) {
+  .apt-kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .apt-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.apt-kpi-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+  position: relative;
+  overflow: hidden;
+}
+
+.apt-kpi-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 4px;
+  background: #24358b;
+}
+
+.apt-kpi-card.confirmed::before {
+  background: #3b82f6;
+}
+
+.apt-kpi-card.checkedin::before {
+  background: #059669;
+}
+
+.apt-kpi-card.in-visit::before {
+  background: #8b5cf6;
+}
+
+.apt-kpi-label {
+  font-size: 11.5px;
+  font-weight: 650;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.apt-kpi-val {
+  font-size: 24px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+}
+
+.apt-kpi-sub {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+/* ==========================================================================
+   Workbench Grid (Schedule List on Left, Booking Panel on Right)
+   ========================================================================== */
+
+.apt-workbench-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 380px);
+  gap: 22px;
+  align-items: start;
+}
+
+@media (max-width: 1040px) {
+  .apt-workbench-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.apt-schedule-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+}
+
+/* Controls Bar */
+.apt-controls-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.apt-branch-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.apt-branch-picker select {
+  padding: 6px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 13px;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.apt-date-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.apt-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.apt-nav-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.apt-date-display {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 4px 10px;
+}
+
+.apt-date-input {
+  border: none;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e293b;
+  outline: none;
+}
+
+.apt-bs-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: #24358b;
+  background: #eff6ff;
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid #dbeafe;
+  white-space: nowrap;
+}
+
+.apt-quick-date-btn {
+  padding: 6px 12px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 650;
+  color: #334155;
+  cursor: pointer;
+}
+
+.apt-quick-date-btn:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+/* Filter Strip */
+.apt-filter-strip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.apt-search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 6px 12px;
+  flex: 1;
+  min-width: 220px;
+}
+
+.apt-search-box input {
+  border: none;
+  background: transparent;
+  width: 100%;
+  font-size: 12.5px;
+  outline: none;
+}
+
+.apt-dropdown-filters {
+  display: flex;
+  gap: 8px;
+}
+
+.apt-filter-select {
+  padding: 6px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 12px;
+  background: #ffffff;
+  color: #334155;
+}
+
+/* ==========================================================================
+   Appointments List & Row Cards
+   ========================================================================== */
+
+.apt-list-container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.apt-card-row {
+  display: grid;
+  grid-template-columns: 110px minmax(180px, 1.4fr) minmax(160px, 1.2fr) 110px minmax(160px, 1.3fr);
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  transition: all 0.15s ease;
+}
+
+.apt-card-row:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+}
+
+.apt-card-row.status-confirmed {
+  border-left: 4px solid #3b82f6;
+}
+
+.apt-card-row.status-checkedin {
+  border-left: 4px solid #059669;
+  background: #f0fdf4;
+}
+
+.apt-card-row.status-noshow {
+  border-left: 4px solid #f59e0b;
+}
+
+.apt-card-row.status-cancelled {
+  border-left: 4px solid #94a3b8;
+  opacity: 0.75;
+}
+
+@media (max-width: 1200px) {
+  .apt-card-row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
+
+.apt-time-badge {
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+  color: #1e293b;
+}
+
+.apt-time-badge strong {
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.apt-time-badge span {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.apt-patient-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.apt-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #e0e7ff;
+  color: #24358b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 750;
+  font-size: 12.5px;
+  flex-shrink: 0;
+}
+
+.apt-patient-name {
+  font-size: 14px;
+  color: #0f172a;
+  display: block;
+}
+
+.apt-patient-id {
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.apt-doctor-service {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.apt-doc-line {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 650;
+  color: #1e293b;
+}
+
+.apt-service-pill {
+  font-size: 11px;
+  color: #475569;
+  background: #f1f5f9;
+  padding: 2px 7px;
+  border-radius: 4px;
+  align-self: flex-start;
+}
+
+.apt-status-badge {
+  font-size: 11px;
+  font-weight: 750;
+  padding: 3px 10px;
+  border-radius: 20px;
+  text-transform: capitalize;
+  display: inline-block;
+  text-align: center;
+}
+
+.badge-confirmed {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.badge-checkedin {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.badge-noshow {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.badge-cancelled {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.apt-actions-col {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.apt-btn-checkin {
+  padding: 5px 12px;
+  background: #059669;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.apt-btn-resched {
+  padding: 5px 10px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #24358b;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.apt-btn-noshow,
+.apt-btn-cancel {
+  padding: 5px 8px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  color: #64748b;
+  border-radius: 6px;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.apt-btn-visit {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.apt-btn-start-visit {
+  padding: 6px 14px;
+  background: #24358b;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.apt-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  text-align: center;
+  gap: 6px;
+  color: #475569;
+}
+
+/* ==========================================================================
+   Booking Panel (Right Side)
+   ========================================================================== */
+
+.apt-booking-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 22px;
+}
+
+.apt-card-head {
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.apt-card-head h2 {
+  font-size: 18px;
+  font-weight: 750;
+  color: #172451;
+  margin: 0;
+}
+
+.apt-card-head p {
+  font-size: 12.5px;
+  color: #64748b;
+  margin: 2px 0 0;
+}
+
+.apt-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Common form styles compatibility */
+.live-visits-open {
+  display: grid;
+  grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+  gap: 20px;
+}
