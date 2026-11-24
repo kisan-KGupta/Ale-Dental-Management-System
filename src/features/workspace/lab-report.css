@@ -76,3 +76,74 @@
 .report-results-table-official .panel-heading th { text-align: left; color: #172451; border-bottom: 1px solid #24358b; }
 .report-results-table-official .panel-subheading th { text-align: left; padding-inline-start: 1rem; color: #744214; }
 .report-results-table-official :is(.panel-heading,.panel-subheading) { break-after: avoid; }
+
+/* MLT / Lab Technician Signature Footer Layout */
+.report-signature-footer-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-top: 24px;
+  padding-top: 14px;
+  border-top: 1.5px solid #cbd5e1;
+  break-inside: avoid;
+}
+
+.report-signature-left {
+  font-size: 11px;
+  color: #475569;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.report-signature-left strong {
+  color: #1e293b;
+}
+
+.report-mlt-signature-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 220px;
+  text-align: center;
+  break-inside: avoid;
+}
+
+.mlt-title-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #162456;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.mlt-tech-name {
+  font-size: 11px;
+  color: #334155;
+  font-weight: 600;
+  margin-top: 2px;
+  margin-bottom: 8px;
+}
+
+.mlt-dots-line {
+  font-family: monospace;
+  letter-spacing: 2px;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.mlt-sign-label {
+  font-size: 11px;
+  color: #64748b;
+  font-style: italic;
+  margin-top: 4px;
+}
+
+@media print {
+  .report-signature-footer-container {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}
+

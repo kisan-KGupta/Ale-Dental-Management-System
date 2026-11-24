@@ -21,7 +21,9 @@ import {
   ExternalLink,
   CheckCircle2,
   X,
+  Send,
 } from "lucide-react";
+import { SendPatientNotificationModal } from "./send-patient-notification-modal";
 import "./live-patients.css";
 import "./live-appointments.css";
 
@@ -106,6 +108,13 @@ export function LiveAppointments({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [notifyPatient, setNotifyPatient] = useState<{
+    id: string;
+    patientNumber: string;
+    name: string;
+    phone?: string | null;
+    relatedId?: string | null;
+  } | null>(null);
 
   // Search & Filter
   const [searchQuery, setSearchQuery] = useState("");
@@ -706,6 +715,36 @@ export function LiveAppointments({
                               >
                                 Cancel
                               </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setNotifyPatient({
+                                    id: apt.patientId,
+                                    patientNumber: apt.patientNumber,
+                                    name: apt.patientName,
+                                    phone: options.patients.find((p) => p.id === apt.patientId)?.phone,
+                                    relatedId: apt.id,
+                                  })
+                                }
+                                className="apt-btn-notify"
+                                title="Send SMS / WhatsApp / Email notification to patient"
+                                style={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: "4px",
+                                  padding: "4px 8px",
+                                  background: "#eff6ff",
+                                  border: "1px solid #bfdbfe",
+                                  borderRadius: "4px",
+                                  fontSize: "11px",
+                                  fontWeight: 600,
+                                  color: "#1d4ed8",
+                                  cursor: "pointer",
+                                }}
+                              >
+                                <Send size={11} />
+                                <span>Notify</span>
+                              </button>
                             </>
                           )}
                           {canReadVisits && apt.visitId && (
@@ -1092,6 +1131,22 @@ export function LiveAppointments({
           )}
         </div>
       </div>
+
+      {notifyPatient && (
+        <SendPatientNotificationModal
+          patient={{
+            id: notifyPatient.id,
+            patientNumber: notifyPatient.patientNumber,
+            name: notifyPatient.name,
+            phone: notifyPatient.phone,
+          }}
+          branchId={branchId}
+          defaultTemplate="APPOINTMENT_REMINDER"
+          relatedType="appointment"
+          relatedId={notifyPatient.relatedId}
+          onClose={() => setNotifyPatient(null)}
+        />
+      )}
     </main>
   );
 }

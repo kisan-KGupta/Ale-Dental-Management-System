@@ -24,7 +24,9 @@ import {
   Smartphone,
   Upload,
   ExternalLink,
+  Send,
 } from "lucide-react";
+import { SendPatientNotificationModal } from "./send-patient-notification-modal";
 import "./patient-profile-view.css";
 
 export type PatientProfileData = {
@@ -140,6 +142,7 @@ export function PatientProfileView({
     }[];
   }[]>([]);
   const [zoomPhotoUrl, setZoomPhotoUrl] = useState<string | null>(null);
+  const [notificationModalOpen, setNotificationModalOpen] = useState<boolean>(false);
 
   // Mobile QR Card Photo Uploader State
   const [patientMobileUploadQr, setPatientMobileUploadQr] = useState<string | null>(null);
@@ -318,8 +321,32 @@ export function PatientProfileView({
             <Stethoscope size={15} />
             <span>Open Clinical History</span>
           </Link>
+          <button
+            type="button"
+            className="cal-btn-secondary"
+            onClick={() => setNotificationModalOpen(true)}
+            title="Send direct notification to patient (Email / WhatsApp / SMS)"
+            style={{ background: "#f0fdf4", color: "#166534", borderColor: "#bbf7d0", fontWeight: 600 }}
+          >
+            <Send size={15} />
+            <span>Send Notification</span>
+          </button>
         </div>
       </div>
+
+      {notificationModalOpen && (
+        <SendPatientNotificationModal
+          patient={{
+            id: patient.id,
+            patientNumber: patient.patientNumber,
+            name: patient.name,
+            phone: patient.phone,
+          }}
+          branchId={uploadBranch || "B1"}
+          defaultTemplate="GENERAL"
+          onClose={() => setNotificationModalOpen(false)}
+        />
+      )}
 
       {/* NOTICE BANNER */}
       {profileUploadNotice && (

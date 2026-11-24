@@ -16,9 +16,11 @@ import {
   Stethoscope,
   Calendar,
   FileText,
+  Send,
 } from "lucide-react";
 import type { LabOrderItem } from "./live-lab-workspace";
 import type { SpecimenLabelData } from "./lab-specimen-label-print";
+import { SendPatientNotificationModal } from "./send-patient-notification-modal";
 import "./lab-order-detail-modal.css";
 
 interface LabOrderDetailModalProps {
@@ -59,6 +61,7 @@ export function LabOrderDetailModal({
   const [resultFlag, setResultFlag] = useState<string>("");
   const [sampleTypeInput, setSampleTypeInput] = useState<string>(order.sampleType || "");
   const [savingResult, setSavingResult] = useState(false);
+  const [notifyPatientOpen, setNotifyPatientOpen] = useState(false);
 
   // Map order status to numeric step index (0 to 4)
   const getStepIndex = (status: string) => {
@@ -413,12 +416,39 @@ export function LabOrderDetailModal({
               </button>
             )}
 
+            {["RESULTS_ENTERED", "VERIFIED", "RELEASED"].includes(order.status) && (
+              <button
+                type="button"
+                className="button button-outline"
+                style={{ borderColor: "#15803d", color: "#15803d", background: "#f0fdf4" }}
+                onClick={() => setNotifyPatientOpen(true)}
+                title="Send notification to patient that laboratory test results are ready"
+              >
+                <Send size={15} /> Notify Patient
+              </button>
+            )}
+
             <button type="button" className="button button-outline" onClick={onClose}>
               Close
             </button>
           </div>
         </div>
       </div>
+
+      {notifyPatientOpen && (
+        <SendPatientNotificationModal
+          patient={{
+            id: order.patientId,
+            patientNumber: order.patientNumber ?? undefined,
+            name: order.patientName,
+          }}
+          branchId={order.branchId || "B1"}
+          defaultTemplate="LAB_READY"
+          relatedType="labOrder"
+          relatedId={order.id}
+          onClose={() => setNotifyPatientOpen(false)}
+        />
+      )}
     </div>
   );
 }

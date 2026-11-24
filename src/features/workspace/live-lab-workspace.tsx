@@ -53,6 +53,7 @@ export type LabPanelItem = {
 export type LabOrderItem = {
   id: string;
   reference: string;
+  branchId?: string;
   patientId: string;
   patientName: string;
   age?: number | null;

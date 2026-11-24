@@ -1,0 +1,217 @@
+/* CEREC TECHNOLOGY SECTION STYLES */
+
+.cerec-section {
+  padding: 80px 0;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border-top: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+  position: relative;
+  overflow: hidden;
+}
+
+.cerec-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.cerec-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  align-items: center;
+}
+
+.cerec-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #c2410c;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+
+.cerec-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f58220;
+}
+
+.cerec-content h2 {
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #162456;
+  margin: 0 0 16px 0;
+}
+
+.cerec-content h2 span {
+  color: #f58220;
+}
+
+.cerec-lead {
+  font-size: 1.05rem;
+  line-height: 1.6;
+  color: #475569;
+  margin-bottom: 24px;
+}
+
+.cerec-location-highlight {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin-bottom: 32px;
+}
+
+.cerec-location-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: #162456;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cerec-location-text strong {
+  display: block;
+  font-size: 0.95rem;
+  color: #162456;
+}
+
+.cerec-location-text span {
+  font-size: 0.85rem;
+  color: #3b82f6;
+}
+
+.cerec-cta-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+}
+
+.cerec-btn-primary {
+  background: #f58220;
+  color: #ffffff;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 12px rgba(245, 130, 32, 0.25);
+}
+
+.cerec-btn-primary:hover {
+  background: #e07213;
+  transform: translateY(-1px);
+}
+
+.cerec-btn-secondary {
+  background: #ffffff;
+  color: #162456;
+  border: 1px solid #cbd5e1;
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+}
+
+.cerec-btn-secondary:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+/* CARDS GRID */
+.cerec-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.cerec-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.cerec-card:hover {
+  border-color: #f58220;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(245, 130, 32, 0.12);
+}
+
+.cerec-card-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: #f1f5f9;
+  color: #162456;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.cerec-card:hover .cerec-card-icon {
+  background: #fff7ed;
+  color: #f58220;
+}
+
+.cerec-card h4 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #162456;
+  margin: 0 0 8px 0;
+}
+
+.cerec-card p {
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: #64748b;
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .cerec-grid {
+    grid-template-columns: 1fr;
+    gap: 36px;
+  }
+}
+
+@media (max-width: 600px) {
+  .cerec-cards {
+    grid-template-columns: 1fr;
+  }
+  .cerec-content h2 {
+    font-size: 1.75rem;
+  }
+}

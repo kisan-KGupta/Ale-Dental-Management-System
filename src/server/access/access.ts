@@ -1,22 +1,8 @@
 import { auth } from "@/server/auth/auth";
 import { prisma } from "@/server/db/prisma";
+import { AccessError, type AccessContext } from "@/data/contracts/access";
 
-export class AccessError extends Error {
-  constructor(
-    public readonly status: 401 | 403,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
-export interface AccessContext {
-  userId: string;
-  roleCode: string;
-  branchId: string | null;
-  isCentral: boolean;
-  permissions: ReadonlySet<string>;
-}
+export { AccessError, type AccessContext };
 
 export async function requireAccess(
   requestHeaders: Headers,

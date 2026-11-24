@@ -15,9 +15,13 @@ import {
   Save,
   ShieldCheck,
   RotateCcw,
+  Send,
+  Bell,
+  MessageSquare,
 } from "lucide-react";
 import type { SystemSettings } from "@/data/contracts/settings";
 import { DEFAULT_SYSTEM_SETTINGS } from "@/data/contracts/settings";
+import { NoticeBoardManager } from "./notice-board-manager";
 import "./live-settings.css";
 
 type SettingsTab =
@@ -28,7 +32,9 @@ type SettingsTab =
   | "clinical"
   | "lab"
   | "billing"
-  | "localization";
+  | "localization"
+  | "notifications"
+  | "notices";
 
 export function LiveSettings({
   initialSettings,
@@ -202,6 +208,28 @@ export function LiveSettings({
         >
           <Languages size={16} />
           <span>Language &amp; System</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "notifications"}
+          className={`settings-tab-btn ${activeTab === "notifications" ? "active" : ""}`}
+          onClick={() => setActiveTab("notifications")}
+        >
+          <Send size={16} />
+          <span>Communications &amp; Gateways</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "notices"}
+          className={`settings-tab-btn ${activeTab === "notices" ? "active" : ""}`}
+          onClick={() => setActiveTab("notices")}
+        >
+          <Bell size={16} />
+          <span>Notice Board</span>
         </button>
       </nav>
 
@@ -667,6 +695,284 @@ export function LiveSettings({
               </label>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* TAB 9: COMMUNICATIONS & NOTIFICATIONS */}
+      {activeTab === "notifications" && (
+        <div className="settings-card">
+          <div className="settings-card-header">
+            <h2>Patient Communication Gateways</h2>
+            <p>Configure Email, SMS, and WhatsApp dispatch parameters without hard-coding credentials</p>
+          </div>
+          <div className="settings-form-grid">
+            <div className="settings-field-group full-width">
+              <label>Delivery Mode</label>
+              <select
+                value={settings.notifications?.providerMode || "SIMULATED"}
+                onChange={(e) =>
+                  setSettings((prev) => ({
+                    ...prev,
+                    notifications: {
+                      ...prev.notifications,
+                      providerMode: e.target.value as "SIMULATED" | "LIVE",
+                    },
+                  }))
+                }
+                disabled={!canManage}
+              >
+                <option value="SIMULATED">Simulated Gateway (Local Demo &amp; Automated Verification)</option>
+                <option value="LIVE">Live Production Gateways (Real SMS, WhatsApp &amp; Email)</option>
+              </select>
+            </div>
+
+            {/* SMS GATEWAY */}
+            <div className="settings-field-group">
+              <label>SMS Gateway Provider</label>
+              <input
+                type="text"
+                value={settings.notifications?.sms?.provider || "Sparrow SMS"}
+                onChange={(e) =>
+                  setSettings((prev) => ({
+                    ...prev,
+                    notifications: {
+                      ...prev.notifications,
+                      sms: {
+                        ...prev.notifications?.sms,
+                        provider: e.target.value,
+                      },
+                    },
+                  }))
+                }
+                disabled={!canManage}
+              />
+            </div>
+
+            <div className="settings-field-group">
+              <label>SMS Sender ID (Masking)</label>
+              <input
+                type="text"
+                value={settings.notifications?.sms?.senderId || "AleDental"}
+                onChange={(e) =>
+                  setSettings((prev) => ({
+                    ...prev,
+                    notifications: {
+                      ...prev.notifications,
+                      sms: {
+                        ...prev.notifications?.sms,
+                        senderId: e.target.value,
+                      },
+                    },
+                  }))
+                }
+                disabled={!canManage}
+              />
+            </div>
+
+            {/* EMAIL CONFIG */}
+            <div className="settings-field-group">
+              <label>From Email Address</label>
+              <input
+                type="email"
+                value={settings.notifications?.email?.fromEmail || "care@aledental.com"}
+                onChange={(e) =>
+                  setSettings((prev) => ({
+                    ...prev,
+                    notifications: {
+                      ...prev.notifications,
+                      email: {
+                        ...prev.notifications?.email,
+                        fromEmail: e.target.value,
+                      },
+                    },
+                  }))
+                }
+                disabled={!canManage}
+              />
+            </div>
+
+            <div className="settings-field-group">
+              <label>From Sender Name</label>
+              <input
+                type="text"
+                value={settings.notifications?.email?.fromName || "Ale Dental Care"}
+                onChange={(e) =>
+                  setSettings((prev) => ({
+                    ...prev,
+                    notifications: {
+                      ...prev.notifications,
+                      email: {
+                        ...prev.notifications?.email,
+                        fromName: e.target.value,
+                      },
+                    },
+                  }))
+                }
+                disabled={!canManage}
+              />
+            </div>
+
+            {/* WHATSAPP CONFIG */}
+            <div className="settings-field-group">
+              <label>WhatsApp Business Provider</label>
+              <input
+                type="text"
+                value={settings.notifications?.whatsapp?.provider || "WhatsApp Business Cloud"}
+                onChange={(e) =>
+                  setSettings((prev) => ({
+                    ...prev,
+                    notifications: {
+                      ...prev.notifications,
+                      whatsapp: {
+                        ...prev.notifications?.whatsapp,
+                        provider: e.target.value,
+                      },
+                    },
+                  }))
+                }
+                disabled={!canManage}
+              />
+            </div>
+
+            <div className="settings-field-group full-width">
+              <label className="settings-checkbox-card">
+                <input
+                  type="checkbox"
+                  checked={settings.notifications?.email?.enabled !== false}
+                  onChange={(e) =>
+                    setSettings((prev) => ({
+                      ...prev,
+                      notifications: {
+                        ...prev.notifications,
+                        email: {
+                          ...prev.notifications?.email,
+                          enabled: e.target.checked,
+                        },
+                      },
+                    }))
+                  }
+                  disabled={!canManage}
+                />
+                <div>
+                  <strong>Enable Individual Email Notifications</strong>
+                  <small>Allows clinical staff to send treatment and appointment emails to registered patients</small>
+                </div>
+              </label>
+            </div>
+
+            <div className="settings-field-group full-width">
+              <label className="settings-checkbox-card">
+                <input
+                  type="checkbox"
+                  checked={settings.notifications?.sms?.enabled !== false}
+                  onChange={(e) =>
+                    setSettings((prev) => ({
+                      ...prev,
+                      notifications: {
+                        ...prev.notifications,
+                        sms: {
+                          ...prev.notifications?.sms,
+                          enabled: e.target.checked,
+                        },
+                      },
+                    }))
+                  }
+                  disabled={!canManage}
+                />
+                <div>
+                  <strong>Enable Individual SMS Notifications</strong>
+                  <small>Allows front desk staff to dispatch direct SMS alerts to Nepal mobile numbers (98XXXXXXXX)</small>
+                </div>
+              </label>
+            </div>
+
+            <div className="settings-field-group full-width">
+              <label className="settings-checkbox-card">
+                <input
+                  type="checkbox"
+                  checked={settings.notifications?.whatsapp?.enabled !== false}
+                  onChange={(e) =>
+                    setSettings((prev) => ({
+                      ...prev,
+                      notifications: {
+                        ...prev.notifications,
+                        whatsapp: {
+                          ...prev.notifications?.whatsapp,
+                          enabled: e.target.checked,
+                        },
+                      },
+                    }))
+                  }
+                  disabled={!canManage}
+                />
+                <div>
+                  <strong>Enable Individual WhatsApp Notifications</strong>
+                  <small>Allows reception and lab to send WhatsApp notices and lab report links</small>
+                </div>
+              </label>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 10: NOTICE BOARD */}
+      {activeTab === "notices" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+          <div className="settings-card">
+            <div className="settings-card-header">
+              <h2>Website Notice Board Configuration</h2>
+              <p>Manage visibility and popup behavior for published patient notices on the public site</p>
+            </div>
+            <div className="settings-form-grid">
+              <div className="settings-field-group full-width">
+                <label className="settings-checkbox-card">
+                  <input
+                    type="checkbox"
+                    checked={settings.notices?.publicNoticeBoardEnabled !== false}
+                    onChange={(e) =>
+                      setSettings((prev) => ({
+                        ...prev,
+                        notices: {
+                          ...prev.notices,
+                          publicNoticeBoardEnabled: e.target.checked,
+                        },
+                      }))
+                    }
+                    disabled={!canManage}
+                  />
+                  <div>
+                    <strong>Display Notice Board on Website Homepage</strong>
+                    <small>When enabled, published notices appear in the dedicated section on the public landing page</small>
+                  </div>
+                </label>
+              </div>
+
+              <div className="settings-field-group full-width">
+                <label className="settings-checkbox-card">
+                  <input
+                    type="checkbox"
+                    checked={settings.notices?.popupEnabled !== false}
+                    onChange={(e) =>
+                      setSettings((prev) => ({
+                        ...prev,
+                        notices: {
+                          ...prev.notices,
+                          popupEnabled: e.target.checked,
+                        },
+                      }))
+                    }
+                    disabled={!canManage}
+                  />
+                  <div>
+                    <strong>Enable Important Notice Popups</strong>
+                    <small>When enabled, notices marked with &quot;Show as Popup&quot; will gently display once per visitor session</small>
+                  </div>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <NoticeBoardManager isCentral={isCentral} canManage={canManage} />
         </div>
       )}
 

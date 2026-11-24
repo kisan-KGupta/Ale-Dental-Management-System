@@ -11,6 +11,9 @@ import {
   ServicesInfiniteMarquee,
   CertifiedDentistsSection,
 } from "@/components/public/public-landing-enhancements";
+import { CeRecTechnologySection } from "@/components/public/cerec-technology-section";
+import { PublicNoticeBoard } from "@/components/public/public-notice-board";
+import { PublicNoticePopup } from "@/components/public/public-notice-popup";
 import { faqs } from "@/data/fixtures/public";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +21,7 @@ export const dynamic = "force-dynamic";
 export default function HomePage() {
   return (
     <>
+      <PublicNoticePopup />
       <HeroSection>
         <div className="hero-copy">
           <div className="hero-top-badge">
@@ -126,6 +130,9 @@ export default function HomePage() {
         <CertifiedDentistsSection />
       </section>
 
+      {/* Advanced CeRec Technology Section (Butwal Clinic Specialty) */}
+      <CeRecTechnologySection />
+
       <section className="journey-section">
         <div className="container journey-layout">
           <div>
@@ -191,6 +198,9 @@ export default function HomePage() {
         </div>
         <BranchCards />
       </section>
+
+      {/* Official Notice Board Section */}
+      <PublicNoticeBoard />
 
       <section id="questions" className="section container faq-layout">
         <SectionHeading

@@ -6,7 +6,7 @@ import "@/features/workspace/functional-lab-report.css";
 import "@/features/workspace/lab-report.css";
 
 export async function ReleasedLabSheet({ order }: { order: Awaited<ReturnType<typeof readLabOrder>> }) {
-  if (order.status !== "RELEASED") return null;
+  if (order.status !== "RELEASED" && order.status !== "RESULTS_ENTERED" && order.status !== "VERIFIED") return null;
   const token = await prisma.labOrder.findUniqueOrThrow({ where: { id: order.id }, select: { qrToken: true } });
   const scanPath = `/lab/reports/scan/${token.qrToken}`;
   const baseUrl = process.env.BETTER_AUTH_URL || "https://aledental.com";
@@ -55,11 +55,13 @@ export async function ReleasedLabSheet({ order }: { order: Awaited<ReturnType<ty
             {/* CLINIC TITLE */}
             <div className="report-title-block">
               <h1 className="clinic-nepali-title">आले मेडिकल हल एण्ड आले डेण्टल क्लिनिक</h1>
-              <h2 className="clinic-english-title">ALE MEDICAL HALL & ALE DENTAL CLINIC</h2>
+              <h2 className="clinic-english-title">ALE DENTAL CLINIC &amp; MEDICAL HALL</h2>
+              <div className="clinic-branch-highlight" style={{ fontSize: "14px", fontWeight: "700", color: "#162456", marginTop: "2px" }}>
+                {order.branch.name}
+              </div>
               <p className="clinic-location">
-                {[order.branch.name, order.branch.address].filter(Boolean).join(" · ")}
+                {[order.branch.address, order.branch.phone].filter(Boolean).join(" · ")}
               </p>
-              {order.branch.phone && <p className="clinic-phone">{order.branch.phone}</p>}
             </div>
 
             {/* SPECIMEN / REPORT BARCODE */}
@@ -84,9 +86,16 @@ export async function ReleasedLabSheet({ order }: { order: Awaited<ReturnType<ty
                 <span className="demo-val">{order.patientAddress || "—"}</span>
               </div>
               <div className="demo-table-row">
-                <span className="demo-prop">Referred By</span>
+                <span className="demo-prop">Clinic Branch</span>
                 <span className="demo-colon">:</span>
-                <span className="demo-val">{order.referringDoctorName || "SELF"}</span>
+                <strong className="demo-val" style={{ color: "#162456" }}>{order.branch.name}</strong>
+              </div>
+              <div className="demo-table-row">
+                <span className="demo-prop">Requested By</span>
+                <span className="demo-colon">:</span>
+                <strong className="demo-val" style={{ color: "#162456" }}>
+                  {order.referringDoctorName ? `Dr. ${order.referringDoctorName.replace(/^Dr\.?\s*/i, "")}` : "Dr. On-Duty Specialist"}
+                </strong>
               </div>
               <div className="demo-table-row">
                 <span className="demo-prop">Collection Site</span>
@@ -203,10 +212,32 @@ export async function ReleasedLabSheet({ order }: { order: Awaited<ReturnType<ty
             <div className="end-of-report-line">--- End Of Report ---</div>
           </div>
 
-          {/* 3-TIER OFFICIAL HOSPITAL VERIFICATION FOOTER */}
-          <footer className="report-bottom-signatures-grid">
-            <div>Results entered by <strong>{[...new Set(order.items.map(item => item.latestResult?.enteredByName).filter(Boolean))].join(", ") || "—"}</strong></div>
-            <div>Verified by <strong>{order.verifierName || "—"}</strong></div>
+          {/* MLT / LAB TECHNICIAN SIGNATURE & VERIFICATION FOOTER */}
+          <footer className="report-signature-footer-container">
+            <div className="report-signature-left">
+              <div className="sig-meta-line">
+                <span>Branch: <strong>{order.branch.name}</strong></span>
+                <span> · </span>
+                <span>Sample: <strong>{order.sampleType || "Clinical Specimen"}</strong></span>
+              </div>
+              <div className="sig-meta-entered">
+                Results Entered By: <strong>{[...new Set(order.items.map(item => item.latestResult?.enteredByName).filter(Boolean))].join(", ") || "MLT Lab Personnel"}</strong>
+              </div>
+              {order.verifierName && (
+                <div className="sig-meta-verified">
+                  Verified By: <strong>{order.verifierName}</strong>
+                </div>
+              )}
+            </div>
+
+            <div className="report-mlt-signature-block">
+              <div className="mlt-title-label">MLT / Lab Technician</div>
+              <div className="mlt-tech-name">
+                {[...new Set(order.items.map(item => item.latestResult?.enteredByName).filter(Boolean))].join(", ") || "Authorized Lab Technologist"}
+              </div>
+              <div className="mlt-dots-line">..................................................</div>
+              <div className="mlt-sign-label">Signature</div>
+            </div>
           </footer>
 
           {/* QR CODE & VERIFICATION BADGE */}

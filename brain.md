@@ -4,6 +4,27 @@ Last updated: 2026-11-24 (Asia/Kathmandu)
 
 ## Current status — 24 November 2026: System Settings Client/Server Decoupling, Doctor Dashboard In-Place Profile Modal & Lab Order Validation
 
+## Current status — 24 November 2026: Patient Communications (Email/WhatsApp/SMS), Lab MLT Signature, CeRec Landing Page & Notice Board System
+
+- **1. Individual Patient Notifications (`src/data/contracts/notifications.ts`, `src/server/notifications/patient-notification-store.ts`, `src/app/api/patient-notifications/route.ts`, `src/features/workspace/send-patient-notification-modal.tsx`):**
+  - **Multi-channel Communication:** Direct support for sending individual Email, WhatsApp, and SMS alerts to patients from their profile (`PatientProfileView`), appointments (`LiveAppointments`), and lab orders (`LabOrderDetailModal`).
+  - **Pre-dispatch Clarity:** Modal displays clear recipient phone/email, message templates (Appointment Reminder, Lab Report Ready, Prescription Update, Invoice Receipt, Custom), character counter, and instant dispatch preview.
+  - **Delivery Logging & Status:** Maintains persistent logs with patient, channel, message, date/time, status (`SENT`, `FAILED`, `PENDING`), sender staff, and related record links.
+  - **Centralized Settings Integration:** Configurable in System Settings with support for simulated test dispatch and production gateway parameters (Sparrow SMS, WhatsApp Business Cloud, SMTP) without hardcoding credentials.
+
+- **2 & 3. Laboratory Report — MLT Signature Area, Doctor & Branch (`src/features/workspace/released-lab-sheet.tsx`, `src/features/workspace/lab-report.css`):**
+  - **MLT Signature Section:** Added official laboratory technician signature block at the bottom right of the report (`MLT / Lab Technician`, responsible technician name, dotted line `..............................`, `Signature`) with `break-inside: avoid;` to ensure clean printing without page breaks.
+  - **Authentic Doctor & Branch Identity:** Clearly displays the specific branch (`order.branch.name`, address, phone) and requesting doctor (`Dr. ${order.referringDoctorName}`) bound to the actual lab record.
+
+- **4. Landing Page CeRec CAD/CAM Section (`src/components/public/cerec-technology-section.tsx` & `.css`, `src/app/(public)/page.tsx`):**
+  - **Single-Visit Restorations in Butwal:** Added high-impact, brand-aligned landing page section highlighting Ale Dental Butwal's CeRec chairside CAD/CAM technology.
+  - **Patient-Centric Value:** Explains 3D digital optical scanning, same-day ceramic crowns/veneers, biocompatible durability, and single-appointment convenience without unsubstantiated medical claims. Direct CTAs to `/book` and `/contact`.
+
+- **5, 6, 7 & 8. Notice Board ERP Management, Public Notice Board & Landing Page Popup (`src/data/contracts/notices.ts`, `src/server/notices/notice-store.ts`, `src/app/api/notices/`, `src/app/api/public/notices/`, `src/components/public/public-notice-board.tsx`, `src/components/public/public-notice-popup.tsx`, `src/features/workspace/notice-board-manager.tsx`):**
+  - **ERP Notice Management:** Centralized management interface inside `/app/live-settings` allowing authorized staff to create, edit, publish, unpublish, and delete notices with scope (`GLOBAL` vs `BRANCH`), importance, popup toggles, and expiry dates.
+  - **Public Landing Page Section:** Automatically renders published, non-expired notices on the public homepage with clear badges and modal detail view.
+  - **Non-Intrusive Landing Page Popup:** Notices flagged with `showAsPopup` display once per visitor session with close controls and session storage persistence.
+
 - **System Settings Build Manifest Decoupling (`src/data/contracts/settings.ts`, `src/features/workspace/live-settings.tsx`, `src/server/settings/settings.ts`, `src/app/(workspace)/app/live-settings/page.tsx`):**
   - **Identified Root Cause:** The client component `src/features/workspace/live-settings.tsx` (`"use client"`) directly imported `DEFAULT_SYSTEM_SETTINGS` and types from `src/server/settings/settings.ts`, which transitively pulled in `prisma` and Node.js native libraries (`pg`, `dns`, `fs`). In Next.js with Turbopack, this caused client bundle compilation failure and an apparent `ENOENT: no such file or directory, open '...build-manifest.json'` runtime error.
   - **Clean Architecture Split:** Created `src/data/contracts/settings.ts` containing pure Zod schema, types, and `DEFAULT_SYSTEM_SETTINGS` with zero server/db imports.

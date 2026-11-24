@@ -57,6 +57,74 @@ export const systemSettingsSchema = z.object({
     bikramSambatCalendarEnabled: z.boolean().default(true),
     realtimeNotificationPollingSeconds: z.number().int().min(5).max(60).default(10),
   }),
+  notifications: z.object({
+    providerMode: z.enum(["SIMULATED", "LIVE"]).default("SIMULATED"),
+    email: z.object({
+      enabled: z.boolean().default(true),
+      provider: z.string().default("SMTP"),
+      smtpHost: z.string().default("smtp.mailersend.net"),
+      smtpPort: z.number().default(587),
+      fromEmail: z.string().default("care@aledental.com"),
+      fromName: z.string().default("Ale Dental Patient Care"),
+    }).default({
+      enabled: true,
+      provider: "SMTP",
+      smtpHost: "smtp.mailersend.net",
+      smtpPort: 587,
+      fromEmail: "care@aledental.com",
+      fromName: "Ale Dental Patient Care",
+    }),
+    sms: z.object({
+      enabled: z.boolean().default(true),
+      provider: z.string().default("Sparrow SMS"),
+      gatewayUrl: z.string().default("https://api.sparrowsms.com/v2/sms/"),
+      senderId: z.string().default("AleDental"),
+    }).default({
+      enabled: true,
+      provider: "Sparrow SMS",
+      gatewayUrl: "https://api.sparrowsms.com/v2/sms/",
+      senderId: "AleDental",
+    }),
+    whatsapp: z.object({
+      enabled: z.boolean().default(true),
+      provider: z.string().default("WhatsApp Business Cloud"),
+      businessPhoneId: z.string().default(""),
+    }).default({
+      enabled: true,
+      provider: "WhatsApp Business Cloud",
+      businessPhoneId: "",
+    }),
+  }).default({
+    providerMode: "SIMULATED",
+    email: {
+      enabled: true,
+      provider: "SMTP",
+      smtpHost: "smtp.mailersend.net",
+      smtpPort: 587,
+      fromEmail: "care@aledental.com",
+      fromName: "Ale Dental Patient Care",
+    },
+    sms: {
+      enabled: true,
+      provider: "Sparrow SMS",
+      gatewayUrl: "https://api.sparrowsms.com/v2/sms/",
+      senderId: "AleDental",
+    },
+    whatsapp: {
+      enabled: true,
+      provider: "WhatsApp Business Cloud",
+      businessPhoneId: "",
+    },
+  }),
+  notices: z.object({
+    publicNoticeBoardEnabled: z.boolean().default(true),
+    popupEnabled: z.boolean().default(true),
+    allowBranchNotices: z.boolean().default(true),
+  }).default({
+    publicNoticeBoardEnabled: true,
+    popupEnabled: true,
+    allowBranchNotices: true,
+  }),
 });
 
 export type SystemSettings = z.infer<typeof systemSettingsSchema>;
@@ -117,5 +185,32 @@ export const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
     bilingualToggleEnabled: true,
     bikramSambatCalendarEnabled: true,
     realtimeNotificationPollingSeconds: 10,
+  },
+  notifications: {
+    providerMode: "SIMULATED",
+    email: {
+      enabled: true,
+      provider: "SMTP",
+      smtpHost: "smtp.mailersend.net",
+      smtpPort: 587,
+      fromEmail: "care@aledental.com",
+      fromName: "Ale Dental Patient Care",
+    },
+    sms: {
+      enabled: true,
+      provider: "Sparrow SMS",
+      gatewayUrl: "https://api.sparrowsms.com/v2/sms/",
+      senderId: "AleDental",
+    },
+    whatsapp: {
+      enabled: true,
+      provider: "WhatsApp Business Cloud",
+      businessPhoneId: "",
+    },
+  },
+  notices: {
+    publicNoticeBoardEnabled: true,
+    popupEnabled: true,
+    allowBranchNotices: true,
   },
 };

@@ -60,5 +60,32 @@
     "bilingualToggleEnabled": true,
     "bikramSambatCalendarEnabled": true,
     "realtimeNotificationPollingSeconds": 10
+  },
+  "notifications": {
+    "providerMode": "SIMULATED",
+    "email": {
+      "enabled": true,
+      "provider": "SMTP",
+      "smtpHost": "smtp.mailersend.net",
+      "smtpPort": 587,
+      "fromEmail": "care@aledental.com",
+      "fromName": "Ale Dental Patient Care"
+    },
+    "sms": {
+      "enabled": true,
+      "provider": "Sparrow SMS",
+      "gatewayUrl": "https://api.sparrowsms.com/v2/sms/",
+      "senderId": "AleDental"
+    },
+    "whatsapp": {
+      "enabled": true,
+      "provider": "WhatsApp Business Cloud",
+      "businessPhoneId": ""
+    }
+  },
+  "notices": {
+    "publicNoticeBoardEnabled": true,
+    "popupEnabled": true,
+    "allowBranchNotices": true
   }
 }

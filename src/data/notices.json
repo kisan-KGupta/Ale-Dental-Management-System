@@ -1,0 +1,53 @@
+[
+  {
+    "id": "notice-cerec-launch",
+    "title": "New Service Announcement: CeRec Same-Day Ceramic Restorations Now Available in Butwal",
+    "content": "Ale Dental is proud to announce the availability of state-of-the-art CeRec CAD/CAM technology at our Butwal Head Clinic. Patients can now receive precision custom ceramic crowns, inlays, and veneers designed, milled, and bonded in a single visit without messy silicone impressions or temporary caps. Book your consultation online today or speak with our front desk staff.",
+    "status": "PUBLISHED",
+    "isImportant": true,
+    "showAsPopup": true,
+    "scope": "GLOBAL",
+    "branchId": null,
+    "branchName": "All Branches",
+    "publishedAt": "2026-11-22T10:02:33.039Z",
+    "expiresAt": null,
+    "createdAt": "2026-11-21T10:02:33.040Z",
+    "updatedAt": "2026-11-22T10:02:33.040Z",
+    "authorId": "admin-super",
+    "authorName": "Clinical Operations"
+  },
+  {
+    "id": "notice-dental-camp",
+    "title": "Community Dental Health & Screening Camp — Free Oral Checkups",
+    "content": "Join our senior dental surgeons this Saturday at the Butwal Clinic for a comprehensive oral health screening, preventative fluoride guidance, and digital diagnostics. Walk-ins are welcome between 10:00 AM and 3:00 PM.",
+    "status": "PUBLISHED",
+    "isImportant": false,
+    "showAsPopup": false,
+    "scope": "BRANCH",
+    "branchId": "cmv6dt87z0009s8v9pfsjn9v6",
+    "branchName": "Butwal Head Office",
+    "publishedAt": "2026-11-23T10:02:33.040Z",
+    "expiresAt": "2026-12-08T10:02:33.040Z",
+    "createdAt": "2026-11-23T10:02:33.040Z",
+    "updatedAt": "2026-11-23T10:02:33.040Z",
+    "authorId": "admin-super",
+    "authorName": "Public Relations"
+  },
+  {
+    "id": "notice-holiday-hours",
+    "title": "Clinic Public Holiday & Emergency Dental Care Hours",
+    "content": "During the upcoming national holidays, our outpatient clinics will operate on morning shifts from 9:00 AM to 1:00 PM. Our emergency dental trauma desk remains on standby. Please call our 24/7 helpline at 9857012345 for acute emergencies.",
+    "status": "PUBLISHED",
+    "isImportant": true,
+    "showAsPopup": false,
+    "scope": "GLOBAL",
+    "branchId": null,
+    "branchName": "All Branches",
+    "publishedAt": "2026-11-23T22:02:33.040Z",
+    "expiresAt": "2026-12-24T10:02:33.040Z",
+    "createdAt": "2026-11-23T22:02:33.040Z",
+    "updatedAt": "2026-11-23T22:02:33.040Z",
+    "authorId": "admin-super",
+    "authorName": "Super Admin"
+  }
+]
