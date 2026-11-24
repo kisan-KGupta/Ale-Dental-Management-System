@@ -2,7 +2,13 @@
 
 Last updated: 2026-11-24 (Asia/Kathmandu)
 
-## Current status — 24 November 2026: Doctor Dashboard In-Place Patient Profile Modal & Settings Route Polish
+## Current status — 24 November 2026: Doctor Dashboard In-Place Patient Profile Modal, Lab Order Save Button & Settings Route Polish
+
+- **Lab Order Creation Save Button Validation & Doctor Pre-selection (`src/features/workspace/live-lab-workspace.tsx`, `live-lab-orders.tsx`, `src/server/lab/orders.ts`):**
+  - **Identified Root Cause:** The "Save Lab Order" submit button had a hard disabled condition (`disabled={busy || !patientId || !doctorId || (testIds.length === 0 && panelIds.length === 0)}`). When the user selected tests without selecting a referring doctor, the button became completely unclickable without displaying any validation message.
+  - **Clickable Submit with Visual Validation:** Removed hard-disabled blockage (`disabled={busy}`). Clicking "Save Lab Order" now validates all required fields, highlights the missing field with red outline and a "Required" pill, and displays a prominent in-modal alert (`⚠️ Please select a referring doctor before saving.`).
+  - **Automatic Doctor Pre-selection:** Opening the new order modal now automatically selects the first active doctor if `doctorId` is not yet set.
+  - **Role Compatibility:** Expanded doctor lookup in `src/server/lab/orders.ts` to include `"DENTIST"`, `"DOCTOR"`, and `"SUPER_ADMIN"`.
 
 - **Doctor Dashboard In-Place Patient Profile (`src/features/workspace/doctor-dashboard-view.tsx` & `.css`):**
   - **Replaced Page Navigation:** Clicking on "Profile" or the patient's name no longer navigates away or opens a new tab/next page to `/app/live-patients/[id]`.

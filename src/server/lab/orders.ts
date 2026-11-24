@@ -77,7 +77,7 @@ export async function labOrderOptions(access: AccessContext, branchId: string) {
   if (!branch) throw new LabOrderError("Branch not found.", 404);
   const [registrations, doctors, tests, panels] = await Promise.all([
     prisma.branchPatient.findMany({ where: { branchId, patient: { active: true } }, select: { patient: { select: { id: true, name: true, patientNumber: true } }, registerNumber: true }, orderBy: { registeredAt: "desc" }, take: 200 }),
-    prisma.staffProfile.findMany({ where: { branchId, active: true, user: { active: true, role: { code: "DENTIST" } } }, select: { id: true, user: { select: { name: true } } }, orderBy: { user: { name: "asc" } } }),
+    prisma.staffProfile.findMany({ where: { branchId, active: true, user: { active: true, role: { code: { in: ["DENTIST", "DOCTOR", "SUPER_ADMIN"] } } } }, select: { id: true, user: { select: { name: true } } }, orderBy: { user: { name: "asc" } } }),
     prisma.labTest.findMany({ where: { branchId, active: true }, select: { id: true, name: true, code: true, department: true, pricePaisa: true }, orderBy: [{ department: "asc" }, { name: "asc" }], take: 500 }),
     prisma.labPanel.findMany({ where: { branchId, active: true }, include: { tests: { select: { labTestId: true } } }, orderBy: { name: "asc" }, take: 100 }),
   ]);
@@ -134,7 +134,7 @@ export async function createLabOrder(access: AccessContext, input: z.infer<typeo
         tx.labPanel.findMany({ where: { id: { in: input.panelIds }, branchId: input.branchId, active: true }, orderBy: { id: "asc" }, include: { tests: { orderBy: [{ position: "asc" }, { labTestId: "asc" }] } } }),
       ]);
       if (!branch || !registration?.patient.active) throw new LabOrderError("Choose an active patient registered at this branch.", 404);
-      if (!doctor || !doctor.active || !doctor.user.active || doctor.user.role.code !== "DENTIST" || doctor.branchId !== input.branchId) throw new LabOrderError("Choose an active dentist at this branch.");
+      if (!doctor || !doctor.active || !doctor.user.active || !["DENTIST", "DOCTOR", "SUPER_ADMIN"].includes(doctor.user.role.code) || doctor.branchId !== input.branchId) throw new LabOrderError("Choose an active dentist or doctor at this branch.");
       if (input.visitId && (!visit || visit.branchId !== input.branchId || visit.patientId !== input.patientId || visit.doctorId !== doctor.id)) throw new LabOrderError("The visit does not match this patient, branch and dentist.");
       if (panels.length !== input.panelIds.length || panels.some(panel => !panel.tests.length)) throw new LabOrderError("Choose configured active panels.");
       const sections = new Map<string, { panelHeading: string; subheading: string | null }>();

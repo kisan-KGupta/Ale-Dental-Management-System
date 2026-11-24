@@ -152,6 +152,7 @@ export function LiveLabWorkspace({
 
   // New Order Modal state
   const [newOrderModalOpen, setNewOrderModalOpen] = useState(false);
+  const [modalError, setModalError] = useState("");
   const [patientId, setPatientId] = useState("");
   const [doctorId, setDoctorId] = useState("");
   const [testIds, setTestIds] = useState<string[]>([]);
@@ -223,11 +224,35 @@ export function LiveLabWorkspace({
     void loadData(next);
   }
 
+  function openNewOrderModal() {
+    setModalError("");
+    setError("");
+    if (!doctorId && options.doctors.length > 0) {
+      setDoctorId(options.doctors[0].id);
+    }
+    setNewOrderModalOpen(true);
+  }
+
   async function handleCreateOrder(e: FormEvent) {
     e.preventDefault();
-    setBusy(true);
+    setModalError("");
     setError("");
     setNotice("");
+
+    if (!patientId) {
+      setModalError("Please select a registered patient.");
+      return;
+    }
+    if (!doctorId) {
+      setModalError("Please select a referring doctor.");
+      return;
+    }
+    if (testIds.length === 0 && panelIds.length === 0) {
+      setModalError("Please select at least one test or panel.");
+      return;
+    }
+
+    setBusy(true);
     try {
       const body = await api("/api/lab/orders", {
         method: "POST",
@@ -253,11 +278,14 @@ export function LiveLabWorkspace({
       setSampleType("");
       setCollectionDate("");
       setNotes("");
+      setModalError("");
       setNewOrderModalOpen(false);
       await loadData();
       setSelectedOrderId(body.order.id);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not save lab order.");
+      const msg = cause instanceof Error ? cause.message : "Could not save lab order.";
+      setModalError(msg);
+      setError(msg);
     } finally {
       setBusy(false);
     }
@@ -784,7 +812,7 @@ export function LiveLabWorkspace({
                   <button
                     type="button"
                     className="quick-action-btn primary"
-                    onClick={() => setNewOrderModalOpen(true)}
+                    onClick={openNewOrderModal}
                   >
                     <Plus size={16} />
                     <span>Create New Lab Order</span>
@@ -857,7 +885,7 @@ export function LiveLabWorkspace({
                 <button
                   type="button"
                   className="cal-primary-btn"
-                  onClick={() => setNewOrderModalOpen(true)}
+                  onClick={openNewOrderModal}
                 >
                   <Plus size={15} />
                   <span>New Lab Order</span>
@@ -1589,12 +1617,37 @@ export function LiveLabWorkspace({
             </div>
 
             <form onSubmit={handleCreateOrder} className="cal-modal-form">
+              {modalError && (
+                <div
+                  role="alert"
+                  style={{
+                    background: "#fef2f2",
+                    border: "1px solid #fecaca",
+                    color: "#991b1b",
+                    padding: "10px 14px",
+                    borderRadius: "8px",
+                    marginBottom: "14px",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    fontSize: "13px",
+                    fontWeight: 600,
+                  }}
+                >
+                  <AlertCircle size={16} />
+                  <span>{modalError}</span>
+                </div>
+              )}
+
               <div className="form-group">
                 <label>Registered Patient *</label>
                 <select
                   required
                   value={patientId}
-                  onChange={(e) => setPatientId(e.target.value)}
+                  onChange={(e) => {
+                    setPatientId(e.target.value);
+                    if (modalError) setModalError("");
+                  }}
                 >
                   <option value="">Select registered patient</option>
                   {options.patients.map((p) => (
@@ -1606,11 +1659,25 @@ export function LiveLabWorkspace({
               </div>
 
               <div className="form-group">
-                <label>Referring Doctor *</label>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+                  <label>Referring Doctor *</label>
+                  {!doctorId && (
+                    <span style={{ fontSize: "11px", color: "#dc2626", fontWeight: 700 }}>
+                      Required
+                    </span>
+                  )}
+                </div>
                 <select
                   required
                   value={doctorId}
-                  onChange={(e) => setDoctorId(e.target.value)}
+                  onChange={(e) => {
+                    setDoctorId(e.target.value);
+                    if (modalError) setModalError("");
+                  }}
+                  style={{
+                    borderColor: !doctorId && modalError ? "#ef4444" : undefined,
+                    background: !doctorId && modalError ? "#fff5f5" : undefined,
+                  }}
                 >
                   <option value="">Select referring doctor</option>
                   {options.doctors.map((d) => (
@@ -1719,7 +1786,7 @@ export function LiveLabWorkspace({
                 <button
                   type="submit"
                   className="cal-primary-btn"
-                  disabled={busy || !patientId || !doctorId || (testIds.length === 0 && panelIds.length === 0)}
+                  disabled={busy}
                 >
                   {busy ? "Saving Order…" : "Save Lab Order"}
                 </button>

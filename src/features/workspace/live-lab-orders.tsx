@@ -124,9 +124,23 @@ export function LiveLabOrders({
 
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setBusy(true);
     setError("");
     setMessage("");
+
+    if (!patientId) {
+      setError("Please select a registered patient.");
+      return;
+    }
+    if (!doctorId) {
+      setError("Please select a referring doctor.");
+      return;
+    }
+    if (!testIds.length && !panelIds.length) {
+      setError("Please select at least one test or panel.");
+      return;
+    }
+
+    setBusy(true);
     try {
       const body = await api("/api/lab/orders", {
         method: "POST",
@@ -558,12 +572,7 @@ export function LiveLabOrders({
 
               <button
                 className="lims-btn-primary"
-                disabled={
-                  busy ||
-                  !patientId ||
-                  !doctorId ||
-                  (!testIds.length && !panelIds.length)
-                }
+                disabled={busy}
               >
                 {busy ? "Saving Order…" : "Save lab order"}
               </button>
