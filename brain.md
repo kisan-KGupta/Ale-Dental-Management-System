@@ -2,7 +2,13 @@
 
 Last updated: 2026-11-24 (Asia/Kathmandu)
 
-## Current status — 24 November 2026: Doctor Dashboard In-Place Patient Profile Modal, Lab Order Save Button & Settings Route Polish
+## Current status — 24 November 2026: System Settings Client/Server Decoupling, Doctor Dashboard In-Place Profile Modal & Lab Order Validation
+
+- **System Settings Build Manifest Decoupling (`src/data/contracts/settings.ts`, `src/features/workspace/live-settings.tsx`, `src/server/settings/settings.ts`, `src/app/(workspace)/app/live-settings/page.tsx`):**
+  - **Identified Root Cause:** The client component `src/features/workspace/live-settings.tsx` (`"use client"`) directly imported `DEFAULT_SYSTEM_SETTINGS` and types from `src/server/settings/settings.ts`, which transitively pulled in `prisma` and Node.js native libraries (`pg`, `dns`, `fs`). In Next.js with Turbopack, this caused client bundle compilation failure and an apparent `ENOENT: no such file or directory, open '...build-manifest.json'` runtime error.
+  - **Clean Architecture Split:** Created `src/data/contracts/settings.ts` containing pure Zod schema, types, and `DEFAULT_SYSTEM_SETTINGS` with zero server/db imports.
+  - **Re-exports & Imports Decoupled:** `src/server/settings/settings.ts` now re-exports the schema/contracts for server-side persistence, while `live-settings.tsx` imports purely from `@/data/contracts/settings`.
+  - **Page Props & SearchParams Hardening:** `src/app/(workspace)/app/live-settings/page.tsx` cleanly resolves `searchParams`, safely formats `viewer={viewer ? { name: viewer.name, role: viewer.role?.name } : undefined}`, and serves `HTTP 200 OK`.
 
 - **Lab Order Creation Save Button Validation & Doctor Pre-selection (`src/features/workspace/live-lab-workspace.tsx`, `live-lab-orders.tsx`, `src/server/lab/orders.ts`):**
   - **Identified Root Cause:** The "Save Lab Order" submit button had a hard disabled condition (`disabled={busy || !patientId || !doctorId || (testIds.length === 0 && panelIds.length === 0)}`). When the user selected tests without selecting a referring doctor, the button became completely unclickable without displaying any validation message.

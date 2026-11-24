@@ -16,8 +16,8 @@ import {
   ShieldCheck,
   RotateCcw,
 } from "lucide-react";
-import type { SystemSettings } from "@/server/settings/settings";
-import { DEFAULT_SYSTEM_SETTINGS } from "@/server/settings/settings";
+import type { SystemSettings } from "@/data/contracts/settings";
+import { DEFAULT_SYSTEM_SETTINGS } from "@/data/contracts/settings";
 import "./live-settings.css";
 
 type SettingsTab =

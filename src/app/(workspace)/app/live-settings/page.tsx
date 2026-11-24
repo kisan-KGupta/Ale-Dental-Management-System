@@ -34,7 +34,7 @@ export default async function LiveSettingsPage({
 
   const [settings, branches, viewer] = await Promise.all([
     loadSystemSettings(),
-    prisma.branch.findMany({ orderBy: [{ isHead: "desc" }, { code: "asc" }] }),
+    prisma.branch.findMany({ where: { active: true }, orderBy: [{ isHead: "desc" }, { code: "asc" }] }),
     prisma.user.findUnique({
       where: { id: access.userId },
       select: { name: true, role: { select: { name: true } } },
@@ -50,7 +50,7 @@ export default async function LiveSettingsPage({
       branches={branches}
       currentBranchId={access.branchId}
       isCentral={access.isCentral}
-      viewer={viewer ?? undefined}
+      viewer={viewer ? { name: viewer.name, role: viewer.role?.name } : undefined}
     >
       <LiveSettings
         initialSettings={settings}
