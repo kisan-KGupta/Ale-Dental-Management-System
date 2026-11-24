@@ -1001,3 +1001,212 @@ button.doc-modal-result-item:hover {
     width: 100%;
   }
 }
+
+/* ==========================================================================
+   DOCTOR IN-DASHBOARD PATIENT CLINICAL PROFILE MODAL
+   ========================================================================== */
+.doc-profile-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(5px);
+  z-index: 1050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  animation: docFadeIn 0.15s ease-out;
+}
+
+.doc-profile-modal-dialog {
+  background: #f8fafc;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 1200px;
+  max-height: 94vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.45);
+  border: 1px solid #cbd5e1;
+  overflow: hidden;
+  animation: docSlideUp 0.18s ease-out;
+}
+
+.doc-profile-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 22px;
+  background: linear-gradient(135deg, #162456 0%, #1e3a8a 100%);
+  color: #ffffff;
+  border-bottom: 2px solid #f58220;
+  flex-shrink: 0;
+  gap: 16px;
+}
+
+.doc-profile-modal-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.doc-profile-avatar-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #f58220;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.doc-profile-modal-title h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 750;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.doc-profile-number-badge {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+  color: #ffffff;
+}
+
+.doc-profile-modal-title p {
+  margin: 2px 0 0 0;
+  font-size: 12px;
+  color: #93c5fd;
+}
+
+.doc-profile-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-profile-chairside-consult {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #f58220;
+  color: #ffffff;
+  border: none;
+  padding: 7px 14px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-profile-chairside-consult:hover {
+  background: #ea580c;
+  transform: translateY(-1px);
+}
+
+.doc-profile-close-btn {
+  background: rgba(255, 255, 255, 0.12);
+  border: none;
+  color: #ffffff;
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: all 0.12s ease;
+}
+
+.doc-profile-close-btn:hover {
+  background: rgba(239, 68, 68, 0.85);
+  color: #ffffff;
+}
+
+.doc-profile-modal-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 24px;
+}
+
+.doc-profile-loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  gap: 14px;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.doc-profile-spinner {
+  width: 34px;
+  height: 34px;
+  border: 3px solid #e2e8f0;
+  border-top-color: #f58220;
+  border-radius: 50%;
+  animation: docSpin 0.75s linear infinite;
+}
+
+.doc-profile-error-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  border-radius: 8px;
+  font-size: 13.5px;
+}
+
+.doc-patient-link {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: #172451;
+  text-decoration: none;
+  font-size: 13.5px;
+  transition: color 0.12s ease;
+}
+
+.doc-patient-link:hover {
+  color: #f58220;
+  text-decoration: underline;
+}
+
+.doc-btn-profile {
+  cursor: pointer;
+}
+
+@keyframes docFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes docSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes docSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}

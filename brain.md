@@ -1,6 +1,18 @@
 # Ale Dental — project brain
 
-Last updated: 2026-11-23 (Asia/Kathmandu)
+Last updated: 2026-11-24 (Asia/Kathmandu)
+
+## Current status — 24 November 2026: Doctor Dashboard In-Place Patient Profile Modal & Settings Route Polish
+
+- **Doctor Dashboard In-Place Patient Profile (`src/features/workspace/doctor-dashboard-view.tsx` & `.css`):**
+  - **Replaced Page Navigation:** Clicking on "Profile" or the patient's name no longer navigates away or opens a new tab/next page to `/app/live-patients/[id]`.
+  - **In-Dashboard Modal Dialog:** Opens a full-featured, responsive modal directly on top of the Doctor Dashboard.
+  - **Full Clinical Context:** Loads complete `PatientProfileData` via enhanced `GET /api/patients/[id]` (`src/server/patients/summary.ts` -> `patientFullProfile`), including:
+    - Demographic details (Name, ID, Phone, Age, Gender, Address, Emergency Contact, Medical Alert badges).
+    - Tabs: Overview / Medical History, Appointments & Visits, Dental Treatments, Prescriptions & Card Photos, Laboratory Reports, and Invoices.
+  - **Direct Chairside Action:** Doctors can immediately trigger `[ 📸 Consult & Prescribe ]` directly from the profile modal or close it with `[ ✕ ]` to return to their queue without losing state.
+- **Settings Route Enhancement (`src/app/(workspace)/app/live-settings/page.tsx`):**
+  - Accepted `searchParams` with branch scoping (`query.branchId`), ensuring direct links and branch switches load smoothly without route collision.
 
 ## Current status — 23 November 2026: Final Client-Approved Workflow Implementation & Verification Complete
 

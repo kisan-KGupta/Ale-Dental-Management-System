@@ -10,10 +10,15 @@ import "@/features/workspace/live-patients.css";
 
 export const metadata: Metadata = { title: "System Settings — Ale Dental" };
 
-export default async function LiveSettingsPage() {
+export default async function LiveSettingsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ branchId?: string }>;
+} = {}) {
+  const query = searchParams ? await searchParams : {};
   let access;
   try {
-    access = await requireAccess(await headers(), "settings.manage");
+    access = await requireAccess(await headers(), "settings.manage", query.branchId);
   } catch (error) {
     if (error instanceof AccessError && error.status === 401) redirect("/login");
     if (error instanceof AccessError) {

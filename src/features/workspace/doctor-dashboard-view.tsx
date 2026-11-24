@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { adToBs } from "@/lib/bikram-sambat";
 import { DoctorConsultationModal } from "./doctor-consultation-modal";
+import { PatientProfileView, type PatientProfileData } from "./patient-profile-view";
 import "./doctor-dashboard-view.css";
 
 export type DoctorQueueItem = {
@@ -128,6 +129,40 @@ export function DoctorDashboardView({
   const [transferDoctorId, setTransferDoctorId] = useState("");
   const [transferNotes, setTransferNotes] = useState("");
   const [transferring, setTransferring] = useState(false);
+
+  // In-Dashboard Patient Profile Modal State
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [profileData, setProfileData] = useState<PatientProfileData | null>(null);
+  const [activeProfileItem, setActiveProfileItem] = useState<DoctorQueueItem | null>(null);
+
+  async function handleOpenPatientProfile(item: DoctorQueueItem) {
+    setActiveProfileItem(item);
+    setProfileModalOpen(true);
+    setProfileLoading(true);
+    setProfileError(null);
+    setProfileData(null);
+    setActionError("");
+
+    try {
+      const res = await fetch(`/api/patients/${item.patientId}`);
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.error || "Could not retrieve patient profile.");
+      }
+      const json = await res.json();
+      if (json.profileData) {
+        setProfileData(json.profileData);
+      } else {
+        throw new Error("Patient profile data is unavailable.");
+      }
+    } catch (err) {
+      setProfileError(err instanceof Error ? err.message : "Error loading patient profile.");
+    } finally {
+      setProfileLoading(false);
+    }
+  }
 
   function openConsultation(item: DoctorQueueItem) {
     setSelectedPatientForConsult(item);
@@ -623,14 +658,14 @@ export function DoctorDashboardView({
                             {item.patientName.split(" ").map((n) => n[0]).slice(0, 2).join("")}
                           </div>
                           <div>
-                            <Link
-                              href={`/app/live-patients?viewId=${encodeURIComponent(item.patientId)}`}
+                            <button
+                              type="button"
+                              onClick={() => void handleOpenPatientProfile(item)}
                               className="doc-patient-link"
-                              title="View patient history and profile"
-                              target="_blank"
+                              title="View patient history and profile in Doctor Dashboard"
                             >
                               <strong>{item.patientName}</strong>
-                            </Link>
+                            </button>
                             <div className="doc-patient-sub">
                               <span className="doc-patient-id">{item.patientNumber}</span>
                               {item.phone && <span>· 📞 {item.phone}</span>}
@@ -710,15 +745,15 @@ export function DoctorDashboardView({
                             <span>Consult &amp; Prescribe</span>
                           </button>
 
-                          <Link
-                            href={`/app/live-patients/${item.patientId}`}
-                            target="_blank"
+                          <button
+                            type="button"
+                            onClick={() => void handleOpenPatientProfile(item)}
                             className="doc-btn-profile"
-                            title="Open patient dental history and full clinical profile"
+                            title="Open patient dental history and full clinical profile in Doctor Dashboard"
                           >
                             <User size={13} />
                             <span>Profile</span>
-                          </Link>
+                          </button>
 
                           {!isDone && (
                             <button
@@ -997,6 +1032,78 @@ export function DoctorDashboardView({
               >
                 {transferring ? "Transferring…" : "Confirm Doctor Transfer ➔"}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* IN-DASHBOARD PATIENT CLINICAL PROFILE MODAL */}
+      {profileModalOpen && (
+        <div className="doc-profile-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="doc-profile-modal-title">
+          <div className="doc-profile-modal-dialog">
+            <div className="doc-profile-modal-header">
+              <div className="doc-profile-modal-title">
+                <div className="doc-profile-avatar-badge">
+                  <User size={20} />
+                </div>
+                <div>
+                  <h3 id="doc-profile-modal-title">
+                    {activeProfileItem?.patientName ?? "Patient Profile"}
+                    {activeProfileItem?.patientNumber && (
+                      <span className="doc-profile-number-badge">{activeProfileItem.patientNumber}</span>
+                    )}
+                  </h3>
+                  <p>
+                    Chairside clinical profile, previous consultations, dental treatments, and prescriptions.
+                  </p>
+                </div>
+              </div>
+
+              <div className="doc-profile-header-actions">
+                {activeProfileItem && (
+                  <button
+                    type="button"
+                    className="btn-profile-chairside-consult"
+                    onClick={() => {
+                      const item = activeProfileItem;
+                      setProfileModalOpen(false);
+                      openConsultation(item);
+                    }}
+                    title="Open consultation and prescribe for this patient"
+                  >
+                    <Camera size={14} />
+                    <span>Consult &amp; Prescribe</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  className="doc-profile-close-btn"
+                  onClick={() => setProfileModalOpen(false)}
+                  aria-label="Close profile modal"
+                  title="Close Profile (Esc)"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+            </div>
+
+            <div className="doc-profile-modal-content">
+              {profileLoading ? (
+                <div className="doc-profile-loading-state">
+                  <div className="doc-profile-spinner" />
+                  <p>Loading patient clinical profile and history...</p>
+                </div>
+              ) : profileError ? (
+                <div className="doc-profile-error-banner" role="alert">
+                  <AlertTriangle size={18} />
+                  <span>{profileError}</span>
+                </div>
+              ) : profileData ? (
+                <div className="doc-profile-view-wrap">
+                  <PatientProfileView data={profileData} />
+                </div>
+              ) : null}
             </div>
           </div>
         </div>

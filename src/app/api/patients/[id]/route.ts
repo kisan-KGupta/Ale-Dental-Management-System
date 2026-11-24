@@ -2,7 +2,7 @@ import { z } from "zod";
 import { requireAccess } from "@/server/access/access";
 import { errorResponse } from "@/server/http/errors";
 import { prisma } from "@/server/db/prisma";
-import { permittedPatient } from "@/server/patients/summary";
+import { permittedPatient, patientFullProfile } from "@/server/patients/summary";
 
 export const runtime = "nodejs";
 
@@ -38,8 +38,73 @@ export async function GET(
   try {
     const { id } = await params;
     const access = await requireAccess(request.headers, "patients.read");
-    const patient = await permittedPatient(access, id);
-    return Response.json({ patient }, { headers: { "Cache-Control": "no-store" } });
+
+    let profileData: any = null;
+    let patient: any = null;
+
+    if (process.env.DATABASE_URL) {
+      try {
+        profileData = await patientFullProfile(access, id);
+        patient = profileData.patient;
+      } catch {
+        patient = await permittedPatient(access, id);
+        profileData = {
+          patient,
+          appointments: [],
+          visits: [],
+          permissions: [...access.permissions],
+        };
+      }
+    } else {
+      const { workspaceStore } = await import("@/data/adapters/mock/workspace-store");
+      const mockPatient = workspaceStore.getPatientById(id);
+      if (mockPatient) {
+        patient = {
+          id: mockPatient.id,
+          name: mockPatient.name,
+          patientNumber: mockPatient.id,
+          phone: mockPatient.phone,
+          age: mockPatient.age ?? null,
+          gender: mockPatient.gender ?? null,
+          address: mockPatient.address ?? null,
+          emergencyContact: null,
+          medicalAlerts: mockPatient.medicalAlerts ?? null,
+          qrToken: "mock-qr-token",
+          registrations: (mockPatient.branches || ["B1"]).map((b) => ({
+            branchId: b,
+            registerNumber: mockPatient.id,
+            branch: { name: b === "B1" ? "Butwal Head Office" : "Branch " + b },
+          })),
+        };
+        profileData = {
+          patient,
+          appointments: [],
+          visits: [],
+          treatmentPlans: [],
+          prescriptions: [],
+          invoices: [],
+          labOrders: [],
+          permissions: [...access.permissions],
+        };
+      }
+    }
+
+    if (!patient) {
+      return Response.json({ error: "Patient not found." }, { status: 404 });
+    }
+
+    return Response.json(
+      {
+        patient,
+        profileData: profileData ?? {
+          patient,
+          appointments: [],
+          visits: [],
+          permissions: [...access.permissions],
+        },
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch (error) {
     return errorResponse(error);
   }
