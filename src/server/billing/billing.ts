@@ -106,8 +106,10 @@ export async function billingOptions(access: AccessContext, branchId?: string, p
     prisma.branchPatient.findMany({
       where: {
         branchId: selected,
+        patient: { active: true },
         ...(patientQuery?.trim() ? {
           patient: {
+            active: true,
             OR: [
               { name: { contains: patientQuery.trim(), mode: "insensitive" } },
               { patientNumber: { contains: patientQuery.trim(), mode: "insensitive" } },
@@ -124,15 +126,50 @@ export async function billingOptions(access: AccessContext, branchId?: string, p
       take: 200,
     }),
     prisma.visit.findMany({ where: { branchId: selected }, select: { id: true, patientId: true, visitDate: true, treatmentPlans: { select: { items: { where: { status: "COMPLETED" }, select: { id: true, serviceId: true, procedure: true, invoiceLine: { select: { id: true } } } } } } }, orderBy: { visitDate: "desc" }, take: 100 }),
-    prisma.branchPrice.findMany({ where: { branchId: selected, service: { active: true } }, select: { serviceId: true, amountPaisa: true, service: { select: { code: true, name: true } } }, orderBy: { service: { name: "asc" } } }),
+    prisma.branchPrice.findMany({
+      where: { branchId: selected, service: { active: true } },
+      select: {
+        serviceId: true,
+        amountPaisa: true,
+        service: {
+          select: {
+            code: true,
+            name: true,
+            category: { select: { name: true } },
+          },
+        },
+      },
+      orderBy: [
+        { service: { category: { name: "asc" } } },
+        { service: { name: "asc" } },
+      ],
+    }),
     prisma.labOrderItem.findMany({ where: { branchId: selected, invoiceLine: null, order: { status: { not: "CANCELLED" } } }, select: { id: true, orderId: true, testName: true, branchId: true, order: { select: { reference: true, patientId: true } }, labTest: { select: { pricePaisa: true } } }, take: 200 }),
   ]);
+
+  const today = nepalToday();
+  const date = new Date(today + "T00:00:00Z");
+  const [payments, issued] = await Promise.all([
+    prisma.payment.groupBy({ by: ["method"], where: { branchId: selected, paidDate: date }, _sum: { amountPaisa: true }, _count: true }),
+    prisma.invoice.findMany({ where: { branchId: selected, invoiceDate: date, status: "ISSUED" }, select: { totalPaisa: true, allocations: { select: { amountPaisa: true } } } }),
+  ]);
+  const dayClose = {
+    today, invoiceCount: issued.length,
+    due: issued.reduce((sum, inv) => sum + inv.totalPaisa - inv.allocations.reduce((n, a) => n + a.amountPaisa, BigInt(0)), BigInt(0)).toString(),
+    payments: payments.map(row => ({ method: row.method, count: row._count, amount: String(row._sum.amountPaisa ?? 0) })),
+  };
   return {
-    branch,
+    branch, dayClose,
     patients: registrations.map((item) => ({ ...item.patient, registerNumber: item.registerNumber })),
     visits: visits.map((visit) => ({ id: visit.id, patientId: visit.patientId, date: visit.visitDate.toISOString().slice(0, 10),
       procedures: visit.treatmentPlans.flatMap((plan) => plan.items).map((item) => ({ id: item.id, serviceId: item.serviceId, procedure: item.procedure, billed: !!item.invoiceLine })) })),
-    prices: prices.map((price) => ({ serviceId: price.serviceId, code: price.service.code, name: price.service.name, amountPaisa: price.amountPaisa.toString() })),
+    prices: prices.map((price) => ({
+      serviceId: price.serviceId,
+      code: price.service.code,
+      name: price.service.name,
+      categoryName: price.service.category?.name ?? "General Dental Care",
+      amountPaisa: price.amountPaisa.toString(),
+    })),
     labItems: labItems.map(item => ({ id: item.id, orderId: item.orderId, orderReference: item.order.reference, patientId: item.order.patientId, testName: item.testName, pricePaisa: item.labTest.pricePaisa?.toString() ?? null }))
   };
 }
@@ -170,7 +207,9 @@ function sameInvoiceRequest(row: InvoiceRow, input: z.infer<typeof createInvoice
 }
 
 function sameIntegratedRequest(row: InvoiceRow, input: z.infer<typeof createIntegratedInvoiceSchema>) {
-  if (row.category !== input.category) return false;
+  if (row.category !== input.category || row.discountPaisa !== BigInt(input.discountPaisa) || row.discountReason !== (input.discountReason?.trim() || null)) return false;
+  if ((input.patientId && row.patientId !== input.patientId) || (input.branchId && row.branchId !== input.branchId)) return false;
+  if (input.category !== "LAB" && row.visitId !== (input.visitId ?? null)) return false;
   if (input.category === "LAB") {
     if (row.lines.length !== input.labOrderItemIds.length) return false;
     if (row.branchId !== input.branchId || row.patientId !== input.patientId || row.visitId !== null) return false;
@@ -203,6 +242,8 @@ export async function createIntegratedInvoice(access: AccessContext, input: z.in
   if (input.category !== "LAB" && new Set(input.lines.map(line => line.treatmentItemId).filter(Boolean)).size !== input.lines.filter(line => line.treatmentItemId).length) throw new BillingError("A procedure can appear only once on an invoice.");
   const inputVisitId = "visitId" in input ? input.visitId : undefined;
   const visit = inputVisitId ? await prisma.visit.findUnique({ where: { id: inputVisitId }, select: { id: true, branchId: true, patientId: true } }) : null;
+  if (inputVisitId && !visit) throw new BillingError("Visit not found.", 404);
+  if ("visitId" in input && input.visitId && (!visit || (input.patientId && input.patientId !== visit.patientId) || (input.branchId && input.branchId !== visit.branchId))) throw new BillingError("Choose a visit for the selected patient and branch.");
   const branchId = input.branchId ?? visit?.branchId;
   const patientId = input.patientId ?? visit?.patientId;
   if (!branchId || !patientId) throw new BillingError("Branch and patient are required.", 400);
@@ -223,6 +264,7 @@ export async function createIntegratedInvoice(access: AccessContext, input: z.in
       if (input.category !== "LAB") for (const line of input.lines) {
         const price = await tx.branchPrice.findUnique({ where: { branchId_serviceId: { branchId, serviceId: line.serviceId } }, select: { amountPaisa: true, service: { select: { active: true, code: true, name: true } } } });
         if (!price?.service.active) throw new BillingError("A selected service has no active branch price.", 409);
+        if (line.treatmentItemId && !visit) throw new BillingError("Choose the visit for this procedure.");
         if (line.treatmentItemId && visit) {
           if (line.quantity !== 1) throw new BillingError("A performed procedure must have quantity one.");
           const item = await tx.treatmentItem.findUnique({ where: { id: line.treatmentItemId }, select: { serviceId: true, status: true, plan: { select: { visitId: true, branchId: true, patientId: true } } } });
@@ -271,6 +313,8 @@ export async function createInvoice(access: AccessContext, input: z.infer<typeof
   const existing = await prisma.invoice.findUnique({ where: { idempotencyKey: input.idempotencyKey }, include: invoiceInclude });
   if (existing) { ensureBranch(access, existing.branchId); if (!sameInvoiceRequest(existing, input)) throw new BillingError("This request key was used for a different invoice.", 409); return serializeInvoice(existing); }
   const visit = input.visitId ? await prisma.visit.findUnique({ where: { id: input.visitId }, select: { id: true, branchId: true, patientId: true } }) : null;
+  if (input.visitId && !visit) throw new BillingError("Visit not found.", 404);
+  if (visit && ((input.patientId && input.patientId !== visit.patientId) || (input.branchId && input.branchId !== visit.branchId))) throw new BillingError("Choose the matching visit.");
   const branchId = input.branchId ?? visit?.branchId;
   const patientId = input.patientId ?? visit?.patientId;
   if (!branchId || !patientId) throw new BillingError("Branch and patient are required.", 400);

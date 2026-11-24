@@ -5,9 +5,12 @@ import "@/components/brand/hero-visual.css";
 import {
   BranchCards,
   SectionHeading,
-  ServiceCards,
   VisitCTA,
 } from "@/components/ui/public-sections";
+import {
+  ServicesInfiniteMarquee,
+  CertifiedDentistsSection,
+} from "@/components/public/public-landing-enhancements";
 import { faqs } from "@/data/fixtures/public";
 
 export const dynamic = "force-dynamic";
@@ -61,6 +64,7 @@ export default function HomePage() {
           </div>
         </div>
       </HeroSection>
+
       <div className="care-strip container">
         <div className="care-strip-card">
           <Icon name="tooth" />
@@ -91,23 +95,37 @@ export default function HomePage() {
           </div>
         </div>
       </div>
+
+      {/* Services Section with Infinite Scrolling Cards */}
       <section className="section container">
         <div className="section-top">
           <SectionHeading
             eyebrow="OUR SERVICES"
-            title="Different needs. The same care."
-            description="Find a starting point for your next conversation with a dentist."
+            title="Comprehensive Dental Care for the Whole Family"
+            description="Explore our specialized services. Seamless automatic marquee - hover to pause."
           />
           <Link className="text-link" href="/services">
             View all services <Icon name="outward" />
           </Link>
         </div>
-        <ServiceCards />
-        <p className="draft-caption">
-          Preview service catalogue · Availability will be confirmed by the
-          clinic.
-        </p>
+        <ServicesInfiniteMarquee />
       </section>
+
+      {/* Certified Dentists & Specialists Section */}
+      <section className="section container">
+        <div className="section-top">
+          <SectionHeading
+            eyebrow="CERTIFIED DENTISTS & SPECIALISTS"
+            title="Experienced Dental Specialists You Can Trust"
+            description="Our team of certified dental surgeons, orthodontists, and periodontists registered with the Nepal Medical Council (NMC)."
+          />
+          <Link className="text-link" href="/book">
+            Book consultation <Icon name="outward" />
+          </Link>
+        </div>
+        <CertifiedDentistsSection />
+      </section>
+
       <section className="journey-section">
         <div className="container journey-layout">
           <div>
@@ -159,12 +177,13 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
       <section className="section container">
         <div className="section-top">
           <SectionHeading
             eyebrow="A PLACE FOR YOUR SMILE"
             title="Care, a little closer to home."
-            description="Explore the branch-finding experience. Locations below are illustrative."
+            description="Explore our multi-branch network across Butwal and Palpa Tansen."
           />
           <Link className="text-link" href="/branches">
             Explore branches <Icon name="outward" />
@@ -172,6 +191,7 @@ export default function HomePage() {
         </div>
         <BranchCards />
       </section>
+
       <section id="questions" className="section container faq-layout">
         <SectionHeading
           eyebrow="A LITTLE CLARITY"
@@ -190,6 +210,7 @@ export default function HomePage() {
           ))}
         </div>
       </section>
+
       <VisitCTA />
     </>
   );

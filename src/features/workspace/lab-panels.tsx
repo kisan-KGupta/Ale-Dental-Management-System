@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { Layers, Plus, Edit2, CheckCircle2, AlertCircle } from "lucide-react";
 import "./live-lab-orders.css";
 
@@ -10,6 +11,7 @@ export type Panel = {
   code: string | null;
   testIds: string[];
   testNames: string[];
+  subheadings?: Record<string, string>;
   active: boolean;
   updatedAt: string;
 };
@@ -25,11 +27,13 @@ export function LabPanels({
   initialPanels: Panel[];
   canWrite: boolean;
 }) {
+  const router = useRouter();
   const [panels, setPanels] = useState(initialPanels);
   const [editing, setEditing] = useState<Panel | null>(null);
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [testIds, setTestIds] = useState<string[]>([]);
+  const [subheadings, setSubheadings] = useState<Record<string, string>>({});
   const [active, setActive] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -38,6 +42,8 @@ export function LabPanels({
 
   function edit(panel: Panel) {
     setEditing(panel);
+    setSubheadings(panel.subheadings ?? {});
+    setPanelSearch("");
     setName(panel.name);
     setCode(panel.code ?? "");
     setTestIds(panel.testIds);
@@ -47,6 +53,8 @@ export function LabPanels({
 
   function clear() {
     setEditing(null);
+    setSubheadings({});
+    setPanelSearch("");
     setName("");
     setCode("");
     setTestIds([]);
@@ -67,6 +75,7 @@ export function LabPanels({
           name,
           code,
           testIds,
+          subheadings: Object.fromEntries(testIds.map(id => [id, subheadings[id] ?? ""])),
           active,
           ...(editing ? { id: editing.id, expectedUpdatedAt: editing.updatedAt } : {}),
         }),
@@ -80,6 +89,7 @@ export function LabPanels({
       const result = await list.json();
       if (!list.ok) throw new Error(result.error || "Could not refresh panels.");
       setPanels(result.panels);
+      router.refresh();
       clear();
       setNotice(`Lab panel ${body.id ? "saved" : "updated"}.`);
     } catch (cause) {
@@ -207,7 +217,7 @@ export function LabPanels({
 
           <div className="lims-form-row">
             <label>
-              Panel name
+              Panel name / report heading
               <input
                 required
                 minLength={2}
@@ -238,6 +248,7 @@ export function LabPanels({
             </legend>
 
             <input
+              aria-label="Filter tests to include"
               type="text"
               className="lims-test-search"
               placeholder="Search tests to include..."
@@ -276,6 +287,26 @@ export function LabPanels({
             </div>
           </fieldset>
 
+          {testIds.length > 0 && <fieldset className="lims-tests-section">
+            <legend>Report order and subheadings</legend>
+            <datalist id="lab-panel-subheadings">
+              {[...new Set(["Differential Leukocytes Count", "RBC Indices", ...Object.values(subheadings)])].filter(Boolean).map(text => <option key={text} value={text} />)}
+            </datalist>
+            {testIds.map((id, index) => {
+              const testName = tests.find(test => test.id === id)?.name ?? editing?.testNames[editing.testIds.indexOf(id)] ?? id;
+              return <div className="lab-panel-member" key={id}>
+                <label>{index + 1}. {testName}
+                  <input list="lab-panel-subheadings" maxLength={100} placeholder="Subheading (optional)"
+                    value={subheadings[id] ?? ""} onChange={event => setSubheadings({ ...subheadings, [id]: event.target.value })} />
+                </label>
+                <button type="button" disabled={index === 0} aria-label={`Move ${testName} up`} onClick={() => {
+                  const next = [...testIds];
+                  [next[index - 1], next[index]] = [next[index], next[index - 1]];
+                  setTestIds(next);
+                }}>Move up</button>
+              </div>;
+            })}
+          </fieldset>}
           <label className="lab-orders-check" style={{ flexDirection: "row", alignItems: "center", gap: "8px", margin: "4px 0" }}>
             <input
               type="checkbox"

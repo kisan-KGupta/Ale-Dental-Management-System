@@ -10,6 +10,7 @@ export async function GET(request: Request) {
     const input = listVisitsSchema.parse({
       branchId: url.searchParams.get("branchId") ?? undefined,
       patientId: url.searchParams.get("patientId") ?? undefined,
+      doctorId: url.searchParams.get("doctorId") ?? undefined,
       date: url.searchParams.get("date") ?? undefined,
     });
     const access = await requireAccess(request.headers, "clinical.read", input.branchId);
@@ -20,7 +21,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const input = createVisitSchema.parse(await request.json());
-    const access = await requireAccess(request.headers, "clinical.write");
+    const access = await requireAccess(request.headers, ["appointments.write", "clinical.write"]);
     const visit = await createVisit(access, input);
     return Response.json({ visit }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) { return errorResponse(error); }

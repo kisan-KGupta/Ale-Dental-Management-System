@@ -5,12 +5,14 @@ import { expect, test, type Page } from "@playwright/test";
 import { Client } from "pg";
 import { submitStaffSignIn } from "./support/staff-sign-in";
 
-const db = new Client({ connectionString: process.env.DATABASE_URL });
+let db: Client;
 const password = "SyntheticLabJourney!123456789";
 const ids = { admin: randomUUID(), receptionist: randomUUID(), technician: randomUUID(), verifier: randomUUID(), dentist: randomUUID(), foreign: randomUUID() };
 const patientId = randomUUID(), doctorProfileId = randomUUID(), visitId = randomUUID(), serviceId = randomUUID();
 const patientName = `Synthetic lab journey ${randomUUID().slice(0, 8)}`;
 const testName = `Synthetic lab browser ${randomUUID().slice(0, 8)}`;
+const panelName = "Synthetic CBC " + patientId.slice(0, 8);
+const requestId = randomUUID();
 let branchId = "", foreignBranchId = "", orderId = "";
 
 async function signIn(page: Page, userId: string) {
@@ -25,7 +27,8 @@ async function signIn(page: Page, userId: string) {
   await page.getByRole("tab", { name: "All Workflows", exact: true }).click();
 }
 
-test.beforeAll(async () => {
+test.beforeEach(async () => {
+  db = new Client({ connectionString: process.env.DATABASE_URL });
   await db.connect();
   branchId = (await db.query('SELECT id FROM "Branch" WHERE code=$1', ["ALE-BTL-01"])).rows[0].id;
   foreignBranchId = (await db.query('SELECT id FROM "Branch" WHERE code=$1', ["ALE-BTL-02"])).rows[0].id;
@@ -44,7 +47,7 @@ test.beforeAll(async () => {
   await db.query('INSERT INTO "BranchPrice" ("branchId","serviceId","amountPaisa","updatedAt") VALUES ($1,$2,$3,NOW())', [branchId, serviceId, 75000]);
 });
 
-test.afterAll(async () => {
+test.afterEach(async () => {
   const userIds = Object.values(ids);
   const invoices = (await db.query('SELECT id FROM "Invoice" WHERE "patientId"=$1', [patientId])).rows.map(row => row.id);
   const payments = (await db.query('SELECT id FROM "Payment" WHERE "patientId"=$1', [patientId])).rows.map(row => row.id);
@@ -57,9 +60,16 @@ test.afterAll(async () => {
   await db.query('DELETE FROM "LabOrderEvent" WHERE "orderId" IN (SELECT id FROM "LabOrder" WHERE "patientId"=$1)', [patientId]);
   await db.query('DELETE FROM "LabOrderItem" WHERE "orderId" IN (SELECT id FROM "LabOrder" WHERE "patientId"=$1)', [patientId]);
   await db.query('DELETE FROM "LabOrder" WHERE "patientId"=$1', [patientId]);
+  await db.query(`DELETE FROM "DispenseRecord" WHERE data->>'patientId'=$1`, [patientId]);
+  await db.query('DELETE FROM "PrescriptionItem" WHERE "prescriptionId" IN (SELECT id FROM "Prescription" WHERE "patientId"=$1)', [patientId]);
+  await db.query('DELETE FROM "Prescription" WHERE "patientId"=$1', [patientId]);
   await db.query('DELETE FROM "Visit" WHERE id=$1', [visitId]);
   await db.query('DELETE FROM "BranchPrice" WHERE "branchId"=$1 AND "serviceId"=$2', [branchId, serviceId]);
   await db.query('DELETE FROM "Service" WHERE id=$1', [serviceId]);
+  await db.query('DELETE FROM "Appointment" WHERE "patientId"=$1', [patientId]);
+  await db.query('DELETE FROM "AppointmentRequest" WHERE id=$1', [requestId]);
+  await db.query('DELETE FROM "LabPanelTest" WHERE "panelId" IN (SELECT id FROM "LabPanel" WHERE name=$1 AND "branchId"=$2)', [panelName, branchId]);
+  await db.query('DELETE FROM "LabPanel" WHERE name=$1 AND "branchId"=$2', [panelName, branchId]);
   await db.query('DELETE FROM "LabTest" WHERE name=$1', [testName]);
   await db.query('DELETE FROM "BranchPatient" WHERE "patientId"=$1', [patientId]);
   await db.query('DELETE FROM "Patient" WHERE id=$1', [patientId]);
@@ -71,38 +81,45 @@ test.afterAll(async () => {
 });
 
 test("lab order to released report and branch-safe dental/lab billing", async ({ page, context }) => {
-  test.setTimeout(180000);
+  test.setTimeout(360000);
+  page.setDefaultTimeout(30000);
   await signIn(page, ids.admin);
   await page.getByLabel("Test name").fill(testName);
   await page.getByRole("combobox", { name: /^Department/ }).selectOption("Other");
   await page.getByLabel("Price (NPR, optional)").fill("250.00");
   await page.getByRole("button", { name: "Save lab test" }).click();
   await expect(page.getByRole("status")).toHaveText("Lab test saved.");
+  const panelForm = page.locator("form").filter({ has: page.getByRole("button", {name:"Save panel"}) });
+  await panelForm.getByLabel("Panel name / report heading").fill(panelName);
+  await panelForm.getByLabel("Filter tests to include").fill(testName);
+  await panelForm.getByRole("checkbox", {name:testName}).check();
+  await panelForm.getByPlaceholder("Subheading (optional)").fill("RBC Indices");
+  await panelForm.getByRole("button", {name:"Save panel"}).click();
+  await expect(panelForm.getByRole("button", {name:"Save panel"})).toBeDisabled();
   const orderForm = page.getByRole("heading", { name: "New lab order" }).locator("..").locator("form");
   await expect(orderForm.getByRole("checkbox", { name: new RegExp(testName) })).toBeVisible({ timeout: 10000 });
   await orderForm.getByLabel("Registered patient").selectOption(patientId);
   await orderForm.getByLabel("Referring dentist").selectOption(doctorProfileId);
-  await orderForm.getByRole("checkbox", { name: new RegExp(testName) }).check();
+  await orderForm.getByLabel("Filter panels").fill(panelName);
+  await orderForm.getByRole("checkbox", { name: new RegExp(panelName) }).check();
   await orderForm.getByRole("button", { name: "Save lab order" }).click();
-  await expect(page.getByText(/Lab order LAB-.* saved\./)).toBeVisible();
+  await expect(page.getByText(/Lab order LAB-.* saved\./)).toBeVisible({timeout:45000});
   orderId = (await db.query('SELECT id FROM "LabOrder" WHERE "patientId"=$1', [patientId])).rows[0].id;
   const itemId = (await db.query('SELECT id FROM "LabOrderItem" WHERE "orderId"=$1', [orderId])).rows[0].id;
 
   await signIn(page, ids.receptionist);
-  await page.getByRole("tab", { name: /Collection/ }).click();
+  await page.getByRole("tab", { name: /^Sample Collection \d/ }).click();
   await page.getByRole("row").filter({ hasText: patientName }).getByRole("button", { name: "Collect Sample" }).click();
   await expect(page.getByRole("status")).toContainText("updated to sample collected", { timeout: 15000 });
 
   await signIn(page, ids.technician);
-  await page.getByRole("tab", { name: /Result/ }).click();
+  await page.getByRole("tab", { name: /^Result Entry/ }).click();
   await page.getByRole("button", { name: new RegExp(patientName) }).click();
-  await page.getByRole("button", { name: "Start processing" }).click();
-  await expect(page.getByRole("status")).toContainText("updated to in progress", { timeout: 15000 });
-  await page.getByLabel("Result Value *").fill("Synthetic textual result");
-  await page.getByRole("button", { name: "Save Result Revision" }).click();
-  await expect(page.getByRole("status")).toContainText("Draft result saved", { timeout: 15000 });
-  await page.getByRole("button", { name: "Submit All for Verification" }).click();
-  await expect(page.getByRole("status")).toContainText("updated to results entered", { timeout: 15000 });
+  await expect(page.locator(".worksheet-table .panel-heading")).toHaveText(panelName);
+  await expect(page.locator(".worksheet-table .panel-subheading")).toHaveText("RBC Indices");
+  await page.getByPlaceholder(/Type finding/).fill("Synthetic textual result");
+  await page.getByRole("button", {name:/Save & Submit All/}).click();
+  await expect(page.getByRole("status")).toContainText("submitted", {timeout:30000});
   const illegalVerify = await context.request.patch(`/api/lab/orders/${orderId}`, { data: { status: "VERIFIED" } });
   expect(illegalVerify.status()).toBe(403);
 
@@ -112,13 +129,13 @@ test("lab order to released report and branch-safe dental/lab billing", async ({
   await expect(page.getByRole("status")).toContainText("updated to verified", { timeout: 15000 });
   await page.getByRole("row").filter({ hasText: patientName }).getByRole("button", { name: "Release Final Report" }).click();
   await expect(page.getByRole("status")).toContainText("updated to released", { timeout: 15000 });
-  await page.getByRole("tab", { name: /Released Reports|Reports/ }).click();
+  await page.getByRole("tab", { name: /^Released Reports/ }).click();
   await page.getByRole("row").filter({ hasText: patientName }).getByRole("link", { name: "View / Print Report" }).click();
   await expect(page).toHaveURL(new RegExp(`/app/live-lab/reports/${orderId}`), { timeout: 20000 });
-  await expect(page.getByText("LABORATORY REPORT")).toBeVisible({ timeout: 20000 });
+  await expect(page.locator(".official-lab-report-sheet")).toContainText(patientName);
   await expect(page.getByText("Synthetic textual result")).toBeVisible();
   await page.emulateMedia({ media: "print" });
-  await expect(page.locator(".lab-report-sheet")).toBeVisible();
+  await expect(page.locator(".official-lab-report-sheet")).toBeVisible();
   await expect(page.getByRole("button", { name: "Print released report" })).toBeHidden();
   await page.emulateMedia({ media: "screen" });
   const token = (await db.query('SELECT "qrToken" FROM "LabOrder" WHERE id=$1', [orderId])).rows[0].qrToken as string;
@@ -140,32 +157,107 @@ test("lab order to released report and branch-safe dental/lab billing", async ({
   expect(foreignResponse?.status()).toBe(403);
 
   await signIn(page, ids.receptionist);
-  await page.goto("/app/live-billing");
-  const invoiceForm = page.getByRole("region", { name: "Create invoice" });
-  await invoiceForm.getByLabel("Invoice type").selectOption("LAB");
-  await invoiceForm.getByLabel("Registered patient").selectOption(patientId);
-  await invoiceForm.getByRole("checkbox", { name: new RegExp(testName) }).check();
-  await invoiceForm.getByRole("button", { name: "Create invoice" }).click();
-  await expect(page.getByRole("status")).toContainText("Invoice INV-");
-  await expect(page.getByRole("region", { name: "Invoice details" })).toContainText("NPR 250.00");
-  await page.getByRole("button", { name: "Preview invoice print" }).click();
-  await expect(page.getByRole("region", { name: "Invoice print view" })).toContainText("LAB");
-  await page.getByRole("button", { name: "Close preview" }).click();
-  await page.getByLabel("Amount received (NPR)").fill("100.00");
-  await page.getByRole("button", { name: "Record payment" }).click();
-  await expect(page.getByRole("region", { name: "Payment receipt" })).toContainText("NPR 100.00");
-  await invoiceForm.getByLabel("Invoice type").selectOption("DENTAL");
-  await invoiceForm.getByLabel("Registered patient").selectOption(patientId);
-  await invoiceForm.getByLabel("Patient visit").selectOption(visitId);
-  await invoiceForm.getByLabel("Service").selectOption(serviceId);
-  await invoiceForm.getByRole("button", { name: "Add service line" }).click();
-  await invoiceForm.getByRole("button", { name: "Create invoice" }).click();
-  await expect(page.getByRole("status")).toContainText("Invoice INV-");
-  await page.getByRole("button", { name: "Preview combined statement" }).click();
-  await expect(page.getByRole("region", { name: "Dental and lab statement print view" })).toContainText("NPR 1,000.00");
+  const billing = "/app/live-billing?" + new URLSearchParams({ branchId, patientId });
+  await page.goto(billing + "&category=LAB");
+  await page.getByRole("checkbox", { name: new RegExp(testName) }).check();
+  await page.locator(".tendered-input").fill("100");
+  await page.getByRole("button", {name:"Issue & print"}).click();
+  await expect(page.locator(".official-invoice-sheet")).toContainText("NPR 250.00", {timeout:30000});
+  const choice = page.getByLabel("A4 documents");
+  await choice.selectOption("reports");
+  await expect(page.locator(".official-invoice-sheet")).toHaveCount(0);
+  await expect(page.locator(".official-lab-report-sheet")).toContainText("RBC Indices");
+  await choice.selectOption("both");
+  await page.emulateMedia({media:"print"});
+  await expect(page.locator(".official-invoice-sheet")).toBeVisible();
+  await expect(page.locator(".official-lab-report-sheet")).toBeVisible();
+  await page.pdf({path:test.info().outputPath("combined-a4.pdf"), preferCSSPageSize:true});
+  await page.emulateMedia({media:"screen"});
+  await page.goto(billing);
+  await expect(page.locator(".tendered-input")).toBeDisabled();
+  await page.locator(".procedure-select").selectOption(serviceId);
+  await page.locator(".add-procedure-btn").click();
+  await page.getByRole("button",{name:"Credit / Due"}).click();
+  await page.getByRole("button",{name:"Save & Issue Bill"}).click();
+  await expect(page.locator(".invoice-detail-modal")).toContainText("NPR 750.00", {timeout:30000});
+  const savedStatement = await context.request.get("/api/billing/statement?" + new URLSearchParams({branchId,patientId}));
+  expect((await savedStatement.json()).statement).toMatchObject({totalPaisa:"100000",paidPaisa:"10000",outstandingPaisa:"90000"});
   const finances = await db.query('SELECT COUNT(DISTINCT i.id)::int AS invoices, SUM(i."totalPaisa")::text AS total, COALESCE((SELECT SUM("amountPaisa") FROM "Payment" WHERE "patientId"=$1),0)::text AS paid FROM "Invoice" i WHERE i."patientId"=$1', [patientId]);
   expect(finances.rows[0]).toMatchObject({ invoices: 2, total: "100000", paid: "10000" });
   expect((await db.query('SELECT COUNT(*)::int AS count FROM "InvoiceLine" WHERE "labOrderItemId"=$1', [itemId])).rows[0].count).toBe(1);
   expect((await db.query('SELECT COUNT(*)::int AS count FROM "PaymentAllocation" WHERE "invoiceId" IN (SELECT id FROM "Invoice" WHERE "patientId"=$1)', [patientId])).rows[0].count).toBe(1);
   expect((await context.request.post("/api/invoices", { data: { category: "LAB", branchId, patientId, labOrderItemIds: [itemId], idempotencyKey: randomUUID() } })).status()).toBe(409);
+});
+test("saved visit, released lab finding and partial payment reconcile", async ({ page, context }) => {
+  test.setTimeout(240000);
+  const api = context.request;
+  async function staff(key: keyof typeof ids) {
+    await context.clearCookies();
+    const signInRequest = () => api.post("/api/auth/sign-in/email", { headers: { origin: new URL(test.info().project.use.baseURL!).origin }, data: { email: ids[key] + "@example.invalid", password } });
+    let login = await signInRequest();
+    if (login.status() === 429) {
+      const seconds = Number(login.headers()["retry-after"]) || 60;
+      await new Promise(resolve => setTimeout(resolve, (seconds + 1) * 1000));
+      login = await signInRequest();
+    }
+    expect(login.status()).toBe(200);
+  }
+  await staff("dentist");
+  const started = await api.patch("/api/visits/" + visitId, { data: { action: "start" } });
+  expect(started.ok(), await started.text()).toBeTruthy();
+  const consult = await api.post("/api/prescriptions/dispense", {data:{visitId,branchId,patientId,patientName,patientNumber:"Synthetic",medicines:[{name:"Training item", dosage:"Demo",frequency:"Demo",duration:"Demo",quantity:1}]}});
+  expect(consult.ok(), await consult.text()).toBeTruthy();
+  const item = (await consult.json()).item;
+  const history = await api.get("/api/prescriptions?visitId=" + visitId);
+  expect((await history.json()).prescriptions.map((rx:{id:string})=>rx.id)).toContain(item.prescriptionId);
+  await staff("admin");
+  const created = await api.post("/api/lab-tests", { data: { branchId, name: testName, department: "Other", price: "250.00", unit: "", referenceRange: "", method: "", active: true } });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const testId = (await db.query('SELECT id FROM "LabTest" WHERE name=$1',[testName])).rows[0].id;
+  const order = await api.post("/api/lab/orders", { data: { idempotencyKey: randomUUID(), branchId, patientId, referringDoctorId: doctorProfileId, visitId, testIds: [testId] } });
+  expect(order.ok(), await order.text()).toBeTruthy();
+  const saved = (await order.json()).order;
+  const path = "/api/lab/orders/" + saved.id;
+  await staff("receptionist");
+  expect((await api.patch(path, { data: { status: "SAMPLE_COLLECTED", sampleType: "Synthetic specimen" } })).ok()).toBeTruthy();
+  await staff("technician");
+  const result = await api.post(path + "/results", { data: { itemId: saved.items[0].id, value: "Synthetic result", flag: "HIGH" } });
+  expect(result.ok(), await result.text()).toBeTruthy();
+  expect((await api.patch(path,{ data:{ status:"RESULTS_ENTERED" } })).ok()).toBeTruthy();
+  await staff("verifier");
+  for (const status of ["VERIFIED","RELEASED"]) expect((await api.patch(path,{data:{status}})).ok()).toBeTruthy();
+  await page.goto("/app/live-lab/reports/" + saved.id);
+  await expect(page.locator(".flagged-row")).toContainText("Synthetic result");
+  await expect(page.locator(".report-bottom-signatures-grid")).toContainText("Synthetic verifier");
+  await staff("receptionist");
+  await page.goto("/app/live-billing?" + new URLSearchParams({ branchId, patientId, category:"LAB" }));
+  await page.getByRole("checkbox",{name:new RegExp(testName)}).check();
+  await page.locator(".tendered-input").fill("100.00");
+  await page.getByRole("button",{name:"Save & Issue Bill"}).click();
+  await expect(page.locator(".invoice-detail-modal")).toContainText(patientName, {timeout:30000});
+  const statement = await api.get("/api/billing/statement?" + new URLSearchParams({branchId, patientId}));
+  expect((await statement.json()).statement).toMatchObject({totalPaisa:"25000",paidPaisa:"10000",outstandingPaisa:"15000"});
+});
+
+test("reception confirms a website request and reloads the saved appointment", async ({ page }) => {
+  test.setTimeout(120000);
+  await db.query('UPDATE "Patient" SET phone=$1 WHERE id=$2', ["9800001234", patientId]);
+  await db.query('INSERT INTO "AppointmentRequest" (id,reference,"idempotencyKey","branchId","preferredDate","timePreference","patientName","patientPhone") VALUES ($1,$1,$1,$2,$3,$4,$5,$6)',
+    [requestId, branchId, "2036-12-15", "morning", patientName, "9800001234"]);
+  await signIn(page, ids.receptionist);
+  await page.goto("/app/live-appointments?branchId=" + branchId);
+  await page.locator(".request-cards article").filter({hasText:patientName}).getByRole("button", {name:"Review and book"}).click();
+  await expect(page.locator(".apt-selected-patient-name-row")).toContainText(patientName);
+  await page.getByLabel("Attending Doctor / Dentist").selectOption(doctorProfileId);
+  const confirm = page.getByRole("button", {name:"Confirm & Book"});
+  await expect(confirm).toBeDisabled();
+  const verification = page.locator("#apt-match-verified-checkbox");
+  await verification.check();
+  expect((await verification.boundingBox())!.width).toBeLessThan(30);
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
+  await expect(page.getByText("Website request confirmed and appointment booked.")).toBeVisible();
+  await page.reload();
+  expect((await db.query('SELECT status FROM "AppointmentRequest" WHERE id=$1',[requestId])).rows[0].status).toBe("CONFIRMED");
+  expect((await db.query('SELECT id FROM "Appointment" WHERE "patientId"=$1',[patientId])).rowCount).toBe(1);
 });

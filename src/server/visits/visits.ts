@@ -1,24 +1,27 @@
-import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { AccessError, type AccessContext } from "@/server/access/access";
 import { prisma } from "@/server/db/prisma";
+import {
+  createVisitSchema,
+  listVisitsSchema,
+  updateVisitSchema,
+  type CreateVisitInput,
+  type ListVisitsQuery,
+  type UpdateVisitInput,
+} from "./visits-schema";
+
+export {
+  createVisitSchema,
+  listVisitsSchema,
+  updateVisitSchema,
+  type CreateVisitInput,
+  type ListVisitsQuery,
+  type UpdateVisitInput,
+};
 
 export class VisitError extends Error {
   constructor(message: string, public readonly status: 400 | 404 | 409 = 400) { super(message); }
 }
-
-const idSchema = z.string().min(1).max(100);
-const dateSchema = z.iso.date();
-export const createVisitSchema = z.object({ appointmentId: idSchema });
-export const listVisitsSchema = z.object({
-  branchId: idSchema.optional(),
-  patientId: idSchema.optional(),
-  date: dateSchema.optional(),
-});
-export const updateVisitSchema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("start") }),
-  z.object({ action: z.literal("complete") }),
-]);
 
 const visitSelect = {
   id: true, branchId: true, patientId: true, doctorId: true, appointmentId: true,
@@ -39,6 +42,7 @@ export function serializeVisit(row: VisitRow) {
     patientName: row.registration.patient.name,
     doctorId: row.doctorId, doctorName: row.doctor.user.name,
     appointmentId: row.appointmentId,
+    type: row.appointmentId ? ("APPOINTMENT" as const) : ("WALK_IN" as const),
     date: row.visitDate.toISOString().slice(0, 10),
     startTime: row.appointment?.startTime.toISOString().slice(11, 16) ?? null,
     endTime: row.appointment?.endTime.toISOString().slice(11, 16) ?? null,
@@ -54,11 +58,14 @@ function assertBranch(access: AccessContext, branchId: string) {
   }
 }
 
-export async function listVisits(access: AccessContext, input: z.infer<typeof listVisitsSchema>) {
+export async function listVisits(access: AccessContext, input: ListVisitsQuery) {
+  const branchId = input.branchId ? input.branchId : access.branchId ?? undefined;
+  if (branchId) assertBranch(access, branchId);
   const rows = await prisma.visit.findMany({
     where: {
-      ...(access.branchId ? { branchId: access.branchId } : {}),
+      ...(branchId ? { branchId } : {}),
       ...(input.patientId ? { patientId: input.patientId } : {}),
+      ...(input.doctorId ? { doctorId: input.doctorId } : {}),
       ...(input.date ? { visitDate: new Date(`${input.date}T00:00:00.000Z`) } : {}),
     },
     select: visitSelect,
@@ -75,46 +82,143 @@ export async function getVisit(access: AccessContext, id: string) {
   return serializeVisit(row);
 }
 
-export async function createVisit(access: AccessContext, input: z.infer<typeof createVisitSchema>) {
-  const appointment = await prisma.appointment.findUnique({ where: { id: input.appointmentId } });
-  if (!appointment) throw new VisitError("Appointment not found.", 404);
-  assertBranch(access, appointment.branchId);
-  const existing = await prisma.visit.findUnique({ where: { appointmentId: appointment.id }, select: visitSelect });
-  if (existing) return serializeVisit(existing);
-  if (appointment.status !== "CHECKED_IN") {
-    throw new VisitError("Only a checked-in appointment can open a new visit.", 409);
-  }
-  try {
-    const row = await prisma.$transaction(async (tx) => {
-      const created = await tx.visit.create({
-        data: {
-          appointmentId: appointment.id, branchId: appointment.branchId,
-          patientId: appointment.patientId, doctorId: appointment.doctorId,
-          visitDate: appointment.date,
-        }, select: visitSelect,
-      });
-      await tx.auditEvent.create({ data: {
-        actorId: access.userId, branchId: appointment.branchId,
-        action: "visit.created", subject: "visit", subjectId: created.id,
-      } });
-      return created;
-    });
-    return serializeVisit(row);
-  } catch (error) {
-    // The unique appointment link is the concurrency boundary for retries.
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      const row = await prisma.visit.findUnique({ where: { appointmentId: appointment.id }, select: visitSelect });
-      if (row) return serializeVisit(row);
+export async function createVisit(access: AccessContext, input: CreateVisitInput) {
+  if ("appointmentId" in input) {
+    const appointment = await prisma.appointment.findUnique({ where: { id: input.appointmentId } });
+    if (!appointment) throw new VisitError("Appointment not found.", 404);
+    assertBranch(access, appointment.branchId);
+    const existing = await prisma.visit.findUnique({ where: { appointmentId: appointment.id }, select: visitSelect });
+    if (existing) return serializeVisit(existing);
+    if (appointment.status !== "CHECKED_IN") {
+      throw new VisitError("Only a checked-in appointment can open a new visit.", 409);
     }
-    throw error;
+    try {
+      const row = await prisma.$transaction(async (tx) => {
+        const created = await tx.visit.create({
+          data: {
+            appointmentId: appointment.id, branchId: appointment.branchId,
+            patientId: appointment.patientId, doctorId: appointment.doctorId,
+            visitDate: appointment.date,
+          }, select: visitSelect,
+        });
+        await tx.auditEvent.create({ data: {
+          actorId: access.userId, branchId: appointment.branchId,
+          action: "visit.created", subject: "visit", subjectId: created.id,
+        } });
+        return created;
+      });
+      return serializeVisit(row);
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        const row = await prisma.visit.findUnique({ where: { appointmentId: appointment.id }, select: visitSelect });
+        if (row) return serializeVisit(row);
+      }
+      throw error;
+    }
   }
+
+  // Walk-in visit flow
+  const branchId = input.branchId ?? access.branchId;
+  if (!branchId) throw new VisitError("Choose an active branch for the walk-in visit.", 400);
+  assertBranch(access, branchId);
+
+  const registration = await prisma.branchPatient.findUnique({
+    where: { branchId_patientId: { branchId, patientId: input.patientId }, patient: { active: true } },
+  });
+  if (!registration) throw new VisitError("Patient is not registered at this branch.", 404);
+
+  const doctor = await prisma.staffProfile.findFirst({
+    where: { id: input.doctorId, branchId, active: true },
+    select: { id: true },
+  });
+  if (!doctor) throw new VisitError("Dentist is not assigned to this branch.", 400);
+
+  const visitDate = input.visitDate
+    ? new Date(`${input.visitDate}T00:00:00.000Z`)
+    : new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`);
+
+  // Idempotency: return active uncompleted walk-in visit if one already exists for this patient & doctor today
+  const existingWalkIn = await prisma.visit.findFirst({
+    where: {
+      branchId,
+      patientId: input.patientId,
+      doctorId: input.doctorId,
+      appointmentId: null,
+      visitDate,
+      completedAt: null,
+    },
+    select: visitSelect,
+  });
+  if (existingWalkIn) return serializeVisit(existingWalkIn);
+
+  const row = await prisma.$transaction(async (tx) => {
+    const created = await tx.visit.create({
+      data: {
+        branchId,
+        patientId: input.patientId,
+        doctorId: input.doctorId,
+        appointmentId: null,
+        visitDate,
+      },
+      select: visitSelect,
+    });
+    await tx.auditEvent.create({
+      data: {
+        actorId: access.userId,
+        branchId,
+        action: "visit.created",
+        subject: "visit",
+        subjectId: created.id,
+      },
+    });
+    return created;
+  });
+  return serializeVisit(row);
 }
 
-export async function updateVisit(access: AccessContext, id: string, input: z.infer<typeof updateVisitSchema>) {
+export async function updateVisit(access: AccessContext, id: string, input: UpdateVisitInput) {
   const visit = await prisma.visit.findUnique({ where: { id } });
   if (!visit) throw new VisitError("Visit not found.", 404);
   assertBranch(access, visit.branchId);
-  if (!visit.appointmentId) throw new VisitError("This visit has no linked appointment.", 409);
+
+  if (input.action === "transfer") {
+    if (visit.completedAt) {
+      throw new VisitError("Completed visits cannot be transferred.", 409);
+    }
+    if (visit.doctorId === input.targetDoctorId) {
+      throw new VisitError("Select a different doctor to transfer this visit to.", 400);
+    }
+    const targetDoctor = await prisma.staffProfile.findFirst({
+      where: { id: input.targetDoctorId, branchId: visit.branchId, active: true },
+      include: { user: { select: { name: true } } },
+    });
+    if (!targetDoctor) {
+      throw new VisitError("Target doctor is not active at this branch.", 404);
+    }
+    return prisma.$transaction(async (tx) => {
+      await tx.visit.update({
+        where: { id },
+        data: { doctorId: targetDoctor.id },
+      });
+      if (visit.appointmentId) {
+        await tx.appointment.update({
+          where: { id: visit.appointmentId },
+          data: { doctorId: targetDoctor.id },
+        });
+      }
+      await tx.auditEvent.create({
+        data: {
+          actorId: access.userId,
+          branchId: visit.branchId,
+          action: "visit.transferred",
+          subject: "visit",
+          subjectId: id,
+        },
+      });
+      return serializeVisit(await tx.visit.findUniqueOrThrow({ where: { id }, select: visitSelect }));
+    });
+  }
+
   if (input.action === "start" && (visit.startedAt || visit.completedAt)) {
     throw new VisitError("Only a checked-in visit can be started.", 409);
   }
@@ -124,12 +228,14 @@ export async function updateVisit(access: AccessContext, id: string, input: z.in
   const expectedAppointmentStatus = input.action === "start" ? "CHECKED_IN" : "IN_TREATMENT";
   const nextAppointmentStatus = input.action === "start" ? "IN_TREATMENT" : "COMPLETED";
   return prisma.$transaction(async (tx) => {
-    const appointment = await tx.appointment.updateMany({
-      where: { id: visit.appointmentId!, branchId: visit.branchId, patientId: visit.patientId,
-        doctorId: visit.doctorId, status: expectedAppointmentStatus },
-      data: { status: nextAppointmentStatus },
-    });
-    if (appointment.count !== 1) throw new VisitError("The appointment changed. Refresh and try again.", 409);
+    if (visit.appointmentId) {
+      const appointment = await tx.appointment.updateMany({
+        where: { id: visit.appointmentId, branchId: visit.branchId, patientId: visit.patientId,
+          doctorId: visit.doctorId, status: expectedAppointmentStatus },
+        data: { status: nextAppointmentStatus },
+      });
+      if (appointment.count !== 1) throw new VisitError("The appointment changed. Refresh and try again.", 409);
+    }
     const changed = await tx.visit.updateMany({
       where: { id, branchId: visit.branchId,
         ...(input.action === "start" ? { startedAt: null, completedAt: null } : { startedAt: { not: null }, completedAt: null }) },

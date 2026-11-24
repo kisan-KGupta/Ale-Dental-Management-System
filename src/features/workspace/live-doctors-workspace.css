@@ -1,0 +1,78 @@
+/* ==========================================================================
+   Ale Dental ERP — Live Doctors Workspace Styles
+   Palette: Deep Blue (#24358b), Warm Orange (#f58220), Slate (#64748b)
+   ========================================================================== */
+
+.live-doctors-workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.live-doctors-nav-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #e2e8f0;
+  padding: 5px;
+  border-radius: 12px;
+  max-width: fit-content;
+}
+
+.doctors-nav-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 13.5px;
+  font-weight: 700;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.doctors-nav-tab:hover {
+  color: #1e293b;
+}
+
+.doctors-nav-tab.is-active {
+  background: #ffffff;
+  color: #24358b;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+}
+
+.doctors-tab-badge {
+  font-size: 11px;
+  font-weight: 750;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.doctors-tab-badge.green {
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #86efac;
+}
+
+.doctors-tab-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (max-width: 640px) {
+  .live-doctors-nav-bar {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    max-width: none;
+  }
+  .doctors-nav-tab {
+    width: 100%;
+    justify-content: center;
+  }
+}

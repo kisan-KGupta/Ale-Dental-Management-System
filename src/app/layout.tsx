@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { DemoSessionProvider } from "@/features/workspace/demo-session";
+import { LanguageProvider } from "@/lib/i18n/language-context";
 
 export const metadata: Metadata = {
   title: {
@@ -19,7 +20,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <DemoSessionProvider>{children}</DemoSessionProvider>
+        <DemoSessionProvider>
+          <LanguageProvider>{children}</LanguageProvider>
+        </DemoSessionProvider>
       </body>
     </html>
   );

@@ -1,0 +1,267 @@
+/* ==========================================================================
+   Ale Dental ERP — MediMaster MIS Report (Ref By Category Bill)
+   Matches medimastererp.com Reports / MIS Report / Ref By Category Bill
+   ========================================================================== */
+
+.mm-mis-wrapper {
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #dce4ec;
+  padding: 16px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: #1e293b;
+  margin-bottom: 24px;
+}
+
+/* TOP BREADCRUMB & REPORT TOOLBAR */
+.mm-mis-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.mm-mis-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.mm-mis-breadcrumb span.crumb {
+  color: #64748b;
+  font-weight: 500;
+}
+
+.mm-mis-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mm-date-badge {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mm-btn-mis {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.mm-btn-details {
+  background: #059669;
+  color: #ffffff;
+}
+.mm-btn-details:hover {
+  background: #047857;
+}
+
+.mm-btn-options {
+  background: #0d9488;
+  color: #ffffff;
+}
+.mm-btn-options:hover {
+  background: #0f766e;
+}
+
+.mm-btn-mis-refresh {
+  background: #0284c7;
+  color: #ffffff;
+}
+.mm-btn-mis-refresh:hover {
+  background: #0369a1;
+}
+
+.mm-btn-pdf {
+  background: #ef4444;
+  color: #ffffff;
+}
+.mm-btn-pdf:hover {
+  background: #dc2626;
+}
+
+.mm-btn-excel {
+  background: #0284c7;
+  color: #ffffff;
+}
+.mm-btn-excel:hover {
+  background: #0369a1;
+}
+
+.mm-btn-mis-print {
+  background: #ffffff;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
+.mm-btn-mis-print:hover {
+  background: #f8fafc;
+}
+
+/* MIS TABLE STYLES (Matching Image 5) */
+.mm-mis-table-wrapper {
+  overflow-x: auto;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+}
+
+.mm-mis-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+/* Main Table Header */
+.mm-mis-table thead th {
+  background: #172451; /* MediMaster deep navy header */
+  color: #ffffff;
+  font-weight: 700;
+  padding: 10px 12px;
+  text-align: left;
+  border: 1px solid #23346b;
+  white-space: nowrap;
+}
+
+.mm-mis-table thead th.text-right {
+  text-align: right;
+}
+
+/* Referral Header Row */
+.mm-tr-referral-header {
+  background: #f1f5f9;
+  font-weight: 750;
+  color: #172451;
+  border-top: 2px solid #cbd5e1;
+}
+
+.mm-tr-referral-header td {
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+/* Category Header Row */
+.mm-tr-category-header {
+  background: #ffffff;
+  font-weight: 700;
+  color: #334155;
+}
+
+.mm-tr-category-header td {
+  padding: 6px 12px 6px 28px;
+  font-size: 12.5px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+/* Item Data Rows */
+.mm-tr-item {
+  background: #ffffff;
+  color: #1e293b;
+}
+
+.mm-tr-item:hover {
+  background: #f8fafc;
+}
+
+.mm-tr-item td {
+  padding: 6px 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.mm-tr-item td.product-title {
+  padding-left: 44px;
+}
+
+.mm-tr-item td.text-right {
+  text-align: right;
+  font-family: monospace;
+}
+
+/* Subtotal Row */
+.mm-tr-subtotal {
+  background: #f8fafc;
+  font-style: italic;
+  font-weight: 700;
+  color: #334155;
+  border-top: 1px solid #cbd5e1;
+  border-bottom: 1px solid #cbd5e1;
+}
+
+.mm-tr-subtotal td {
+  padding: 6px 12px;
+}
+
+.mm-tr-subtotal td.text-right {
+  text-align: right;
+  font-family: monospace;
+  font-style: normal;
+}
+
+/* Partner Total Row */
+.mm-tr-partner-total {
+  background: #e2e8f0;
+  font-weight: 750;
+  color: #0f172a;
+  border-top: 1.5px solid #94a3b8;
+  border-bottom: 1.5px solid #94a3b8;
+}
+
+.mm-tr-partner-total td {
+  padding: 7px 12px;
+}
+
+.mm-tr-partner-total td.text-right {
+  text-align: right;
+  font-family: monospace;
+}
+
+/* Grand Total Row */
+.mm-tr-grand-total {
+  background: #172451; /* Dark navy bar matching image 5 */
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 13.5px;
+}
+
+.mm-tr-grand-total td {
+  padding: 10px 12px;
+  border: 1px solid #23346b;
+}
+
+.mm-tr-grand-total td.text-right {
+  text-align: right;
+  font-family: monospace;
+}
+
+/* Print Styles */
+@media print {
+  .mm-mis-toolbar,
+  .mm-mis-header button {
+    display: none !important;
+  }
+  .mm-mis-table thead th {
+    background: #0f172a !important;
+    color: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+  }
+}

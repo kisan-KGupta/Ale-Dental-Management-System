@@ -78,64 +78,154 @@
   line-height: 1.2;
 }
 
-/* LIMS Navigation Tabs - Clean, no ugly scrollbar */
-.lab-workspace-tabs {
+/* LIMS Navigation Tabs - Zero horizontal scrolling, intelligent responsive layout */
+.lab-navigation-container {
   display: flex;
-  align-items: center;
-  gap: 5px;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.lab-primary-nav-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 6px;
-  overflow-x: auto;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
-  scrollbar-width: none; /* Firefox */
-  -ms-overflow-style: none; /* IE/Edge */
-}
-
-.lab-workspace-tabs::-webkit-scrollbar {
-  display: none; /* Chrome/Safari/Brave */
 }
 
 .lab-tab {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  border: 0;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
   border-radius: 8px;
-  background: transparent;
-  color: #52627f;
-  font-size: 13px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 12.5px;
   font-weight: 650;
   cursor: pointer;
   white-space: nowrap;
   transition: all 0.15s ease;
+  flex: 1 1 auto;
+  min-width: max-content;
+}
+
+.lab-tab > span:first-of-type {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
 }
 
 .lab-tab:hover {
-  background: #f1f5f9;
+  background: #eef2ff;
   color: #172451;
+  border-color: #c7d2fe;
 }
 
 .lab-tab.active {
   background: #24358b;
+  border-color: #24358b;
   color: #ffffff;
   box-shadow: 0 2px 6px rgba(36, 53, 139, 0.28);
 }
 
 .lab-tab-badge {
-  padding: 1px 6px;
+  padding: 1px 5px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
-  background: rgba(0, 0, 0, 0.08);
+  background: rgba(0, 0, 0, 0.07);
   color: inherit;
+  flex-shrink: 0;
 }
 
 .lab-tab.active .lab-tab-badge {
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.25);
   color: #ffffff;
+}
+
+/* MediMaster desk subnavigation bar */
+.lab-medimaster-nav-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.lab-medimaster-badge-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  background: #e0f2fe;
+  border: 1px solid #bae6fd;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 750;
+  color: #0369a1;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-right: 4px;
+}
+
+.lab-subtab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.lab-subtab:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+  border-color: #94a3b8;
+}
+
+.lab-subtab.active {
+  background: #0284c7;
+  border-color: #0284c7;
+  color: #ffffff;
+  box-shadow: 0 2px 4px rgba(2, 132, 199, 0.25);
+}
+
+@media (max-width: 1200px) {
+  .lab-primary-nav-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+}
+
+@media (max-width: 640px) {
+  .lab-primary-nav-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .lab-medimaster-nav-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .lab-subtab {
+    justify-content: center;
+  }
 }
 
 /* Status & Feedback Alerts */
@@ -517,6 +607,22 @@
   vertical-align: middle;
 }
 
+.lab-table td strong {
+  display: block;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 3px;
+  line-height: 1.3;
+}
+
+.lab-table td small {
+  display: block;
+  font-size: 11.5px;
+  color: #64748b;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
 .lab-table tr:hover {
   background: #f8faff;
 }
@@ -761,11 +867,343 @@
   color: #0f172a;
 }
 
-.result-editor-card {
+.queue-list-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 12px;
+}
+
+.queue-list-head h4 {
+  margin: 0;
+  font-size: 15px;
+  color: #172451;
+  font-weight: 750;
+}
+
+.queue-list-head small {
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.queue-search-box {
+  position: relative;
+  margin-bottom: 12px;
+}
+
+.queue-search-ico {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.queue-search-input {
+  width: 100%;
+  padding: 8px 10px 8px 30px;
+  font-size: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #f8fafc;
+  outline: none;
+}
+
+.queue-search-input:focus {
+  border-color: #24358b;
   background: #ffffff;
+}
+
+.ord-ref-code {
+  font-family: monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: #24358b;
+}
+
+.ord-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 2px;
+  font-size: 11.5px;
+}
+
+.ord-tests-count {
+  color: #475569;
+}
+
+.ord-progress-tag {
+  background: #f1f5f9;
+  color: #475569;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ord-progress-tag.done {
+  background: #ecfdf5;
+  color: #059669;
+}
+
+/* Multi-Test Worksheet Card */
+.worksheet-card {
+  padding: 20px;
+  background: #ffffff;
+}
+
+.worksheet-top-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1.5px solid #f1f5f9;
+  margin-bottom: 18px;
+}
+
+.worksheet-patient-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.worksheet-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: #24358b;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 750;
+  flex-shrink: 0;
+}
+
+.worksheet-titles h4 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  color: #172451;
+  font-weight: 750;
+}
+
+.worksheet-meta-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #475569;
+  flex-wrap: wrap;
+}
+
+.auto-advance-pill {
+  display: inline-block;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+
+/* Worksheet Table */
+.worksheet-table-wrap {
+  overflow-x: auto;
   border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 22px;
+  border-radius: 8px;
+  margin-bottom: 18px;
+}
+
+.worksheet-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+}
+
+.worksheet-table th {
+  background: #f8fafc;
+  color: #334155;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 10px 12px;
+  border-bottom: 1.5px solid #cbd5e1;
+  white-space: nowrap;
+}
+
+.worksheet-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+}
+
+.worksheet-table tr.row-has-val {
+  background: #ffffff;
+}
+
+.worksheet-table tr.row-empty-val {
+  background: #fafafa;
+}
+
+.worksheet-table tr:hover {
+  background: #f1f5f9;
+}
+
+.ws-test-name {
+  color: #0f172a;
+  font-size: 13px;
+}
+
+.ws-dept-tag {
+  display: inline-block;
+  background: #e2e8f0;
+  color: #334155;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ws-input-field {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1.5px solid #94a3b8;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  background: #ffffff;
+  outline: none;
+  transition: all 0.15s ease;
+}
+
+.ws-input-field:focus {
+  border-color: #24358b;
+  box-shadow: 0 0 0 3px rgba(36, 53, 139, 0.12);
+}
+
+.ws-flag-dropdown {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #ffffff;
+  outline: none;
+}
+
+.ws-flag-dropdown.high {
+  border-color: #ef4444;
+  color: #b91c1c;
+  background: #fef2f2;
+}
+
+.ws-flag-dropdown.low {
+  border-color: #3b82f6;
+  color: #1d4ed8;
+  background: #eff6ff;
+}
+
+.ws-flag-dropdown.critical,
+.ws-flag-dropdown.abnormal {
+  border-color: #dc2626;
+  color: #991b1b;
+  background: #fee2e2;
+  font-weight: 750;
+}
+
+.ws-saved-rev {
+  background: #ecfdf5;
+  color: #047857;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.ws-pending-rev {
+  background: #fef3c7;
+  color: #92400e;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+/* Actions Bar */
+.worksheet-actions-bar {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding-top: 8px;
+}
+
+.ws-btn-save {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #24358b;
+  color: #ffffff;
+  padding: 10px 20px;
+  border-radius: 8px;
+  border: none;
+  font-size: 13.5px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ws-btn-save:hover:not(:disabled) {
+  background: #172451;
+  transform: translateY(-1px);
+}
+
+.ws-btn-submit {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #059669;
+  color: #ffffff;
+  padding: 10px 22px;
+  border-radius: 8px;
+  border: none;
+  font-size: 13.5px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ws-btn-submit:hover:not(:disabled) {
+  background: #047857;
+  transform: translateY(-1px);
+}
+
+.empty-order-selection {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  text-align: center;
+}
+
+.empty-order-selection h4 {
+  margin: 12px 0 6px;
+  color: #172451;
+}
+
+.empty-order-selection p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
 }
 
 .result-form {
@@ -999,3 +1437,14 @@
   }
 }
 
+
+.lab-navigation-container:has(.lab-more-tools) { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+.lab-navigation-container .lab-primary-nav-grid { display: flex; flex-flow: row nowrap; min-width: 0; overflow-x: auto; flex: 1; }
+.lab-primary-nav-grid .lab-tab { flex: 0 0 auto; white-space: nowrap; }
+.lab-more-tools { max-width: 9rem; border: 1px solid #c5cfe0; border-radius: .5rem; color: #24358b; background: white; padding: .55rem; }
+
+.lab-panel-member { display: flex; gap: .75rem; align-items: end; margin-block: .65rem; }
+.lab-panel-member label { flex: 1; }
+.lab-panel-member button { padding: .5rem; color: #24358b; }
+.panel-heading th { background: #eaf0fa; color: #172451; text-align: left; }
+.panel-subheading th { background: #fff4e8; color: #6c390a; text-align: left; }

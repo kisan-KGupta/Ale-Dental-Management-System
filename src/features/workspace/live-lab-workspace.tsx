@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useMemo, type FormEvent } from "react";
+import { Fragment, useState, useMemo, type FormEvent } from "react";
 import {
   AlertCircle,
   CheckCircle2,
@@ -18,14 +18,21 @@ import {
   Settings,
   ShieldCheck,
   TestTube,
-  Upload,
-  Wallet,
+  Save,
   X,
+  Tag,
 } from "lucide-react";
 import { LabPanels, type Panel } from "./lab-panels";
 import { FoundationCatalogue, type BranchRow, type LabRow } from "./foundation-catalogue";
 import { LiveLabOrders } from "./live-lab-orders";
 import { DataExportImportModal } from "./data-export-import-modal";
+
+import { MediMasterMisReport } from "./medimaster-mis-report";
+
+import { MediMasterInvestigationTodoList } from "./medimaster-investigation-todolist";
+import { MediMasterPriceList } from "./medimaster-price-list";
+import { SpecimenLabelPrint, type SpecimenLabelData } from "./lab-specimen-label-print";
+import { LabOrderDetailModal } from "./lab-order-detail-modal";
 import "./live-lab-workspace.css";
 import "./foundation.css";
 
@@ -48,21 +55,31 @@ export type LabOrderItem = {
   reference: string;
   patientId: string;
   patientName: string;
+  age?: number | null;
+  gender?: string | null;
+  patientNumber?: string | null;
   referringDoctorName: string;
   status: string;
   requestedAt: string;
+  updatedAt?: string | null;
   plannedCollectionDate?: string | null;
   sampleType?: string | null;
   notes?: string | null;
   items: {
     id: string;
     testName: string;
+    panelHeading?: string | null;
+    subheading?: string | null;
     department: string;
     billed: boolean;
+    unit?: string | null;
+    referenceRange?: string | null;
     latestResult: {
       value: string;
       flag: string | null;
       revision: number;
+      unit?: string | null;
+      referenceRange?: string | null;
     } | null;
   }[];
 };
@@ -100,7 +117,12 @@ type LabTab =
   | "verification"
   | "reports"
   | "catalogue"
-  | "billing";
+  | "billing"
+  | "medimaster-collection"
+  | "medimaster-todolist"
+  | "medimaster-billing"
+  | "medimaster-pricelist"
+  | "medimaster-mis";
 
 const npr = (value: string | null) =>
   value === null ? "Price not set" : `NPR ${(Number(value) / 100).toFixed(2)}`;
@@ -126,6 +148,7 @@ export function LiveLabWorkspace({
   const [orderSearch, setOrderSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [selectedOrderId, setSelectedOrderId] = useState("");
+  const [activeDetailOrder, setActiveDetailOrder] = useState<LabOrderItem | null>(null);
 
   // New Order Modal state
   const [newOrderModalOpen, setNewOrderModalOpen] = useState(false);
@@ -137,15 +160,18 @@ export function LiveLabWorkspace({
   const [collectionDate, setCollectionDate] = useState("");
   const [notes, setNotes] = useState("");
 
-  // Result entry state
+  // Result entry state & worksheet
   const [resultItemId, setResultItemId] = useState("");
   const [resultValue, setResultValue] = useState("");
   const [resultFlag, setResultFlag] = useState("");
+  const [worksheetResults, setWorksheetResults] = useState<Record<string, { value: string; flag: string }>>({});
+  const [resultsQueueSearch, setResultsQueueSearch] = useState("");
 
   // Async states
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [selectedSpecimenData, setSelectedSpecimenData] = useState<SpecimenLabelData | null>(null);
 
   const can = (permission: string) => permissions.includes(permission);
   const selectedOrder = orders.find((o) => o.id === selectedOrderId);
@@ -254,9 +280,38 @@ export function LiveLabWorkspace({
       setOverrideOrders((current) =>
         (current ?? initialOrders).map((order) => (order.id === body.order.id ? body.order : order))
       );
+      setActiveDetailOrder((curr) => (curr && curr.id === body.order.id ? body.order : curr));
       setNotice(`${body.order.reference} updated to ${status.replaceAll("_", " ").toLowerCase()}.`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not update status.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleDirectSaveResult(itemId: string, val: string, flag: string | null) {
+    if (!activeDetailOrder) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const body = await api(`/api/lab/orders/${activeDetailOrder.id}/results`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          itemId,
+          value: val,
+          flag,
+        }),
+      });
+
+      setOverrideOrders((current) =>
+        (current ?? initialOrders).map((order) => (order.id === body.order.id ? body.order : order))
+      );
+      setActiveDetailOrder(body.order);
+      setNotice(`Result saved for ${body.order.reference}.`);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not save result.");
     } finally {
       setBusy(false);
     }
@@ -287,6 +342,100 @@ export function LiveLabWorkspace({
       setNotice("Draft result saved. Verification is a separate authorized clinical step.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not save result.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Sync worksheet results when selectedOrder changes
+  useMemo(() => {
+    if (!selectedOrder) return;
+    const initial: Record<string, { value: string; flag: string }> = {};
+    for (const item of selectedOrder.items) {
+      initial[item.id] = {
+        value: item.latestResult?.value || "",
+        flag: item.latestResult?.flag || "",
+      };
+    }
+    setWorksheetResults(initial);
+  }, [selectedOrder?.id, selectedOrder?.updatedAt]);
+
+  function updateItemValue(itemId: string, value: string) {
+    setWorksheetResults((cur) => ({
+      ...cur,
+      [itemId]: {
+        value,
+        flag: cur[itemId]?.flag || "",
+      },
+    }));
+  }
+
+  function updateItemFlag(itemId: string, flag: string) {
+    setWorksheetResults((cur) => ({
+      ...cur,
+      [itemId]: {
+        value: cur[itemId]?.value || "",
+        flag,
+      },
+    }));
+  }
+
+  // Save all modified test values from the multi-test worksheet
+  async function handleSaveWorksheet(andSubmitForVerification = false) {
+    if (!selectedOrder) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      // 1. If status is SAMPLE_COLLECTED, auto-transition to IN_PROGRESS
+      if (selectedOrder.status === "SAMPLE_COLLECTED") {
+        await api(`/api/lab/orders/${selectedOrder.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: "IN_PROGRESS" }),
+        });
+      }
+
+      // 2. Save each test that has an entered value
+      let updatedOrder = selectedOrder;
+      let savedCount = 0;
+      for (const item of selectedOrder.items) {
+        const entry = worksheetResults[item.id];
+        if (entry && entry.value.trim() && (entry.value.trim() !== (item.latestResult?.value || "") || entry.flag !== (item.latestResult?.flag || ""))) {
+          const body = await api(`/api/lab/orders/${selectedOrder.id}/results`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              itemId: item.id,
+              value: entry.value.trim(),
+              flag: entry.flag || null,
+            }),
+          });
+          if (body?.order) {
+            updatedOrder = body.order;
+            savedCount++;
+          }
+        }
+      }
+
+      // 3. If user clicked "Save & Submit for Verification"
+      if (andSubmitForVerification) {
+        const vBody = await api(`/api/lab/orders/${selectedOrder.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: "RESULTS_ENTERED" }),
+        });
+        if (vBody?.order) updatedOrder = vBody.order;
+        setNotice(`✅ All ${selectedOrder.items.length} test findings recorded & submitted to Authorized Verification Queue!`);
+      } else {
+        setNotice(`✅ Test findings saved successfully (${savedCount > 0 ? `${savedCount} tests updated` : "Draft saved"}). Ready for verification.`);
+      }
+
+      setOverrideOrders((current) =>
+        (current ?? initialOrders).map((order) => (order.id === updatedOrder.id ? updatedOrder : order))
+      );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Failed to save lab findings.");
     } finally {
       setBusy(false);
     }
@@ -352,106 +501,107 @@ export function LiveLabWorkspace({
         </div>
       </div>
 
-      {/* LAB NAVIGATION TABS */}
-      <nav className="lab-workspace-tabs" role="tablist" aria-label="Laboratory Workflows">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "all"}
-          className={`lab-tab ${activeTab === "all" ? "active" : ""}`}
-          onClick={() => setActiveTab("all")}
-        >
-          <Microscope size={16} />
-          <span>All Workflows</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "overview"}
-          className={`lab-tab ${activeTab === "overview" ? "active" : ""}`}
-          onClick={() => setActiveTab("overview")}
-        >
-          <Microscope size={16} />
-          <span>Overview</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "orders"}
-          className={`lab-tab ${activeTab === "orders" ? "active" : ""}`}
-          onClick={() => setActiveTab("orders")}
-        >
-          <FileText size={16} />
-          <span>Orders</span>
-          <span className="lab-tab-badge">{orders.length}</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "collection"}
-          className={`lab-tab ${activeTab === "collection" ? "active" : ""}`}
-          onClick={() => setActiveTab("collection")}
-        >
-          <TestTube size={16} />
-          <span>Sample Collection</span>
-          <span className="lab-tab-badge">{metrics.samplePending}</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "results"}
-          className={`lab-tab ${activeTab === "results" ? "active" : ""}`}
-          onClick={() => setActiveTab("results")}
-        >
-          <FlaskConical size={16} />
-          <span>Result Entry</span>
-          <span className="lab-tab-badge">{metrics.inAnalysis}</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "verification"}
-          className={`lab-tab ${activeTab === "verification" ? "active" : ""}`}
-          onClick={() => setActiveTab("verification")}
-        >
-          <ShieldCheck size={16} />
-          <span>Verification</span>
-          <span className="lab-tab-badge">{metrics.needsVerification}</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "reports"}
-          className={`lab-tab ${activeTab === "reports" ? "active" : ""}`}
-          onClick={() => setActiveTab("reports")}
-        >
-          <FileCheck2 size={16} />
-          <span>Released Reports</span>
-          <span className="lab-tab-badge">{metrics.released}</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "catalogue"}
-          className={`lab-tab ${activeTab === "catalogue" ? "active" : ""}`}
-          onClick={() => setActiveTab("catalogue")}
-        >
-          <Settings size={16} />
-          <span>Tests & Panels</span>
-        </button>
-        {can("billing.read") && (
+      {/* LAB NAVIGATION CONTAINER - ZERO HORIZONTAL SCROLLING ON DESKTOP */}
+      <div className="lab-navigation-container" aria-label="Laboratory Workflows Navigation">
+        {/* PRIMARY LAB WORKFLOW TABS - 8 equal-width responsive grid tabs visible at once without scrolling */}
+        <nav className="lab-primary-nav-grid" role="tablist" aria-label="Primary Lab Workflows">
           <button
             type="button"
             role="tab"
-            aria-selected={activeTab === "billing"}
-            className={`lab-tab ${activeTab === "billing" ? "active" : ""}`}
-            onClick={() => setActiveTab("billing")}
+            aria-selected={activeTab === "all"}
+            className={`lab-tab ${activeTab === "all" ? "active" : ""}`}
+            onClick={() => setActiveTab("all")}
           >
-            <Wallet size={16} />
-            <span>Lab Billing</span>
+            <Microscope size={15} />
+            <span>All Workflows</span>
           </button>
-        )}
-      </nav>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "overview"}
+            className={`lab-tab ${activeTab === "overview" ? "active" : ""}`}
+            onClick={() => setActiveTab("overview")}
+          >
+            <Microscope size={15} />
+            <span>Overview</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "orders"}
+            className={`lab-tab ${activeTab === "orders" ? "active" : ""}`}
+            onClick={() => setActiveTab("orders")}
+          >
+            <FileText size={15} />
+            <span>Orders</span>
+            <span className="lab-tab-badge">{orders.length}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "collection"}
+            className={`lab-tab ${activeTab === "collection" ? "active" : ""}`}
+            onClick={() => setActiveTab("collection")}
+          >
+            <TestTube size={15} />
+            <span>Sample Collection</span>
+            <span className="lab-tab-badge">{metrics.samplePending}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "results"}
+            className={`lab-tab ${activeTab === "results" ? "active" : ""}`}
+            onClick={() => setActiveTab("results")}
+          >
+            <FlaskConical size={15} />
+            <span>Result Entry</span>
+            <span className="lab-tab-badge">{metrics.inAnalysis}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "verification"}
+            className={`lab-tab ${activeTab === "verification" ? "active" : ""}`}
+            onClick={() => setActiveTab("verification")}
+          >
+            <ShieldCheck size={15} />
+            <span>Verification</span>
+            <span className="lab-tab-badge">{metrics.needsVerification}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "reports"}
+            className={`lab-tab ${activeTab === "reports" ? "active" : ""}`}
+            onClick={() => setActiveTab("reports")}
+          >
+            <FileCheck2 size={15} />
+            <span>Released Reports</span>
+            <span className="lab-tab-badge">{metrics.released}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "catalogue"}
+            className={`lab-tab ${activeTab === "catalogue" ? "active" : ""}`}
+            onClick={() => setActiveTab("catalogue")}
+          >
+            <Settings size={15} />
+            <span>Tests & Panels</span>
+          </button>
+        </nav>
+        <select aria-label="More laboratory tools" className="lab-more-tools"
+          value={activeTab.startsWith("medimaster-") ? activeTab : ""}
+          onChange={event => setActiveTab(event.target.value as LabTab)}>
+          <option value="" disabled>More tools</option>
+          <option value="medimaster-collection">Collection list</option>
+          <option value="medimaster-todolist">Investigation list</option>
+          {can("billing.read") && <option value="medimaster-billing">Lab billing</option>}
+          <option value="medimaster-pricelist">Test price list</option>
+          <option value="medimaster-mis">Referral report</option>
+        </select>
+      </div>
 
       {/* FEEDBACK ALERTS */}
       {error && (
@@ -500,7 +650,7 @@ export function LiveLabWorkspace({
           </div>
 
           <LiveLabOrders
-            key={`${branchId}:${catalogueTests.map((t) => t.updatedAt).join(":")}`}
+            key={`${branchId}:${[...catalogueTests, ...cataloguePanels].map(t => t.updatedAt).join(":")}`}
             branches={branches.map((b) => ({ id: b.id, name: b.name }))}
             initialBranchId={branchId}
             initialOptions={initialOptions}
@@ -609,9 +759,9 @@ export function LiveLabWorkspace({
                               type="button"
                               className="btn-inspect"
                               onClick={() => {
+                                setActiveDetailOrder(ord);
                                 setSelectedOrderId(ord.id);
                                 setResultItemId(ord.items[0]?.id ?? "");
-                                setActiveTab("orders");
                               }}
                             >
                               Open
@@ -756,6 +906,7 @@ export function LiveLabWorkspace({
                               type="button"
                               className="btn-inspect"
                               onClick={() => {
+                                setActiveDetailOrder(ord);
                                 setSelectedOrderId(ord.id);
                                 setResultItemId(ord.items[0]?.id ?? "");
                               }}
@@ -808,34 +959,36 @@ export function LiveLabWorkspace({
 
                   {/* Actions according to lifecycle */}
                   <div className="lifecycle-actions">
-                    {selectedOrder.status === "REQUESTED" && can("lab.collect") && (
-                      <button
-                        type="button"
-                        className="cal-primary-btn"
-                        disabled={busy}
-                        onClick={() => void handleStatusChange(selectedOrder.id, "SAMPLE_COLLECTED")}
-                      >
-                        Record Sample Collection
-                      </button>
-                    )}
-                    {selectedOrder.status === "SAMPLE_COLLECTED" && can("lab.result") && (
+                    {(selectedOrder.status === "REQUESTED" || selectedOrder.status === "SAMPLE_COLLECTED") && can("lab.result") && (
                       <button
                         type="button"
                         className="cal-primary-btn"
                         disabled={busy}
                         onClick={() => void handleStatusChange(selectedOrder.id, "IN_PROGRESS")}
                       >
-                        Start Processing
+                        Start Test
                       </button>
                     )}
-                    {selectedOrder.status === "IN_PROGRESS" && can("lab.result") && (
+                    {selectedOrder.status === "REQUESTED" && can("lab.collect") && (
                       <button
                         type="button"
                         className="cal-primary-btn"
+                        style={{ background: "#475569" }}
                         disabled={busy}
-                        onClick={() => void handleStatusChange(selectedOrder.id, "RESULTS_ENTERED")}
+                        onClick={() => void handleStatusChange(selectedOrder.id, "SAMPLE_COLLECTED")}
                       >
-                        Submit Results for Verification
+                        Sample Collected
+                      </button>
+                    )}
+                    {(selectedOrder.status === "IN_PROGRESS" || selectedOrder.status === "RESULTS_ENTERED") && can("lab.result") && (
+                      <button
+                        type="button"
+                        className="cal-primary-btn"
+                        style={{ background: "#059669" }}
+                        disabled={busy}
+                        onClick={() => void handleStatusChange(selectedOrder.id, "RELEASED")}
+                      >
+                        Submit &amp; Finalize Result (Release)
                       </button>
                     )}
                     {selectedOrder.status === "RESULTS_ENTERED" && can("lab.verify") && (
@@ -946,14 +1099,40 @@ export function LiveLabWorkspace({
                         <td>{ord.plannedCollectionDate || "Immediate"}</td>
                         <td>
                           {can("lab.collect") ? (
-                            <button
-                              type="button"
-                              className="btn-collect"
-                              disabled={busy}
-                              onClick={() => void handleStatusChange(ord.id, "SAMPLE_COLLECTED")}
-                            >
-                              Collect Sample
-                            </button>
+                            <div style={{ display: "inline-flex", gap: "6px" }}>
+                              <button
+                                type="button"
+                                className="btn-collect"
+                                disabled={busy}
+                                onClick={() => void handleStatusChange(ord.id, "SAMPLE_COLLECTED")}
+                              >
+                                Collect Sample
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-collect"
+                                style={{ background: "#0284c7" }}
+                                title="Print 50mm x 30mm specimen tube sticker"
+                                onClick={() => {
+                                  setSelectedSpecimenData({
+                                    voucherNo: ord.reference,
+                                    miti: new Date(ord.requestedAt).toLocaleDateString("en-NP", { timeZone: "Asia/Kathmandu" }),
+                                    patientName: ord.patientName,
+                                    patientNumber: ord.patientNumber || "—",
+                                    age: ord.age == null ? "" : String(ord.age),
+                                    ageType: "Y",
+                                    gender: ord.gender || "",
+                                    sampleType: ord.sampleType || "—",
+                                    tests: ord.items.map((it) => it.testName),
+                                    referredBy: ord.referringDoctorName,
+                                    branchName: branches.find((b) => b.id === branchId)?.name,
+                                  });
+                                }}
+                              >
+                                <Tag size={12} style={{ marginRight: "3px" }} />
+                                Label
+                              </button>
+                            </div>
                           ) : (
                             <span>Awaiting technician</span>
                           )}
@@ -967,149 +1146,230 @@ export function LiveLabWorkspace({
         </div>
       )}
 
-      {/* TAB 4: RESULT ENTRY */}
+      {/* TAB 4: RESULT ENTRY & ANALYSIS WORKSHEET */}
       {activeTab === "results" && (
         <div className="lab-results-view">
           <div className="queue-header">
-            <h3>Result Entry & Analysis</h3>
-            <p>Enter test values and flags for collected samples before clinical verification.</p>
+            <div className="queue-header-titles">
+              <h3>Result Entry &amp; Investigation Worksheet</h3>
+              <p>Enter test findings, numeric values, and clinical flags across all ordered tests for collected specimens.</p>
+            </div>
+            <div className="queue-header-stats">
+              <span className="stats-tag in-analysis">
+                🧪 {orders.filter((o) => ["SAMPLE_COLLECTED", "IN_PROGRESS"].includes(o.status)).length} Orders in Queue
+              </span>
+            </div>
           </div>
 
           <div className="results-grid">
+            {/* LEFT: PROCESSING QUEUE */}
             <div className="queue-list-card">
-              <h4>Processing Queue ({orders.filter((o) => ["SAMPLE_COLLECTED", "IN_PROGRESS"].includes(o.status)).length})</h4>
+              <div className="queue-list-head">
+                <h4>Queue ({orders.filter((o) => ["SAMPLE_COLLECTED", "IN_PROGRESS"].includes(o.status)).length})</h4>
+                <small>Select order to load worksheet</small>
+              </div>
+
+              <div className="queue-search-box">
+                <Search size={14} className="queue-search-ico" />
+                <input
+                  type="text"
+                  placeholder="Filter by patient name or ref..."
+                  value={resultsQueueSearch}
+                  onChange={(e) => setResultsQueueSearch(e.target.value)}
+                  className="queue-search-input"
+                />
+              </div>
+
               {orders.filter((o) => ["SAMPLE_COLLECTED", "IN_PROGRESS"].includes(o.status)).length === 0 ? (
                 <p className="empty-notice">No orders currently awaiting result entry.</p>
               ) : (
                 <div className="order-items-scroll">
                   {orders
                     .filter((o) => ["SAMPLE_COLLECTED", "IN_PROGRESS"].includes(o.status))
-                    .map((ord) => (
-                      <button
-                        type="button"
-                        key={ord.id}
-                        className={`queue-order-item ${ord.id === selectedOrderId ? "active" : ""}`}
-                        onClick={() => {
-                          setSelectedOrderId(ord.id);
-                          setResultItemId(ord.items[0]?.id ?? "");
-                        }}
-                      >
-                        <div className="ord-top">
-                          <strong>{ord.reference}</strong>
-                          <span className={`status-pill ${ord.status.toLowerCase()}`}>
-                            {ord.status.replace("_", " ")}
-                          </span>
-                        </div>
-                        <div className="ord-pat">{ord.patientName}</div>
-                        <small>{ord.items.length} tests</small>
-                      </button>
-                    ))}
+                    .filter((o) => {
+                      if (!resultsQueueSearch.trim()) return true;
+                      const q = resultsQueueSearch.toLowerCase();
+                      return (
+                        o.patientName.toLowerCase().includes(q) ||
+                        o.reference.toLowerCase().includes(q) ||
+                        (o.patientNumber && o.patientNumber.toLowerCase().includes(q))
+                      );
+                    })
+                    .map((ord) => {
+                      const enteredCount = ord.items.filter((i) => i.latestResult?.value).length;
+                      const totalCount = ord.items.length;
+                      return (
+                        <button
+                          type="button"
+                          key={ord.id}
+                          className={`queue-order-item ${ord.id === selectedOrderId ? "active" : ""}`}
+                          onClick={() => {
+                            setSelectedOrderId(ord.id);
+                          }}
+                        >
+                          <div className="ord-top">
+                            <span className="ord-ref-code">{ord.reference}</span>
+                            <span className={`status-pill ${ord.status.toLowerCase()}`}>
+                              {ord.status === "SAMPLE_COLLECTED" ? "Sample Collected" : "In Analysis"}
+                            </span>
+                          </div>
+                          <div className="ord-pat">{ord.patientName}</div>
+                          <div className="ord-meta-row">
+                            <span className="ord-tests-count">{totalCount} tests</span>
+                            <span className={`ord-progress-tag ${enteredCount === totalCount ? "done" : ""}`}>
+                              {enteredCount}/{totalCount} entered
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
                 </div>
               )}
             </div>
 
-            {/* Result Editor */}
-            <div className="result-editor-card">
+            {/* RIGHT: MULTI-TEST WORKSHEET TABLE */}
+            <div className="result-editor-card worksheet-card">
               {selectedOrder ? (
                 <div>
-                  <h4>Result Entry for {selectedOrder.reference}</h4>
-                  <p>Patient: <strong>{selectedOrder.patientName}</strong></p>
-
-                  <form onSubmit={handleSaveResult} className="result-form">
-                    <div className="form-group">
-                      <label htmlFor="lab-result-test">Investigation Test</label>
-                      <select
-                        id="lab-result-test"
-                        value={resultItemId}
-                        onChange={(e) => setResultItemId(e.target.value)}
-                        required
-                      >
-                        {selectedOrder.items.map((it) => (
-                          <option key={it.id} value={it.id}>
-                            {it.testName} ({it.department})
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div className="form-row">
-                      <div className="form-group">
-                        <label htmlFor="lab-result-value">Result Value *</label>
-                        <input
-                          id="lab-result-value"
-                          type="text"
-                          required
-                          placeholder="e.g. 14.2 gm/dL, Negative, 120 mg/dL"
-                          value={resultValue}
-                          onChange={(e) => setResultValue(e.target.value)}
-                        />
+                  <div className="worksheet-top-banner">
+                    <div className="worksheet-patient-header">
+                      <div className="worksheet-avatar">
+                        {selectedOrder.patientName.charAt(0).toUpperCase()}
                       </div>
-
-                      <div className="form-group">
-                        <label htmlFor="lab-result-flag">Clinical Flag</label>
-                        <select
-                          id="lab-result-flag"
-                          value={resultFlag}
-                          onChange={(e) => setResultFlag(e.target.value)}
-                        >
-                          <option value="">No flag recorded</option>
-                          <option value="NORMAL">NORMAL</option>
-                          <option value="HIGH">HIGH</option>
-                          <option value="LOW">LOW</option>
-                          <option value="ABNORMAL">ABNORMAL</option>
-                          <option value="CRITICAL">CRITICAL</option>
-                        </select>
+                      <div className="worksheet-titles">
+                        <h4>
+                          Investigation Worksheet: <strong>{selectedOrder.reference}</strong>
+                        </h4>
+                        <div className="worksheet-meta-strip">
+                          <span>Patient: <strong>{selectedOrder.patientName}</strong></span>
+                          {selectedOrder.patientNumber && <span>· ID: {selectedOrder.patientNumber}</span>}
+                          <span>· Tests to enter: <strong>{selectedOrder.items.length} items</strong></span>
+                          <span>
+                            · Status:{" "}
+                            <strong className={`status-pill ${selectedOrder.status.toLowerCase()}`}>
+                              {selectedOrder.status === "SAMPLE_COLLECTED" ? "Sample Collected" : "In Analysis"}
+                            </strong>
+                          </span>
+                        </div>
                       </div>
                     </div>
 
-                    <div className="form-actions">
-                      <button
-                        type="submit"
-                        className="cal-primary-btn"
-                        disabled={busy || !resultValue.trim() || !can("lab.result") || selectedOrder.status !== "IN_PROGRESS"}
-                      >
-                        Save Result Revision
-                      </button>
-
-                      {selectedOrder.status === "SAMPLE_COLLECTED" && can("lab.result") && <button type="button" disabled={busy} onClick={() => void handleStatusChange(selectedOrder.id, "IN_PROGRESS")}>Start processing</button>}
-
-                      {selectedOrder.status === "IN_PROGRESS" && can("lab.result") && (
-                        <button
-                          type="button"
-                          className="btn-submit-verify"
-                          disabled={busy}
-                          onClick={() => void handleStatusChange(selectedOrder.id, "RESULTS_ENTERED")}
-                        >
-                          Submit All for Verification
-                        </button>
+                    <div className="worksheet-quick-info">
+                      {selectedOrder.status === "SAMPLE_COLLECTED" && (
+                        <span className="auto-advance-pill">
+                          ⚡ Status will auto-advance to &quot;In Analysis&quot; upon saving
+                        </span>
                       )}
                     </div>
-                  </form>
+                  </div>
 
-                  <h5 className="mt-4">Current Test Status</h5>
-                  <table className="mini-test-table">
-                    <thead>
-                      <tr>
-                        <th>Test</th>
-                        <th>Entered Value</th>
-                        <th>Flag</th>
-                        <th>Revision</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {selectedOrder.items.map((it) => (
-                        <tr key={it.id}>
-                          <td>{it.testName}</td>
-                          <td>{it.latestResult?.value ?? "—"}</td>
-                          <td>{it.latestResult?.flag ?? "Not flagged"}</td>
-                          <td>{it.latestResult ? `rev ${it.latestResult.revision}` : "0"}</td>
+                  {/* Multi-Test Table */}
+                  <div className="worksheet-table-wrap">
+                    <table className="worksheet-table">
+                      <thead>
+                        <tr>
+                          <th style={{ width: "35px" }}>#</th>
+                          <th style={{ minWidth: "200px" }}>Test / Parameter</th>
+                          <th style={{ width: "120px" }}>Department</th>
+                          <th style={{ minWidth: "170px" }}>Finding / Result Value *</th>
+                          <th style={{ width: "90px" }}>Unit</th>
+                          <th style={{ minWidth: "140px" }}>Ref. Range</th>
+                          <th style={{ width: "135px" }}>Clinical Flag</th>
+                          <th style={{ width: "85px" }}>Status</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {selectedOrder.items.map((it, idx) => {
+                          const entry = worksheetResults[it.id] || { value: "", flag: "" };
+                          const hasSavedValue = Boolean(it.latestResult?.value);
+                          const displayUnit = it.latestResult?.unit || it.unit || "—";
+                          const displayRange = it.latestResult?.referenceRange || it.referenceRange || "—";
+
+                          return (
+                            <Fragment key={it.id}>
+                            {it.panelHeading && it.panelHeading !== selectedOrder.items[idx - 1]?.panelHeading && <tr className="panel-heading"><th colSpan={8}>{it.panelHeading}</th></tr>}
+                            {it.subheading && (it.panelHeading !== selectedOrder.items[idx - 1]?.panelHeading || it.subheading !== selectedOrder.items[idx - 1]?.subheading) && <tr className="panel-subheading"><th colSpan={8}>{it.subheading}</th></tr>}
+                            <tr className={entry.value ? "row-has-val" : "row-empty-val"}>
+                              <td style={{ color: "#64748b", fontWeight: 600 }}>{idx + 1}</td>
+                              <td>
+                                <strong className="ws-test-name">{it.testName}</strong>
+                              </td>
+                              <td>
+                                <span className="ws-dept-tag">{it.department}</span>
+                              </td>
+                              <td>
+                                <input
+                                  type="text"
+                                  className="ws-input-field"
+                                  placeholder="Type finding (e.g. 14.2, Negative)..."
+                                  value={entry.value}
+                                  onChange={(e) => updateItemValue(it.id, e.target.value)}
+                                />
+                              </td>
+                              <td style={{ color: "#475569", fontSize: "12px" }}>
+                                {displayUnit}
+                              </td>
+                              <td style={{ color: "#64748b", fontSize: "11.5px" }}>
+                                {displayRange}
+                              </td>
+                              <td>
+                                <select
+                                  className={`ws-flag-dropdown ${entry.flag ? entry.flag.toLowerCase() : ""}`}
+                                  value={entry.flag}
+                                  onChange={(e) => updateItemFlag(it.id, e.target.value)}
+                                >
+                                  <option value="">Normal</option>
+                                  <option value="NORMAL">NORMAL</option>
+                                  <option value="HIGH">HIGH (↑)</option>
+                                  <option value="LOW">LOW (↓)</option>
+                                  <option value="ABNORMAL">ABNORMAL</option>
+                                  <option value="CRITICAL">CRITICAL (⚠️)</option>
+                                </select>
+                              </td>
+                              <td>
+                                {hasSavedValue ? (
+                                  <span className="ws-saved-rev">rev {it.latestResult?.revision}</span>
+                                ) : (
+                                  <span className="ws-pending-rev">Unsaved</span>
+                                )}
+                              </td>
+                            </tr>
+                            </Fragment>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Worksheet Bottom Action Buttons */}
+                  <div className="worksheet-actions-bar">
+                    <button
+                      type="button"
+                      className="cal-primary-btn ws-btn-save"
+                      disabled={busy || !can("lab.result")}
+                      onClick={() => void handleSaveWorksheet(false)}
+                    >
+                      <Save size={16} />
+                      <span>{busy ? "Saving..." : "Save All Test Findings (ड्राफ्ट सेभ)"}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="btn-submit-verify ws-btn-submit"
+                      disabled={busy || !can("lab.result")}
+                      onClick={() => void handleSaveWorksheet(true)}
+                    >
+                      <CheckCircle2 size={16} />
+                      <span>{busy ? "Submitting..." : "Save & Submit All for Verification (प्रमाणीकरणका लागि पठाउनुहोस्) ➔"}</span>
+                    </button>
+                  </div>
                 </div>
               ) : (
-                <p className="empty-notice">Select an order from the queue to enter results.</p>
+                <div className="empty-order-selection">
+                  <TestTube size={36} className="text-gray" />
+                  <h4>No Lab Order Selected</h4>
+                  <p>Choose an order from the Processing Queue on the left to load its multi-test worksheet.</p>
+                </div>
               )}
             </div>
           </div>
@@ -1250,6 +1510,15 @@ export function LiveLabWorkspace({
       {activeTab === "catalogue" && (
         <div className="lab-catalogue-view">
           <div className="catalogue-sections">
+            {branchId && (
+              <LabPanels
+                branchId={branchId}
+                tests={catalogueTests.map(t => ({ id: t.id, name: t.name, active: t.active }))}
+                initialPanels={cataloguePanels}
+                canWrite={can("lab.write")}
+              />
+            )}
+
             <FoundationCatalogue
               key={branchId}
               kind="lab"
@@ -1259,41 +1528,48 @@ export function LiveLabWorkspace({
               canWrite={can("lab.write")}
             />
 
-            {branchId && (
-              <LabPanels
-                branchId={branchId}
-                tests={options.tests.map((t) => ({ id: t.id, name: t.name, active: true }))}
-                initialPanels={cataloguePanels}
-                canWrite={can("lab.write")}
-              />
-            )}
           </div>
         </div>
       )}
 
-      {/* TAB 8: LAB BILLING */}
-      {activeTab === "billing" && (
+      {/* TAB: MEDIMASTER SAMPLE COLLECTION LIST (Screenshot 1) */}
+      {activeTab === "medimaster-collection" && (
+        <div className="lab-medimaster-collection-view">
+          <button onClick={() => setActiveTab("collection")}>Open saved sample collection queue</button>
+        </div>
+      )}
+
+      {/* TAB: MEDIMASTER TO DO LIST / INVESTIGATION (Screenshot 2) */}
+      {activeTab === "medimaster-todolist" && (
+        <div className="lab-medimaster-todolist-view">
+          <MediMasterInvestigationTodoList
+            branchName={branches.find((b) => b.id === branchId)?.name || "ALE MEDICAL HALL & ALE DENTAL CLINIC - 115"}
+          />
+        </div>
+      )}
+
+      {/* TAB: LAB BILLING / MEDIMASTER BILLING DESK (Screenshot 4) */}
+      {(activeTab === "billing" || activeTab === "medimaster-billing") && (
         <div className="lab-billing-view">
-          <div className="queue-header">
-            <h3>Laboratory Billing & Invoicing</h3>
-            <p>Track unbilled laboratory items and create separate or combined patient invoices.</p>
-          </div>
+          <Link className="btn-primary" href={`/app/live-billing?category=LAB&branchId=${encodeURIComponent(branchId)}`}>Open lab billing counter</Link>
+        </div>
+      )}
 
-          <div className="lab-billing-card">
-            <Wallet size={36} className="billing-icon" />
-            <h4>Integrated Lab Billing</h4>
-            <p>
-              Invoices capture immutable branch price snapshots. Lab items can be billed independently
-              or combined with dental procedures into one consolidated invoice.
-            </p>
+      {/* TAB: MEDIMASTER TEST PRICE LIST (Official 170+ tests PDF) */}
+      {activeTab === "medimaster-pricelist" && (
+        <div className="lab-medimaster-pricelist-view">
+          <MediMasterPriceList
+            clinicName={branches.find((b) => b.id === branchId)?.name || "ALE MEDICAL HALL & ALE DENTAL CLINIC - 115"}
+          />
+        </div>
+      )}
 
-            <Link
-              href={`/app/live-billing?branchId=${encodeURIComponent(branchId)}&category=LAB`}
-              className="cal-primary-btn"
-            >
-              Open Billing Module for Lab
-            </Link>
-          </div>
+      {/* TAB: MEDIMASTER REF BY CATEGORY MIS REPORT (Screenshot 5) */}
+      {activeTab === "medimaster-mis" && (
+        <div className="lab-medimaster-mis-view">
+          <MediMasterMisReport
+            branchName={branches.find((b) => b.id === branchId)?.name || "ALE MEDICAL HALL & ALE DENTAL CLINIC - 115"}
+          />
         </div>
       )}
 
@@ -1461,6 +1737,30 @@ export function LiveLabWorkspace({
         branchId={currentBranchId}
         branchName={branches.find((b) => b.id === currentBranchId)?.name ?? "All branches"}
       />
+
+      {/* SPECIMEN TUBE STICKER MODAL */}
+      {selectedSpecimenData && (
+        <SpecimenLabelPrint
+          data={selectedSpecimenData}
+          onClose={() => setSelectedSpecimenData(null)}
+        />
+      )}
+
+      {/* LAB ORDER DETAIL WORKSPACE MODAL */}
+      {activeDetailOrder && (
+        <LabOrderDetailModal
+          order={activeDetailOrder}
+          onClose={() => setActiveDetailOrder(null)}
+          onStatusChange={handleStatusChange}
+          onSaveResult={handleDirectSaveResult}
+          onPrintLabel={(data) => setSelectedSpecimenData(data)}
+          canCollect={can("lab.collect")}
+          canResult={can("lab.result")}
+          canVerify={can("lab.verify")}
+          canRelease={can("lab.release")}
+          busy={busy}
+        />
+      )}
     </div>
   );
 }

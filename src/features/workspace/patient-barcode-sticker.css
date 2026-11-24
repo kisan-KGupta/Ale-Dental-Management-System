@@ -1,0 +1,239 @@
+/* Patient Barcode Sticker Styles */
+.barcode-sticker-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.barcode-sticker-modal {
+  background: #ffffff;
+  border-radius: 14px;
+  width: 100%;
+  max-width: 440px;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  border: 1px solid #e2e8f0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.barcode-sticker-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid #f1f5f9;
+  background: #f8fafc;
+}
+
+.barcode-sticker-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.barcode-sticker-title-wrap h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #162456;
+}
+
+.barcode-sticker-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.barcode-print-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #24358b;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.barcode-print-btn:hover {
+  background: #162456;
+}
+
+.barcode-close-btn {
+  background: transparent;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.barcode-close-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.barcode-sticker-hint {
+  padding: 10px 20px 0;
+  margin: 0;
+  font-size: 11.5px;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+.barcode-sticker-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+  background: #f1f5f9;
+}
+
+/* 50mm x 25mm representation on screen (~190px x 95px at 96 DPI, scaled up slightly for UI readability) */
+.barcode-sticker-label {
+  background: #ffffff;
+  width: 260px;
+  height: 130px;
+  border: 1px dashed #94a3b8;
+  border-radius: 4px;
+  padding: 6px 10px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.sticker-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #000000;
+  padding-bottom: 2px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: #000000;
+}
+
+.sticker-branch {
+  font-size: 8px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.sticker-barcode-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 3px;
+}
+
+.sticker-barcode-svg {
+  max-width: 100%;
+  height: 32px;
+}
+
+.sticker-barcode-num {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  color: #000000;
+  font-family: monospace;
+  margin-top: 1px;
+}
+
+.sticker-info {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid #000000;
+  padding-top: 2px;
+  margin-top: 2px;
+}
+
+.sticker-patient-name {
+  font-size: 11px;
+  font-weight: 800;
+  color: #000000;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sticker-patient-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 8px;
+  font-weight: 600;
+  color: #1e293b;
+  margin-top: 1px;
+}
+
+/* Thermal Sticker Printer @media print Rules */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .barcode-sticker-modal-backdrop {
+    position: static !important;
+    background: transparent !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+
+  .barcode-sticker-modal {
+    border: none !important;
+    box-shadow: none !important;
+    width: auto !important;
+    max-width: none !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .barcode-sticker-container {
+    padding: 0 !important;
+    background: transparent !important;
+    display: block !important;
+  }
+
+  #printable-barcode-sticker,
+  #printable-barcode-sticker * {
+    visibility: visible;
+  }
+
+  #printable-barcode-sticker {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 50mm;
+    height: 25mm;
+    margin: 0;
+    padding: 2mm 3mm;
+    border: none !important;
+    box-shadow: none !important;
+    page-break-after: always;
+  }
+
+  @page {
+    size: 50mm 25mm;
+    margin: 0;
+  }
+}

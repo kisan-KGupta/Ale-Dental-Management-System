@@ -16,14 +16,19 @@ import {
   LogOut,
   Menu,
   ReceiptText,
+  ShieldCheck,
   Stethoscope,
   UserCog,
   Users,
   X,
+  Settings,
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { authClient } from "@/lib/auth-client";
+import { LanguageToggle } from "@/lib/i18n/language-toggle";
+import { useLanguage } from "@/lib/i18n/language-context";
 import { AppointmentNotificationBell } from "./appointment-requests";
+import { PrescriptionNotificationBell } from "./prescription-dispense-notifications";
 import { UnifiedShellProvider } from "./unified-shell-context";
 import "./workspace.css";
 import "./unified-shell.css";
@@ -80,6 +85,7 @@ export const WORKSPACE_NAV_GROUPS: NavGroup[] = [
     label: "Administration",
     items: [
       { name: "Reports", href: "/app/live-reports", icon: ChartNoAxesCombined, permission: "reports.read" },
+      { name: "System Settings", href: "/app/live-settings", icon: Settings, permission: "settings.manage" },
       { name: "Manage staff", href: "/app/live-staff", icon: UserCog, permission: "staff.manage" },
       { name: "Branches", href: "/app/live-branches", icon: Building2, permission: "settings.manage" },
     ],
@@ -157,6 +163,37 @@ export function UnifiedWorkspaceShell({
 
   // Collapsible groups state
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const { t, language } = useLanguage();
+
+  const getLocalizedNavName = (name: string) => {
+    switch (name) {
+      case "Dashboard": return t.dashboard;
+      case "Patients": return t.patients;
+      case "Appointments": return t.appointments;
+      case "Calendar": return t.calendar;
+      case "Doctors": return t.doctors;
+      case "Visits": return t.visits;
+      case "Lab": return t.lab;
+      case "Billing": return t.billing;
+      case "Reports": return t.reports;
+      case "System Settings": return language === "ne" ? "सिस्टम सेटिङ्स" : "System Settings";
+      case "Manage staff": return t.staff;
+      case "Branches": return t.branches;
+      default: return name;
+    }
+  };
+
+  const getLocalizedGroupLabel = (id: string, defaultLabel: string) => {
+    if (language !== "ne") return defaultLabel;
+    switch (id) {
+      case "core": return "सिंहावलोकन";
+      case "clinical": return "क्लिनिकल सेवा";
+      case "diagnostics": return "दन्त प्रयोगशाला";
+      case "finance": return "बिलिङ तथा वित्त";
+      case "admin": return "प्रशासनिक व्यवस्थापन";
+      default: return defaultLabel;
+    }
+  };
 
   const toggleGroup = (groupId: string) => {
     setCollapsedGroups((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
@@ -229,7 +266,7 @@ export function UnifiedWorkspaceShell({
       {/* LEFT SIDEBAR */}
       <aside ref={sidebarRef} className="ws-sidebar" id="saved-workspace-navigation" aria-label="Saved workspace navigation">
         <div className="ws-sidebar-brand">
-          <Logo />
+          <Logo light />
           <button
             type="button"
             className="ws-mobile-close ws-icon-button"
@@ -261,7 +298,7 @@ export function UnifiedWorkspaceShell({
                   onClick={() => toggleGroup(group.id)}
                   aria-expanded={!isCollapsed}
                 >
-                  <span>{group.label}</span>
+                  <span>{getLocalizedGroupLabel(group.id, group.label)}</span>
                   <ChevronDown size={14} className={`ws-chevron ${isCollapsed ? "ws-chevron-collapsed" : ""}`} />
                 </button>
                 {!isCollapsed && (
@@ -278,7 +315,7 @@ export function UnifiedWorkspaceShell({
                           onClick={() => setMobileMenuOpen(false)}
                         >
                           <Icon size={17} className="ws-nav-icon" />
-                          <span>{item.name}</span>
+                          <span>{getLocalizedNavName(item.name)}</span>
                           {item.name === "Appointments" && pendingCount > 0 && (
                             <span className="ws-nav-count" title={`${pendingCount} pending requests`}>
                               {pendingCount}
@@ -295,6 +332,13 @@ export function UnifiedWorkspaceShell({
         </nav>
 
         <div className="ws-sidebar-bottom">
+          <div className="ws-sidebar-brand-badge" title="Ale Dental Clinic Quality Promise">
+            <span className="ws-brand-badge-icon-box">
+              <ShieldCheck size={16} />
+            </span>
+            <span className="ws-brand-badge-text">Healthy Smiles. Happier Lives.</span>
+          </div>
+
           <div className="ws-account">
             <span className="ws-avatar" aria-hidden="true">{initials(userName)}</span>
             <div className="ws-account-meta">
@@ -388,6 +432,15 @@ export function UnifiedWorkspaceShell({
                 branchId={currentBranchId ?? undefined}
               />
             )}
+
+            {/* Prescription & Medicine Dispense Bell */}
+            <PrescriptionNotificationBell
+              key={`dispense-${currentBranchId ?? "all"}`}
+              branchId={currentBranchId ?? undefined}
+            />
+
+            {/* Language Toggle */}
+            <LanguageToggle compact />
 
             {/* User pill */}
             <div className="ws-user-pill" title={`${userName} (${roleName})`}>

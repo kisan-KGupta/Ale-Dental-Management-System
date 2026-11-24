@@ -20,7 +20,7 @@ export async function attachPatient(access: AccessContext, input: AttachPatientI
       const branch = await tx.branch.findUnique({ where: { id: branchId } });
       if (!branch?.active) throw new PatientInputError("Choose an active branch.");
       const patient = await tx.patient.findUnique({
-        where: { patientNumber: input.patientNumber },
+        where: { patientNumber: input.patientNumber, active: true },
         select: { id: true, patientNumber: true, name: true, phone: true },
       });
       if (!patient || patient.name.trim().toLowerCase() !== input.name.toLowerCase()) {

@@ -1,0 +1,23 @@
+{
+  "short_name": "Ale Dental",
+  "name": "Ale Dental Care - Patient Portal & Staff Desk",
+  "icons": [
+    {
+      "src": "/brand/ale-dental-logo.jpg",
+      "type": "image/jpeg",
+      "sizes": "192x192"
+    },
+    {
+      "src": "/brand/ale-dental-logo.jpg",
+      "type": "image/jpeg",
+      "sizes": "512x512"
+    }
+  ],
+  "start_url": "/portal",
+  "background_color": "#f8fafc",
+  "theme_color": "#24358b",
+  "display": "standalone",
+  "orientation": "portrait",
+  "scope": "/",
+  "description": "Ale Dental Clinic mobile portal for appointments, digital health card, lab reports, and staff fast-desk."
+}

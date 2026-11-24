@@ -20,7 +20,6 @@ export function LiveReports({ options, reports, events, canAudit, auditFilters, 
   const selectedBranch = reports.scope.branchId ?? "";
   const doctors = options.doctors.filter((doctor) => !selectedBranch || doctor.branchId === selectedBranch);
   return <main className="live-patients-page live-reports-page">
-    <SavedWorkspaceHeader permissions={navigationPermissions} />
     <div className="live-patients-content live-reports-content">
       <div className="live-patients-heading"><div><p className="live-patients-kicker">PERSISTENT WORKSPACE · OPERATIONAL REPORTS</p><h1>Reports and audit</h1><p>Authoritative records for the selected branch and period. Money is shown as invoiced, collected, and outstanding separately.</p></div></div>
       <form className="live-patients-card live-report-filters" method="get">

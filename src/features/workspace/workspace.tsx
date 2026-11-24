@@ -348,7 +348,7 @@ export function Workspace({
         aria-label={menu ? "Workspace navigation" : undefined}
       >
         <div className="ws-sidebar-brand">
-          <Logo />
+          <Logo light />
           <button
             className="ws-mobile-close ws-icon-button"
             onClick={() => setMenu(false)}

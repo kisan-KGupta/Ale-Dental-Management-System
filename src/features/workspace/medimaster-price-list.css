@@ -1,0 +1,172 @@
+/* ==========================================================================
+   Ale Dental ERP — MediMaster Test Price List
+   Matches "Lab Test Price List - Medi-Master" for ALE MEDICAL HALL & ALE DENTAL CLINIC
+   ========================================================================== */
+
+.mm-plist-container {
+  background: #ffffff;
+  border-radius: 10px;
+  border: 1px solid #dce4ec;
+  padding: 16px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: #1e293b;
+  margin-bottom: 24px;
+}
+
+.mm-plist-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.mm-plist-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14.5px;
+  font-weight: 750;
+  color: #0f172a;
+}
+
+.mm-plist-breadcrumb span.root {
+  color: #64748b;
+  font-weight: 500;
+}
+
+.mm-plist-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mm-plist-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.mm-plist-btn-excel {
+  background: #0284c7;
+  color: #ffffff;
+}
+.mm-plist-btn-excel:hover {
+  background: #0369a1;
+}
+
+.mm-plist-btn-print {
+  background: #059669;
+  color: #ffffff;
+}
+.mm-plist-btn-print:hover {
+  background: #047857;
+}
+
+/* FILTERS BAR */
+.mm-plist-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.mm-plist-cats {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mm-plist-cat-btn {
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.mm-plist-cat-btn.active {
+  background: #172451;
+  color: #ffffff;
+  border-color: #172451;
+}
+
+.mm-plist-search {
+  display: flex;
+  align-items: center;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #ffffff;
+  padding: 4px 10px;
+  width: 240px;
+}
+
+.mm-plist-search input {
+  border: none;
+  outline: none;
+  font-size: 12px;
+  width: 100%;
+}
+
+/* PRICE LIST TABLE (Matching the PDF header layout: Dark navy thead) */
+.mm-plist-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+}
+
+.mm-plist-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.mm-plist-table thead th {
+  background: #23346b; /* Matching PDF dark blue header */
+  color: #ffffff;
+  font-weight: 750;
+  padding: 10px 12px;
+  text-align: left;
+  border: 1px solid #1a2853;
+  white-space: nowrap;
+}
+
+.mm-plist-table thead th.text-right {
+  text-align: right;
+}
+
+.mm-plist-table tbody td {
+  padding: 7px 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.mm-plist-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.mm-plist-rate {
+  font-family: monospace;
+  font-weight: 750;
+  text-align: right;
+  color: #0f172a;
+}

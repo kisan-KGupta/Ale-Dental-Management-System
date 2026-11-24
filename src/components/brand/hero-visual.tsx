@@ -21,16 +21,13 @@ function subscribeMotion(callback: () => void) {
 
 export function HeroSection({ children }: { children: ReactNode }) {
   const scene = useRef<HTMLDivElement>(null);
-  const [motionMode, setMotionMode] = useState<"system" | "on" | "off">(
-    "system",
-  );
   const reducedMotion = useSyncExternalStore(
     subscribeMotion,
     () => window.matchMedia(motionQuery).matches,
-    () => true,
+    () => false,
   );
-  const paused =
-    motionMode === "off" || (motionMode === "system" && reducedMotion);
+  // Respect reduced-motion preference gracefully, otherwise automatically animate
+  const paused = reducedMotion;
 
   useEffect(() => {
     const element = scene.current;
@@ -151,18 +148,6 @@ export function HeroSection({ children }: { children: ReactNode }) {
               <Icon name="arrow" size={22} />
             </Link>
           </div>
-          <button
-            type="button"
-            className="hero-motion-toggle"
-            aria-pressed={!paused}
-            onClick={() => setMotionMode(paused ? "on" : "off")}
-          >
-            {paused
-              ? motionMode === "system"
-                ? "Play tooth animation"
-                : "Resume tooth animation"
-              : "Pause tooth animation"}
-          </button>
         </div>
       </div>
     </section>

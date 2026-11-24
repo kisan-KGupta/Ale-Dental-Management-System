@@ -1,6 +1,8 @@
 "use client";
 
-import { Printer, Download, X, CheckCircle, ShieldCheck } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import Link from "next/link";
+import { Printer, X, CheckCircle, ShieldCheck } from "lucide-react";
 import { adToBs } from "@/lib/bikram-sambat";
 import "./billing-invoice-print.css";
 
@@ -30,13 +32,18 @@ interface ProfessionalInvoiceProps {
     patientName: string;
     patientNumber: string;
     branchName: string;
+    subtotalPaisa?: string;
+    discountPaisa?: string;
     totalPaisa: string;
     paidPaisa: string;
     outstandingPaisa: string;
     lines: InvoiceLineItem[];
     receipts?: ReceiptItem[];
   };
-  onClose: () => void;
+  onClose?: () => void;
+  reports?: ReactNode;
+  reportCount?: number;
+  branchId?: string;
 }
 
 const formatNpr = (paisa: string | bigint | number) => {
@@ -46,52 +53,54 @@ const formatNpr = (paisa: string | bigint | number) => {
   return `NPR ${Number(rupees).toLocaleString("en-IN")}.${cents.toString().padStart(2, "0")}`;
 };
 
-export function ProfessionalInvoicePrint({ invoice, onClose }: ProfessionalInvoiceProps) {
+export function ProfessionalInvoicePrint({ invoice, reports, reportCount = 0, branchId, onClose }: ProfessionalInvoiceProps) {
   const bsDate = adToBs(invoice.invoiceDate);
   const isPaid = BigInt(invoice.outstandingPaisa) === BigInt(0);
   const total = BigInt(invoice.totalPaisa);
   const paid = BigInt(invoice.paidPaisa);
   const due = BigInt(invoice.outstandingPaisa);
-
-  // Subtotal calculations
-  const subtotal = total;
-  const discount = BigInt(0);
-  const taxable = subtotal - discount;
+  const discount = invoice.discountPaisa ? BigInt(invoice.discountPaisa) : BigInt(0);
+  const subtotal = invoice.subtotalPaisa ? BigInt(invoice.subtotalPaisa) : total + discount;
+  const [documents, setDocuments] = useState("invoice");
+  const invoiceLabel = invoice.category === "LAB" ? "Laboratory invoice" : invoice.category === "COMBINED" ? "Dental and laboratory invoice" : "Dental invoice";
 
   return (
     <div className="invoice-print-overlay">
       <div className="invoice-print-actions-bar no-print">
         <div className="actions-info">
-          <strong>Tax Invoice & Official Receipt Preview</strong>
-          <span>A4 format formatted for clinical and patient records</span>
+          <label className="print-document-choice">A4 documents
+            <select value={documents} onChange={event => setDocuments(event.target.value)}>
+              <option value="invoice">{invoiceLabel} only</option>
+              {reportCount > 0 && <option value="reports">Released lab reports only ({reportCount})</option>}
+              {reportCount > 0 && <option value="both">Invoice and released lab reports</option>}
+            </select>
+          </label>
+          {!reportCount && invoice.category !== "DENTAL" && <span>No released lab report available for this invoice and login.</span>}
         </div>
         <div className="actions-buttons">
           <button type="button" className="btn-print-action" onClick={() => window.print()}>
             <Printer size={16} />
-            <span>Print Invoice (A4)</span>
+            <span>Print A4</span>
           </button>
-          <button type="button" className="btn-close-action" onClick={onClose}>
+          {onClose ? <button type="button" onClick={onClose} className="btn-close-action"><X size={16} />Close preview</button> : <Link className="btn-close-action" href={`/app/live-billing?branchId=${encodeURIComponent(branchId ?? "")}`}>
             <X size={16} />
-            <span>Close Preview</span>
-          </button>
+            <span>Back to billing</span>
+          </Link>}
         </div>
       </div>
 
-      <article className="official-invoice-sheet" id="official-invoice-document">
+      {documents !== "reports" && <article className="official-invoice-sheet" id="official-invoice-document">
         {/* CLINIC HEADER */}
         <header className="invoice-header">
           <div className="clinic-brand-info">
             <h1>ALE DENTAL CARE PVT. LTD.</h1>
             <p className="clinic-subhead">Multi-Specialty Dental Clinic & Oral Diagnostic Laboratory</p>
             <p className="clinic-details">
-              <strong>{invoice.branchName}</strong> · Rupandehi, Lumbini Province, Nepal
-            </p>
-            <p className="clinic-contact">
-              PAN / VAT No: <strong>609845123</strong> · Tel: 071-540123 / 9857063223 · Email: billing@aledental.com.np
+              <strong>{invoice.branchName}</strong>
             </p>
           </div>
           <div className="invoice-badge-block">
-            <div className="invoice-title-pill">TAX INVOICE</div>
+            <div className="invoice-title-pill">{invoiceLabel.toUpperCase()}</div>
             <div className={`payment-status-stamp ${isPaid ? "paid" : "due"}`}>
               {isPaid ? "PAID IN FULL" : "PARTIAL / DUE"}
             </div>
@@ -145,7 +154,7 @@ export function ProfessionalInvoicePrint({ invoice, onClose }: ProfessionalInvoi
                 <td style={{ textAlign: "center" }}>{idx + 1}</td>
                 <td>
                   <strong>{line.description}</strong>
-                  <span className="item-dept-badge">Verified Clinical Service</span>
+
                 </td>
                 <td style={{ textAlign: "center" }}>{line.quantity}</td>
                 <td style={{ textAlign: "right" }}>{formatNpr(line.unitPricePaisa)}</td>
@@ -158,15 +167,6 @@ export function ProfessionalInvoicePrint({ invoice, onClose }: ProfessionalInvoi
         {/* TOTALS & BREAKDOWN */}
         <section className="invoice-summary-section">
           <div className="summary-left">
-            <div className="terms-box">
-              <strong>Notes & Payment Terms:</strong>
-              <ul>
-                <li>Valid for clinical treatments and authorized diagnostic laboratory tests.</li>
-                <li>Digital receipts can be authenticated using official Ale Dental QR tokens.</li>
-                <li>Thank you for choosing Ale Dental Care. Wish you a healthy smile!</li>
-              </ul>
-            </div>
-
             {invoice.receipts && invoice.receipts.length > 0 && (
               <div className="receipts-list-box">
                 <strong>Recorded Payment Transactions:</strong>
@@ -187,18 +187,12 @@ export function ProfessionalInvoicePrint({ invoice, onClose }: ProfessionalInvoi
               <span>Subtotal (Gross):</span>
               <span>{formatNpr(subtotal.toString())}</span>
             </div>
-            <div className="calc-row">
-              <span>Discount / Concession:</span>
-              <span>NPR 0.00</span>
-            </div>
-            <div className="calc-row">
-              <span>Taxable Amount:</span>
-              <span>{formatNpr(taxable.toString())}</span>
-            </div>
-            <div className="calc-row">
-              <span>Health Care VAT / Tax:</span>
-              <span className="text-muted">Exempt</span>
-            </div>
+            {discount > BigInt(0) && (
+              <div className="calc-row" style={{ color: "#ea580c" }}>
+                <span>Discount / Concession:</span>
+                <span>- {formatNpr(discount.toString())}</span>
+              </div>
+            )}
             <div className="calc-row grand-total">
               <span>Grand Total:</span>
               <span>{formatNpr(total.toString())}</span>
@@ -232,7 +226,8 @@ export function ProfessionalInvoicePrint({ invoice, onClose }: ProfessionalInvoi
             <p>Authorized Signatory & Seal</p>
           </div>
         </footer>
-      </article>
+      </article>}
+      {documents !== "invoice" && reports}
     </div>
   );
 }

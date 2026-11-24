@@ -4,7 +4,41 @@ import { SchedulingError } from "@/server/scheduling/appointments";
 
 export async function permittedPatient(access: AccessContext, id: string) {
   if (!access.permissions.has("patients.read") || (!access.isCentral && !access.branchId)) throw new AccessError(403, "Patient access is required.");
-  const patient = await prisma.patient.findFirst({ where: { id, active: true, registrations: { some: { ...(access.branchId ? { branchId: access.branchId } : {}), branch: { active: true } } } }, select: { id: true, name: true, patientNumber: true, phone: true, qrToken: true, registrations: { where: { ...(access.branchId ? { branchId: access.branchId } : {}), branch: { active: true } }, select: { branchId: true, registerNumber: true, branch: { select: { name: true } } } } } });
+  const patient = await prisma.patient.findFirst({
+    where: {
+      id,
+      active: true,
+      registrations: {
+        some: {
+          ...(access.branchId ? { branchId: access.branchId } : {}),
+          branch: { active: true },
+        },
+      },
+    },
+    select: {
+      id: true,
+      name: true,
+      patientNumber: true,
+      phone: true,
+      age: true,
+      gender: true,
+      address: true,
+      emergencyContact: true,
+      medicalAlerts: true,
+      qrToken: true,
+      registrations: {
+        where: {
+          ...(access.branchId ? { branchId: access.branchId } : {}),
+          branch: { active: true },
+        },
+        select: {
+          branchId: true,
+          registerNumber: true,
+          branch: { select: { name: true } },
+        },
+      },
+    },
+  });
   if (!patient) throw new SchedulingError("Patient unavailable in your permitted branches.", 404);
   return patient;
 }

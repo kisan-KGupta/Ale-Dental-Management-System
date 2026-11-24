@@ -11,7 +11,7 @@ import { UnifiedWorkspaceShell } from "@/features/workspace/unified-shell";
 
 export const metadata: Metadata = { title: "Saved appointments" };
 
-export default async function LiveAppointmentsPage({ searchParams }: { searchParams: Promise<{ branchId?: string; date?: string }> }) {
+export default async function LiveAppointmentsPage({ searchParams }: { searchParams: Promise<{ branchId?: string; date?: string; patientId?: string }> }) {
   const query = await searchParams;
   let access;
   try {
@@ -28,6 +28,10 @@ export default async function LiveAppointmentsPage({ searchParams }: { searchPar
     orderBy: { code: "asc" },
   });
   const selectedBranchId = branches.find((branch) => branch.id === query.branchId)?.id ?? branches[0]?.id;
+  const initialPatient = query.patientId && selectedBranchId ? await prisma.patient.findFirst({
+    where: { id: query.patientId, active: true, registrations: { some: { branchId: selectedBranchId } } },
+    select: { id: true, name: true, patientNumber: true, phone: true, age: true, gender: true, medicalAlerts: true },
+  }) : null;
   const scopedAccess = { ...access, branchId: selectedBranchId ?? null };
   const [appointments, options, viewer] = await Promise.all([
     listAppointments(scopedAccess, { date }),
@@ -55,6 +59,7 @@ export default async function LiveAppointmentsPage({ searchParams }: { searchPar
         initialDate={date}
         initialAppointments={appointments}
         initialOptions={options}
+        initialPatient={initialPatient}
         canWrite={access.permissions.has("appointments.write")}
         canReadVisits={access.permissions.has("clinical.read")}
         canWriteVisits={access.permissions.has("clinical.write")}

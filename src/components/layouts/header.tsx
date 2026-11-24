@@ -5,27 +5,33 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Logo } from "@/components/brand/logo";
 import { Icon } from "@/components/ui/icon";
-
-const links = [
-  ["/", "Home"],
-  ["/services", "Our services"],
-  ["/branches", "Our branches"],
-  ["/about", "About us"],
-  ["/contact", "Contact"],
-];
+import { LanguageToggle } from "@/lib/i18n/language-toggle";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 export function Header() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const { t, language } = useLanguage();
+
+  const links = [
+    { href: "/", label: t.home },
+    { href: "/services", label: t.services },
+    { href: "/branches", label: t.branches },
+    { href: "/about", label: t.aboutUs },
+    { href: "/contact", label: t.contact },
+  ];
+
   return (
     <>
       <div className="site-announcement">
         <div className="container announcement-inner">
           <span className="announcement-pill">
-            <span className="live-dot" /> Ale Dental · Website preview
+            <span className="live-dot" /> Ale Dental · {language === "ne" ? "वेबसाइट पूर्वावलोकन" : "Website preview"}
           </span>
           <span className="announcement-text">
-            Explore our care · Request a visit · Clinic details pending confirmation
+            {language === "ne"
+              ? "दन्त सेवा · भेटघाट अनुरोध · बटवल तथा पाल्पा तानसेन"
+              : "Explore our care · Request a visit · Butwal & Palpa Tansen"}
           </span>
           <Link href="/login" className="announcement-link">
             Admin Login 🔒
@@ -36,7 +42,7 @@ export function Header() {
         <div className="container header-inner">
           <Logo />
           <nav className="desktop-nav" aria-label="Main navigation">
-            {links.map(([href, label]) => (
+            {links.map(({ href, label }) => (
               <Link
                 href={href}
                 key={href}
@@ -47,15 +53,16 @@ export function Header() {
             ))}
           </nav>
           <div className="header-actions">
+            <LanguageToggle compact />
             <Link
               href="/login"
               className="button button-outline button-small header-staff-btn"
               title="Doctor & Staff Workspace"
             >
-              <Icon name="shield" size={15} /> Staff Portal
+              <Icon name="shield" size={15} /> {t.staffPortal}
             </Link>
             <Link href="/book" className="button button-small header-cta">
-              Online Appointment <Icon name="outward" size={17} />
+              {t.onlineAppointment} <Icon name="outward" size={17} />
             </Link>
           </div>
           <button
@@ -77,7 +84,10 @@ export function Header() {
               if (event.key === "Escape") setOpen(false);
             }}
           >
-            {links.map(([href, label]) => (
+            <div style={{ padding: "8px 12px", borderBottom: "1px solid var(--border-subtle, #e2e8f0)" }}>
+              <LanguageToggle />
+            </div>
+            {links.map(({ href, label }) => (
               <Link
                 key={href}
                 href={href}
@@ -94,7 +104,7 @@ export function Header() {
               onClick={() => setOpen(false)}
               style={{ marginTop: "12px", justifyContent: "center" }}
             >
-              <Icon name="shield" size={16} /> Staff & Doctor Portal
+              <Icon name="shield" size={16} /> {t.staffPortal}
             </Link>
             <Link
               href="/book"
@@ -102,7 +112,7 @@ export function Header() {
               onClick={() => setOpen(false)}
               style={{ justifyContent: "center" }}
             >
-              Request a visit <Icon name="outward" />
+              {t.onlineAppointment} <Icon name="outward" />
             </Link>
           </nav>
         )}

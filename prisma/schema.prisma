@@ -101,6 +101,8 @@ model LabPanel {
 }
 
 model LabPanelTest {
+  subheading String?
+  position Int @default(0)
   branchId  String
   panelId   String
   labTestId String
@@ -149,6 +151,9 @@ model LabOrder {
 }
 
 model LabOrderItem {
+  panelHeading String?
+  subheading String?
+  position Int @default(0)
   id             String           @id @default(cuid())
   branchId       String
   orderId        String
@@ -451,8 +456,10 @@ model Patient {
   name          String
   phone         String?
   birthDate     DateTime?       @db.Date
+  age           Int?
   gender        String?
   address       String?
+  emergencyContact String?
   medicalAlerts String?
   createdAt     DateTime        @default(now()) @db.Timestamptz(3)
   updatedAt     DateTime        @updatedAt @db.Timestamptz(3)
@@ -872,4 +879,11 @@ model AuditEvent {
 
   @@index([branchId, createdAt])
   @@index([subject, subjectId])
+}
+
+model DispenseRecord {
+  id String @id
+  branchId String
+  data Json
+  @@index([branchId])
 }

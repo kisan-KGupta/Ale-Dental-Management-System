@@ -20,6 +20,11 @@ export const registerPatientSchema = z.object({
     .refine((value) => value === null || /^9[78]\d{8}$/.test(value), {
       message: "Enter a valid 10-digit Nepal mobile number.",
     }),
+  age: z.coerce.number().int().min(0).max(130).optional().nullable(),
+  gender: z.string().trim().max(30).optional().nullable(),
+  address: z.string().trim().max(200).optional().nullable(),
+  emergencyContact: z.string().trim().max(100).optional().nullable(),
+  medicalAlerts: z.string().trim().max(500).optional().nullable(),
 });
 
 export type RegisterPatientInput = z.infer<typeof registerPatientSchema>;
@@ -44,7 +49,7 @@ export async function registerPatient(
 
     const possibleDuplicate = await tx.patient.findFirst({
       where: {
-        registrations: { some: { branchId } },
+
         OR: [
           { name: { equals: input.name, mode: "insensitive" } },
           ...(input.phone ? [{ phone: input.phone }] : []),
@@ -54,7 +59,7 @@ export async function registerPatient(
     });
     if (possibleDuplicate && !input.confirmPossibleDuplicate) {
       throw new PatientInputError(
-        `Possible existing patient ${possibleDuplicate.patientNumber} at this branch. Check the record or confirm that this is a different person.`,
+        "Possible existing patient. Verify the patient card and register its ID at this branch, or confirm this is a different person.",
         409,
       );
     }
@@ -68,9 +73,24 @@ export async function registerPatient(
         patientNumber,
         name: input.name,
         phone: input.phone,
+        age: input.age ?? null,
+        gender: input.gender ?? null,
+        address: input.address ?? null,
+        emergencyContact: input.emergencyContact ?? null,
+        medicalAlerts: input.medicalAlerts ?? null,
         registrations: { create: { branchId } },
       },
-      select: { id: true, patientNumber: true, name: true, phone: true },
+      select: {
+        id: true,
+        patientNumber: true,
+        name: true,
+        phone: true,
+        age: true,
+        gender: true,
+        address: true,
+        emergencyContact: true,
+        medicalAlerts: true,
+      },
     });
     await tx.auditEvent.create({
       data: {

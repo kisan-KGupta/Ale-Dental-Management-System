@@ -9,6 +9,7 @@ import type {
 export interface PatientRecord extends DemoPatient {
   gender?: "female" | "male" | "other" | "unspecified";
   address?: string;
+  emergencyContact?: string;
   medicalAlerts?: string;
   registeredBranch: string;
   createdAt: string;
@@ -21,6 +22,7 @@ export interface CreatePatientInput {
   branch: string;
   gender?: "female" | "male" | "other" | "unspecified";
   address?: string;
+  emergencyContact?: string;
   medicalAlerts?: string;
 }
 
@@ -30,6 +32,7 @@ export interface UpdatePatientInput {
   phone?: string;
   gender?: "female" | "male" | "other" | "unspecified";
   address?: string;
+  emergencyContact?: string;
   medicalAlerts?: string;
   branches?: string[];
 }

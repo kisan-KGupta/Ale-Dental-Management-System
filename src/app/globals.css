@@ -10,15 +10,15 @@
 :root {
   --font-jakarta: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --blue: #24358b;
-  --blue-hover: #1e2c73;
-  --navy: #172451;
-  --dark-navy: #0b132b;
+  --blue-hover: #162456;
+  --navy: #162456;
+  --dark-navy: #0d1533;
   --orange: #f58220;
-  --orange-hover: #e07316;
+  --orange-hover: #ea580c;
   --ink: #0f172a;
   --muted: #475569;
   --line: #e2e8f0;
-  --canvas: #f8fafc;
+  --canvas: #f4f6fa;
   --peach: #fff7ed;
   --radius: 12px;
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
@@ -168,6 +168,22 @@ img {
 }
 .button-white:hover {
   background: #f5f0ea;
+}
+.button-accent,
+.button-orange,
+.header-cta {
+  background: var(--orange);
+  color: #fff;
+  border: 1px solid var(--orange);
+  box-shadow: 0 2px 8px rgba(245, 130, 32, 0.25);
+}
+.button-accent:hover,
+.button-orange:hover,
+.header-cta:hover {
+  background: var(--orange-hover);
+  border-color: var(--orange-hover);
+  box-shadow: 0 4px 12px rgba(245, 130, 32, 0.35);
+  transform: translateY(-1px);
 }
 .button-quiet {
   background: transparent;

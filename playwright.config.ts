@@ -18,7 +18,7 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   webServer: {
-    command: `npm run dev -- --webpack --port ${port}`,
+    command: process.env.PLAYWRIGHT_PRODUCTION === "1" ? `npm run start -- --port ${port}` : `npm run dev -- --webpack --port ${port}`,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

@@ -25,6 +25,7 @@ export async function listPatients(
 
   return prisma.patient.findMany({
     where: {
+      active: true,
       ...whereBranch,
       ...whereSearch,
     },
@@ -33,6 +34,13 @@ export async function listPatients(
       patientNumber: true,
       name: true,
       phone: true,
+      age: true,
+      gender: true,
+      address: true,
+      emergencyContact: true,
+      medicalAlerts: true,
+      active: true,
+      createdAt: true,
       registrations: {
         where: access.branchId ? { branchId: access.branchId } : {},
         select: { branchId: true, registerNumber: true },

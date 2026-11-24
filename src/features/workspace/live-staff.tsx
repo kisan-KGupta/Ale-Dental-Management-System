@@ -137,7 +137,6 @@ export function LiveStaff({ roles, branches, initialStaff, currentUserId, naviga
     : "";
 
   return <main className="live-patients-page">
-    <SavedWorkspaceHeader permissions={navigationPermissions} onError={setError} />
     <div className="live-patients-content live-staff-content">
       <div className="live-patients-heading"><div>
         <p className="live-patients-kicker">PERSISTENT WORKSPACE · STAFF ACCESS</p>

@@ -1,0 +1,64 @@
+{
+  "clinic": {
+    "name": "Ale Dental",
+    "legalName": "Ale Dental Private Limited",
+    "tagline": "Excellence in Modern Dental Care",
+    "panNumber": "609823412",
+    "registrationNumber": "DENT-NP-2024",
+    "headOfficeAddress": "Traffic Chowk, Butwal / New Baneshwor, Kathmandu",
+    "primaryPhone": "071-540123 / 9857012345",
+    "supportEmail": "info@aledental.com",
+    "currency": "NPR",
+    "timezone": "Asia/Kathmandu"
+  },
+  "patientId": {
+    "prefix": "P-",
+    "paddingLength": 5,
+    "duplicateDetectionPhone": true,
+    "duplicateDetectionName": true
+  },
+  "barcode": {
+    "standard": "CODE_128",
+    "stickerWidthMm": 50,
+    "stickerHeightMm": 25,
+    "showClinicName": true,
+    "showPatientName": true,
+    "showDemographics": true,
+    "showRegistrationDate": true
+  },
+  "scheduling": {
+    "defaultSlotDurationMinutes": 30,
+    "workingHoursStart": "09:00",
+    "workingHoursEnd": "18:00",
+    "autoConvertArrivalToVisit": true,
+    "allowDirectWalkInVisits": true
+  },
+  "clinical": {
+    "requireChairsideConfirmation": true,
+    "prescriptionMode": "PHYSICAL_CARD_PHOTO",
+    "allowDoctorTransfer": true
+  },
+  "laboratory": {
+    "defaultTurnaroundHours": 24,
+    "autoNotifyReceptionOnResult": true,
+    "specimenLabelTubePrint": true
+  },
+  "billing": {
+    "taxRatePercent": 0,
+    "taxExemptHealthcare": true,
+    "paymentMethodsEnabled": [
+      "CASH",
+      "FONEPAY",
+      "ESEWA",
+      "CARD",
+      "BANK_TRANSFER"
+    ],
+    "invoiceFooterNote": "Thank you for trusting Ale Dental with your oral healthcare."
+  },
+  "localization": {
+    "defaultLanguage": "en",
+    "bilingualToggleEnabled": true,
+    "bikramSambatCalendarEnabled": true,
+    "realtimeNotificationPollingSeconds": 10
+  }
+}

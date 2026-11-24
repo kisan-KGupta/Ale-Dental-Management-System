@@ -431,6 +431,91 @@
   color: #64748b;
 }
 
+/* ==========================================================================
+   MOBILE & TABLET RESPONSIVE PREVIEW STYLES
+   ========================================================================== */
+@media (max-width: 768px) {
+  .invoice-print-overlay {
+    padding: 12px 8px;
+  }
+
+  .invoice-print-actions-bar {
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px 14px;
+    align-items: stretch;
+  }
+
+  .actions-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .btn-print-action,
+  .btn-close-action {
+    width: 100%;
+    justify-content: center;
+    padding: 10px 14px;
+  }
+
+  .official-invoice-sheet {
+    padding: 24px 16px;
+    min-height: auto;
+    border-radius: 8px;
+  }
+
+  .invoice-header {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .invoice-badge-block {
+    align-items: flex-start;
+  }
+
+  .invoice-meta-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 12px 14px;
+  }
+
+  .meta-col.right {
+    text-align: left;
+    align-items: flex-start;
+  }
+
+  .invoice-items-table th,
+  .invoice-items-table td {
+    padding: 8px 6px;
+    font-size: 12px;
+  }
+
+  .invoice-summary-section {
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .summary-right {
+    width: 100%;
+  }
+
+  .invoice-footer {
+    flex-direction: column;
+    gap: 24px;
+    align-items: center;
+    text-align: center;
+    margin-top: 24px;
+    padding-top: 20px;
+  }
+
+  .signature-box {
+    width: 100%;
+    max-width: 200px;
+  }
+}
+
 /* PRINT MEDIA QUERY FOR A4 OUTPUT */
 @media print {
   @page {
@@ -438,7 +523,7 @@
     margin: 10mm 12mm;
   }
 
-  body * {
+  :where(body:has(.invoice-print-overlay)) * {
     visibility: hidden !important;
   }
 
@@ -472,4 +557,15 @@
   .invoice-items-table tr {
     break-inside: avoid;
   }
+}
+
+.print-document-choice { display: flex; gap: .75rem; align-items: center; font-weight: 650; color: #172451; }
+.print-document-choice select { font: inherit; padding: .45rem; max-width: 100%; }
+.invoice-print-overlay > article { flex: none; width: min(100%, 210mm); margin: 0 auto 1rem; }
+@media print {
+  .invoice-print-overlay { position: static !important; overflow: visible; height: auto; }
+  .invoice-print-overlay > article { margin: 0 !important; break-after: auto; }
+  .invoice-print-overlay > article + article { break-before: page; }
+  .invoice-print-overlay .official-lab-report-sheet, .invoice-print-overlay .official-lab-report-sheet * { visibility: visible !important; }
+  .invoice-print-overlay .official-lab-report-sheet:last-child { page-break-after: auto; }
 }

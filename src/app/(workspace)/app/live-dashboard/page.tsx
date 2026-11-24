@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Saved dashboard" };
 export default async function LiveDashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ branchId?: string }>;
+  searchParams: Promise<{ branchId?: string; doctorId?: string }>;
 }) {
   const query = await searchParams;
   let access;
@@ -25,12 +25,20 @@ export default async function LiveDashboardPage({
     }
     throw error;
   }
-  const input = dashboardQuerySchema.parse({ date: nepalToday(), ...(query.branchId ? { branchId: query.branchId } : {}) });
+  const input = dashboardQuerySchema.parse({
+    date: nepalToday(),
+    ...(query.branchId ? { branchId: query.branchId } : {}),
+    ...(query.doctorId ? { doctorId: query.doctorId } : {}),
+  });
   const [summary, viewer] = await Promise.all([
     dashboardSummary(access, input),
     prisma.user.findUniqueOrThrow({
       where: { id: access.userId },
-      select: { name: true, role: { select: { name: true } }, homeBranch: { select: { name: true } } },
+      select: {
+        name: true,
+        role: { select: { name: true, code: true } },
+        homeBranch: { select: { name: true } },
+      },
     }),
   ]);
   return <LiveDashboard
@@ -38,5 +46,6 @@ export default async function LiveDashboardPage({
     viewer={viewer}
     isCentral={access.isCentral}
     permissions={[...access.permissions]}
+    initialDoctorId={query.doctorId}
   />;
 }

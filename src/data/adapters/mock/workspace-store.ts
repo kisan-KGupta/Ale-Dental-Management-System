@@ -429,6 +429,7 @@ class WorkspaceStore {
       phone: normalizePhone(phone),
       gender: input.gender || "unspecified",
       address: input.address?.trim(),
+      emergencyContact: input.emergencyContact?.trim() || undefined,
       medicalAlerts: input.medicalAlerts?.trim() || undefined,
       branches: [input.branch],
       registeredBranch: input.branch,
@@ -482,6 +483,10 @@ class WorkspaceStore {
       age: input.age !== undefined ? Number(input.age) : existing.age,
       gender: input.gender !== undefined ? input.gender : existing.gender,
       address: input.address !== undefined ? input.address.trim() : existing.address,
+      emergencyContact:
+        input.emergencyContact !== undefined
+          ? input.emergencyContact.trim() || undefined
+          : existing.emergencyContact,
       medicalAlerts:
         input.medicalAlerts !== undefined
           ? input.medicalAlerts.trim() || undefined

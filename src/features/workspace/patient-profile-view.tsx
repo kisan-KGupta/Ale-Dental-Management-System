@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
+import QRCode from "qrcode";
 import {
   CalendarDays,
   CreditCard,
@@ -14,6 +15,15 @@ import {
   ShieldCheck,
   Stethoscope,
   User,
+  ZoomIn,
+  CheckCircle2,
+  Clock,
+  Image as ImageIcon,
+  X,
+  Camera,
+  Smartphone,
+  Upload,
+  ExternalLink,
 } from "lucide-react";
 import "./patient-profile-view.css";
 
@@ -23,6 +33,11 @@ export type PatientProfileData = {
     patientNumber: string;
     name: string;
     phone: string | null;
+    age?: number | null;
+    gender?: string | null;
+    address?: string | null;
+    emergencyContact?: string | null;
+    medicalAlerts?: string | null;
     qrToken: string;
     registrations: {
       branchId: string;
@@ -104,6 +119,127 @@ export function PatientProfileView({
   const { patient, appointments, visits, treatmentPlans = [], prescriptions = [], invoices = [], labOrders = [], qrSvgDataUri } = data;
   const primaryBranch = patient.registrations[0]?.branch.name ?? "Ale Dental Clinic";
 
+  // Dispense records and card photos for this patient
+  const [dispenseRecords, setDispenseRecords] = useState<{
+    id: string;
+    doctorName: string;
+    createdAt: string;
+    cardPhotoUrl?: string | null;
+    cardPhotoName?: string | null;
+    status: "PENDING_DISPENSE" | "DISPENSED" | "CANCELLED";
+    dispensedAt?: string | null;
+    dispensedBy?: string | null;
+    clinicalNotes?: string | null;
+    medicines: {
+      name: string;
+      dosage: string;
+      frequency: string;
+      duration: string;
+      instructions?: string | null;
+      quantity?: number;
+    }[];
+  }[]>([]);
+  const [zoomPhotoUrl, setZoomPhotoUrl] = useState<string | null>(null);
+
+  // Mobile QR Card Photo Uploader State
+  const [patientMobileUploadQr, setPatientMobileUploadQr] = useState<string | null>(null);
+  const [patientMobileUploadLink, setPatientMobileUploadLink] = useState<string>("");
+  const [profileUploadNotice, setProfileUploadNotice] = useState<string>("");
+  const patientProfileInputRef = useRef<HTMLInputElement>(null);
+
+  const uploadToken = useRef("");
+  const uploadBranch = patient.registrations[0]?.branchId;
+  useEffect(() => {
+    const token = crypto.randomUUID();
+    uploadToken.current = token;
+    const origin = typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
+    const uploadUrl = origin + "/upload-card?token=" + token;
+
+    fetch("/api/card-photos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "register", token, branchId: uploadBranch, patientId: patient.id, patientName: patient.name, patientNumber: patient.patientNumber }) }).then(response => { if (!response.ok) throw new Error("Session unavailable"); return QRCode.toDataURL(uploadUrl, {
+      width: 200,
+      margin: 2,
+      color: { dark: "#24358b", light: "#ffffff" },
+    }); })
+      .then(qr => { setPatientMobileUploadLink(uploadUrl); setPatientMobileUploadQr(qr); })
+      .catch(() => {});
+  }, [patient.id, patient.patientNumber, patient.name, uploadBranch]);
+
+  // Poll for mobile card photo upload
+  useEffect(() => {
+    const token = uploadToken.current;
+    const interval = window.setInterval(async () => {
+      try {
+        const res = await fetch(`/api/card-photos?token=${encodeURIComponent(token)}`, {
+          cache: "no-store",
+        });
+        if (res.ok) {
+          const d = await res.json();
+          if (d.ready && d.cardPhotoUrl) {
+            setProfileUploadNotice("Treatment Card Photo received from mobile camera!");
+            // Refresh dispense records
+            fetch(`/api/prescriptions/dispense`, { cache: "no-store" })
+              .then((r) => r.json())
+              .then((resData) => {
+                if (resData.items) {
+                  const match = resData.items.filter(
+                    (it: { patientId?: string; patientNumber?: string; patientName?: string }) =>
+                      it.patientId === patient.id ||
+                      it.patientNumber === patient.patientNumber
+                  );
+                  setDispenseRecords(match);
+                }
+              });
+          }
+        }
+      } catch {}
+    }, 2500);
+    return () => window.clearInterval(interval);
+  }, [patient.id, patient.patientNumber, patient.name]);
+
+  function handleDirectCardUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      const dataUrl = event.target?.result as string;
+      const token = uploadToken.current;
+      try {
+        const upload = await fetch("/api/card-photos", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            token,
+            cardPhotoUrl: dataUrl,
+            cardPhotoName: file.name || `Treatment_Card_${patient.patientNumber}.jpg`,
+            patientId: patient.id,
+            patientNumber: patient.patientNumber,
+            patientName: patient.name,
+          }),
+        });
+        if (!upload.ok) throw new Error("Card upload failed. Reopen the patient and try again.");
+        setProfileUploadNotice("Treatment Card Photo uploaded successfully!");
+        setTimeout(() => setProfileUploadNotice(""), 4000);
+      } catch { setProfileUploadNotice("Card upload failed. Reopen the patient and try again."); }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  useEffect(() => {
+    fetch(`/api/prescriptions/dispense`, { cache: "no-store" })
+      .then((res) => res.json())
+      .then((d) => {
+        if (d.items) {
+          const match = d.items.filter(
+            (it: { patientId?: string; patientNumber?: string; patientName?: string }) =>
+              it.patientId === patient.id ||
+              it.patientNumber === patient.patientNumber
+          );
+          setDispenseRecords(match);
+        }
+      })
+      .catch(() => {});
+  }, [patient.id, patient.patientNumber, patient.name]);
+
   return (
     <div className="patient-profile-container">
       {/* PROFILE HEADER CARD */}
@@ -120,8 +256,17 @@ export function PatientProfileView({
             <p className="profile-meta">
               <span>Phone: <strong>{patient.phone || "Not recorded"}</strong></span>
               <span>·</span>
+              {patient.age ? <span>Age: <strong>{patient.age} yrs</strong> · </span> : null}
+              {patient.gender ? <span>Gender: <strong>{patient.gender}</strong> · </span> : null}
               <span>Primary Branch: <strong>{primaryBranch}</strong></span>
+              {patient.address ? <span> · Address: <strong>{patient.address}</strong></span> : null}
+              {patient.emergencyContact ? <span> · Emergency: <strong>{patient.emergencyContact}</strong></span> : null}
             </p>
+            {patient.medicalAlerts ? (
+              <div className="profile-medical-alert" style={{ marginTop: "6px", display: "inline-flex", alignItems: "center", gap: "6px", padding: "4px 10px", background: "#fef2f2", color: "#b91c1c", borderRadius: "6px", fontSize: "13px", fontWeight: 500, border: "1px solid #fecaca" }}>
+                <span>⚠️ Medical Alert: <strong>{patient.medicalAlerts}</strong></span>
+              </div>
+            ) : null}
             <div className="profile-branch-tags">
               {patient.registrations.map((reg) => (
                 <span key={reg.branchId} className="branch-reg-pill">
@@ -133,6 +278,32 @@ export function PatientProfileView({
         </div>
 
         <div className="profile-quick-actions no-print">
+          <button
+            type="button"
+            className="cal-btn-secondary"
+            onClick={() => setActiveTab("qr")}
+            title="Scan QR to upload card photo from mobile"
+          >
+            <Smartphone size={15} />
+            <span>Mobile Card Photo QR</span>
+          </button>
+          <button
+            type="button"
+            className="cal-btn-secondary"
+            onClick={() => patientProfileInputRef.current?.click()}
+            title="Upload physical card photo file"
+          >
+            <Upload size={15} />
+            <span>Upload Card</span>
+          </button>
+          <input
+            ref={patientProfileInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            style={{ display: "none" }}
+            onChange={handleDirectCardUpload}
+          />
           <Link
             href={`/app/live-appointments?patientQuery=${encodeURIComponent(patient.name)}`}
             className="cal-primary-btn"
@@ -149,6 +320,14 @@ export function PatientProfileView({
           </Link>
         </div>
       </div>
+
+      {/* NOTICE BANNER */}
+      {profileUploadNotice && (
+        <div className="mobile-received-banner" style={{ margin: "0 0 16px 0" }}>
+          <CheckCircle2 size={16} className="text-emerald" />
+          <span>✅ {profileUploadNotice}</span>
+        </div>
+      )}
 
       {/* TABS NAVIGATION */}
       <nav className="patient-profile-tabs no-print" role="tablist">
@@ -386,43 +565,159 @@ export function PatientProfileView({
       {activeTab === "prescriptions" && (
         <div className="prof-tab-content">
           <div className="prof-card">
-            <h3>Prescription History</h3>
-            {prescriptions.length === 0 ? (
+            <div className="prof-card-title-row">
+              <h3>Prescription &amp; Pharmacy Dispensing History</h3>
+              <span className="prof-badge-count">{dispenseRecords.length + prescriptions.length} records</span>
+            </div>
+
+            {dispenseRecords.length === 0 && prescriptions.length === 0 ? (
               <p className="empty-text">No prescriptions issued for this patient.</p>
             ) : (
-              prescriptions.map((rx) => (
-                <div key={rx.id} className="prescription-card">
-                  <div className="rx-head">
-                    <div>
-                      <strong>Prescribed by {rx.doctorName}</strong>
-                      <small>{new Date(rx.createdAt).toLocaleDateString()}</small>
+              <>
+                {/* 1. REAL-TIME DISPENSE & DOCTOR CARD PHOTO RECORDS */}
+                {dispenseRecords.map((rx) => (
+                  <div key={rx.id} className="prescription-card highlight-dispense">
+                    <div className="rx-head">
+                      <div>
+                        <strong>Prescribed by {rx.doctorName}</strong>
+                        <small>{new Date(rx.createdAt).toLocaleDateString()} at {new Date(rx.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</small>
+                      </div>
+                      <div className="rx-head-badges">
+                        {rx.status === "DISPENSED" ? (
+                          <span className="status-chip success">
+                            <CheckCircle2 size={12} />
+                            <span>Dispensed by {rx.dispensedBy || "Reception"} ({rx.dispensedAt ? new Date(rx.dispensedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Today"})</span>
+                          </span>
+                        ) : (
+                          <span className="status-chip warning">
+                            <Clock size={12} />
+                            <span>Pending Medicine Dispensing at Reception</span>
+                          </span>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                  <table className="prof-table">
-                    <thead>
-                      <tr>
-                        <th>Medicine</th>
-                        <th>Dosage</th>
-                        <th>Frequency</th>
-                        <th>Duration</th>
-                        <th>Instructions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rx.items.map((m) => (
-                        <tr key={m.id}>
-                          <td><strong>{m.medicine}</strong></td>
-                          <td>{m.dosage}</td>
-                          <td>{m.frequency}</td>
-                          <td>{m.durationDays} days</td>
-                          <td>{m.instructions || "As directed"}</td>
+
+                    {/* DOCTOR UPLOADED TREATMENT CARD PHOTO */}
+                    {rx.cardPhotoUrl && (
+                      <div className="prof-card-photo-attachment">
+                        <div className="attachment-header">
+                          <div className="attachment-title">
+                            <ImageIcon size={14} className="text-blue" />
+                            <span>Physical Treatment Card Photo (Handed by Reception, completed by Doctor)</span>
+                          </div>
+                          <button
+                            type="button"
+                            className="btn-zoom-card"
+                            onClick={() => setZoomPhotoUrl(rx.cardPhotoUrl ?? null)}
+                          >
+                            <ZoomIn size={13} />
+                            <span>Enlarge Card Photo</span>
+                          </button>
+                        </div>
+                        <div
+                          className="attachment-thumb-wrap"
+                          onClick={() => setZoomPhotoUrl(rx.cardPhotoUrl ?? null)}
+                          title="Click to zoom in full resolution"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={rx.cardPhotoUrl}
+                            alt={rx.cardPhotoName || "Treatment Card Photo"}
+                            className="attachment-thumb-img"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {/* MEDICINES TABLE */}
+                    <table className="prof-table">
+                      <thead>
+                        <tr>
+                          <th>Medicine</th>
+                          <th>Dosage</th>
+                          <th>Frequency</th>
+                          <th>Duration</th>
+                          <th>Instructions</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ))
+                      </thead>
+                      <tbody>
+                        {rx.medicines.map((m, idx) => (
+                          <tr key={idx}>
+                            <td><strong>{m.name}</strong></td>
+                            <td>{m.dosage}</td>
+                            <td>{m.frequency}</td>
+                            <td>{m.duration}</td>
+                            <td>{m.instructions || "As directed"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+
+                    {rx.clinicalNotes && (
+                      <div className="prof-rx-notes">
+                        <strong>👨‍⚕️ Doctor&apos;s Advice / Instructions:</strong>
+                        <p>{rx.clinicalNotes}</p>
+                      </div>
+                    )}
+                  </div>
+                ))}
+
+                {/* 2. LEGACY OR PRISMA PRESCRIPTIONS */}
+                {prescriptions.map((rx) => (
+                  <div key={rx.id} className="prescription-card">
+                    <div className="rx-head">
+                      <div>
+                        <strong>Prescribed by {rx.doctorName}</strong>
+                        <small>{new Date(rx.createdAt).toLocaleDateString()}</small>
+                      </div>
+                    </div>
+                    <table className="prof-table">
+                      <thead>
+                        <tr>
+                          <th>Medicine</th>
+                          <th>Dosage</th>
+                          <th>Frequency</th>
+                          <th>Duration</th>
+                          <th>Instructions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {rx.items.map((m) => (
+                          <tr key={m.id}>
+                            <td><strong>{m.medicine}</strong></td>
+                            <td>{m.dosage}</td>
+                            <td>{m.frequency}</td>
+                            <td>{m.durationDays} days</td>
+                            <td>{m.instructions || "As directed"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ))}
+              </>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* FULLSCREEN LIGHTBOX MODAL */}
+      {zoomPhotoUrl && (
+        <div className="lightbox-overlay" onClick={() => setZoomPhotoUrl(null)}>
+          <div className="lightbox-content" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="lightbox-close"
+              onClick={() => setZoomPhotoUrl(null)}
+              aria-label="Close"
+            >
+              <X size={24} />
+            </button>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={zoomPhotoUrl} alt="Treatment Card Photo Fullscreen" className="lightbox-img" />
+            <div className="lightbox-caption">
+              <strong>{patient.name} ({patient.patientNumber})</strong> — Physical OPD Treatment Card Photo
+            </div>
           </div>
         </div>
       )}
@@ -521,36 +816,93 @@ export function PatientProfileView({
       {/* TAB CONTENT: QR CODE */}
       {activeTab === "qr" && (
         <div className="prof-tab-content">
-          <div className="prof-card qr-card-center">
-            <h3>Official Patient Identity QR Card</h3>
-            <p>Present this card at reception or scanning stations across Ale Dental branches.</p>
+          <div className="patient-qr-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "20px" }}>
+            {/* CARD 1: OFFICIAL PATIENT IDENTITY QR */}
+            <div className="prof-card qr-card-center">
+              <h3>Official Patient Identity QR Card</h3>
+              <p>Present this card at reception or scanning stations across Ale Dental branches.</p>
 
-            {qrSvgDataUri ? (
-              <div className="qr-box-wrap">
-                <Image
-                  src={qrSvgDataUri}
-                  alt={`QR for ${patient.name}`}
-                  width={200}
-                  height={200}
-                  unoptimized
-                />
-                <div className="qr-meta-box">
-                  <strong>{patient.name}</strong>
-                  <p>{patient.patientNumber}</p>
-                  <small>Ale Dental Unified Patient Card</small>
+              {qrSvgDataUri ? (
+                <div className="qr-box-wrap">
+                  <Image
+                    src={qrSvgDataUri}
+                    alt={`QR for ${patient.name}`}
+                    width={200}
+                    height={200}
+                    unoptimized
+                  />
+                  <div className="qr-meta-box">
+                    <strong>{patient.name}</strong>
+                    <p>{patient.patientNumber}</p>
+                    <small>Ale Dental Unified Patient Card</small>
+                  </div>
+                  <button
+                    type="button"
+                    className="cal-primary-btn no-print"
+                    onClick={() => window.print()}
+                  >
+                    <Printer size={15} />
+                    <span>Print Patient QR Card</span>
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  className="cal-primary-btn no-print"
-                  onClick={() => window.print()}
-                >
-                  <Printer size={15} />
-                  <span>Print Patient QR Card</span>
-                </button>
+              ) : (
+                <p className="empty-text">QR code service is not available.</p>
+              )}
+            </div>
+
+            {/* CARD 2: MOBILE CARD PHOTO UPLOADER QR */}
+            <div className="prof-card qr-card-center" style={{ border: "2px solid #e0e7ff", background: "#f8faff" }}>
+              <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: "#dbeafe", color: "#1e40af", padding: "4px 10px", borderRadius: "999px", fontSize: "12px", fontWeight: 700, marginBottom: "8px" }}>
+                <Smartphone size={14} />
+                <span>Mobile Camera Uploader</span>
               </div>
-            ) : (
-              <p className="empty-text">QR code service is not available.</p>
-            )}
+              <h3 style={{ margin: "4px 0 8px 0", color: "#1e293b" }}>📱 Scan to Snap Treatment Card</h3>
+              <p style={{ margin: "0 0 12px 0", fontSize: "13px", color: "#64748b", maxWidth: "340px" }}>
+                Scan this QR code with any smartphone camera to open the instant mobile capture page and photograph this patient&apos;s physical card.
+              </p>
+
+              {patientMobileUploadQr ? (
+                <div className="qr-box-wrap" style={{ background: "#ffffff", borderColor: "#818cf8" }}>
+                  <Image
+                    src={patientMobileUploadQr}
+                    alt={`Mobile Upload QR for ${patient.name}`}
+                    width={200}
+                    height={200}
+                    unoptimized
+                  />
+                  <div className="qr-meta-box">
+                    <strong>{patient.name}</strong>
+                    <p style={{ color: "#4338ca" }}>Token: PATIENT-{patient.id.slice(-6)}</p>
+                    <small>Instant Wi-Fi / Mobile Network Camera Sync</small>
+                  </div>
+                  
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", justifyContent: "center", width: "100%", marginTop: "4px" }}>
+                    <button
+                      type="button"
+                      className="cal-btn-secondary"
+                      onClick={() => patientProfileInputRef.current?.click()}
+                    >
+                      <Upload size={14} />
+                      <span>Upload from PC</span>
+                    </button>
+                    {patientMobileUploadLink && (
+                      <a
+                        href={patientMobileUploadLink}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="cal-primary-btn"
+                        style={{ fontSize: "12px", textDecoration: "none" }}
+                      >
+                        <ExternalLink size={14} />
+                        <span>Open Mobile Link</span>
+                      </a>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <p className="empty-text">Generating mobile upload QR...</p>
+              )}
+            </div>
           </div>
         </div>
       )}

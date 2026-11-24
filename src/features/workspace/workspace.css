@@ -12,63 +12,68 @@
   top: 0;
   height: 100vh;
   overflow-y: auto;
-  background: #ffffff;
-  border-right: 1px solid #e2e8f0;
-  padding: 24px 18px 18px;
+  background: linear-gradient(180deg, #162456 0%, #0d1533 100%);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 20px 14px 16px;
   display: flex;
   flex-direction: column;
   z-index: 35;
-  box-shadow: 1px 0 3px rgba(0, 0, 0, 0.02);
+  box-shadow: 2px 0 16px rgba(13, 21, 51, 0.2);
 }
 .ws-sidebar-brand {
-  padding: 0 4px;
+  padding: 8px 10px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
 }
 .ws-sidebar .brand img {
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   border-radius: 8px;
+  background: #ffffff;
+  padding: 2px;
 }
 .ws-sidebar .brand > span {
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 750;
-  color: var(--blue);
+  color: #ffffff;
   letter-spacing: -0.5px;
 }
 .ws-sidebar .brand small {
-  font-size: 7.5px;
+  font-size: 8px;
   font-weight: 700;
   letter-spacing: 1.8px;
-  color: #64748b;
+  color: #f58220;
 }
 .ws-organisation {
   display: flex;
   gap: 12px;
   align-items: center;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 10px;
-  padding: 12px 14px;
-  margin-top: 24px;
+  padding: 10px 12px;
+  margin-top: 14px;
 }
 .ws-org-icon {
   display: grid;
   place-items: center;
-  color: var(--blue);
-  width: 34px;
-  height: 34px;
-  background: white;
-  border: 1px solid #cbd5e1;
+  color: #f58220;
+  width: 32px;
+  height: 32px;
+  background: rgba(245, 130, 32, 0.14);
+  border: 1px solid rgba(245, 130, 32, 0.28);
   border-radius: 8px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
 }
 .ws-organisation strong {
   display: block;
   font-size: 12.5px;
   font-weight: 650;
-  color: #0f172a;
+  color: #ffffff;
 }
 .ws-organisation small {
   display: flex;
@@ -76,16 +81,16 @@
   gap: 5px;
   font-size: 11px;
   font-weight: 550;
-  color: #059669;
+  color: #cbd5e1;
   margin-top: 3px;
 }
 .ws-nav-label {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 1.2px;
   text-transform: uppercase;
-  color: #64748b;
-  margin: 24px 12px 10px;
+  color: #94a3b8;
+  margin: 18px 8px 8px;
 }
 .ws-sidebar nav {
   display: grid;
@@ -95,39 +100,41 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 14px;
-  color: #334155;
+  padding: 9px 12px;
+  color: #cbd5e1;
   border-radius: 8px;
   font-size: 13.5px;
   font-weight: 550;
-  min-height: 42px;
+  min-height: 40px;
   transition: all 0.15s ease;
 }
 .ws-sidebar nav a[aria-current] {
-  background: #eef2ff;
-  color: var(--blue);
-  font-weight: 650;
-  border-left: 3px solid var(--blue);
+  background: linear-gradient(90deg, rgba(245, 130, 32, 0.22) 0%, rgba(245, 130, 32, 0.04) 100%);
+  color: #ffffff;
+  font-weight: 700;
+  border-left: 3.5px solid #f58220;
   border-top-left-radius: 2px;
   border-bottom-left-radius: 2px;
+  box-shadow: inset 0 0 14px rgba(245, 130, 32, 0.08);
 }
 .ws-sidebar nav a:hover:not([aria-current]) {
-  background: #f1f5f9;
-  color: #0f172a;
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
 }
 .ws-nav-count {
   margin-left: auto;
   font-size: 11px;
-  font-weight: 600;
-  background: white;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
+  font-weight: 700;
+  background: #f58220;
+  border: 1px solid #ea580c;
+  border-radius: 999px;
   padding: 2px 7px;
-  color: var(--blue);
+  color: #ffffff;
+  box-shadow: 0 1px 4px rgba(245, 130, 32, 0.35);
 }
 .ws-sidebar-bottom {
   margin-top: auto;
-  padding-top: 24px;
+  padding-top: 20px;
 }
 .ws-demo-card {
   background: #fffbf8;
@@ -170,8 +177,8 @@
   display: flex;
   align-items: center;
   gap: 11px;
-  border-top: 1px solid #e2e8f0;
-  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding-top: 14px;
 }
 .ws-avatar {
   display: inline-flex;
@@ -181,30 +188,31 @@
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: #eef2ff;
-  color: var(--blue);
+  background: #f58220;
+  color: #ffffff;
   font-size: 13px;
   font-weight: 700;
-  border: 1px solid #c7d2fe;
+  border: 1px solid #ea580c;
+  box-shadow: 0 2px 6px rgba(245, 130, 32, 0.3);
 }
 .ws-avatar.small {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   font-size: 11.5px;
-  background: #ffedd5;
-  color: #c2410c;
-  border: 1px solid #fed7aa;
+  background: #f58220;
+  color: #ffffff;
+  border: 1px solid #ea580c;
 }
 .ws-account strong {
   display: block;
   font-size: 12.5px;
   font-weight: 650;
-  color: #0f172a;
+  color: #ffffff;
 }
 .ws-account small {
   display: block;
-  font-size: 11.5px;
-  color: #64748b;
+  font-size: 11px;
+  color: #94a3b8;
   margin-top: 2px;
 }
 .ws-icon-button {
@@ -218,12 +226,20 @@
   height: 36px;
   width: 36px;
   flex-shrink: 0;
+  transition: all 0.15s ease;
 }
 .ws-icon-button:hover {
   background: #edf1fb;
 }
+.ws-sidebar .ws-icon-button,
 .ws-account .ws-icon-button {
   margin-left: auto;
+  color: #cbd5e1;
+}
+.ws-sidebar .ws-icon-button:hover,
+.ws-account .ws-icon-button:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #f58220;
 }
 .ws-topbar {
   display: flex;

@@ -31,7 +31,10 @@ export function FoundationCatalogue({ kind, branches, tests = [], branchId = "",
     {canWrite && <section className="foundation-card live-patients-card"><h2>{editing ? "Edit" : "Add"} {kind === "branches" ? "branch" : "lab test"}</h2>
       <form className="foundation-form" key={`${editing?.id ?? "new"}-${formKey}`} onSubmit={save}>
         {kind === "branches" && <label>Branch code<input name="code" defaultValue={branch?.code} readOnly={Boolean(branch)} placeholder="ALE-BTL-04" required pattern="[A-Z0-9-]{2,30}" /></label>}
-        <label>{kind === "branches" ? "Branch name" : "Test name"}<input name="name" defaultValue={editing?.name} required minLength={2} maxLength={kind === "branches" ? 100 : 120} /></label>
+        <label>{kind === "branches" ? "Branch name" : "Test name"}<input name="name" defaultValue={editing?.name} list={kind === "lab" ? "lab-analyte-names" : undefined} required minLength={2} maxLength={kind === "branches" ? 100 : 120} /></label>
+        {kind === "lab" && <datalist id="lab-analyte-names">
+          {[...new Set([...tests.map(t => t.name), "Total Leukocytes Count", "Neutrophils", "Lymphocytes", "Monocytes", "Eosinophils", "Basophils", "Haemoglobin", "Total RBC Count", "Mean Cell Volume", "Platelets Count"])].map(name => <option value={name} key={name} />)}
+        </datalist>}
         {kind === "branches" ? <><label>District<input name="district" defaultValue={branch?.district ?? ""} maxLength={100} /></label><label>Address<input name="address" defaultValue={branch?.address ?? ""} placeholder="Awaiting clinic confirmation" maxLength={300} /></label><label>Phone<input name="phone" defaultValue={branch?.phone ?? ""} maxLength={30} /></label><label className="foundation-check"><input type="checkbox" name="publicListed" defaultChecked={branch?.publicListed ?? true} />Show on public website</label></> : <>
           <label>Department<select name="department" defaultValue={lab?.department ?? departments[0]}>{departments.map(item => <option key={item}>{item}</option>)}</select></label>
           <label>Test code (optional)<input name="code" defaultValue={lab?.code ?? ""} maxLength={40} /></label><label>Sample type (optional)<input name="sampleType" defaultValue={lab?.sampleType ?? ""} maxLength={100} /></label>

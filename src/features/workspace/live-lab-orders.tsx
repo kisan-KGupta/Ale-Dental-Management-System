@@ -18,7 +18,7 @@ type Options = {
   patients: { id: string; name: string; patientNumber: string }[];
   doctors: { id: string; name: string }[];
   tests: { id: string; name: string; department: string; pricePaisa: string | null }[];
-  panels: { id: string; name: string; testIds: string[] }[];
+  panels: { id: string; name: string; code?: string | null; testIds: string[] }[];
 };
 
 type Order = {
@@ -85,6 +85,7 @@ export function LiveLabOrders({
   const [error, setError] = useState("");
 
   // Test Selection Search & Filter
+  const [panelSearch, setPanelSearch] = useState("");
   const [testSearch, setTestSearch] = useState("");
   const [activeDept, setActiveDept] = useState("All");
 
@@ -485,8 +486,10 @@ export function LiveLabOrders({
                       {panelIds.length} selected
                     </span>
                   </legend>
+                  <input className="lims-test-search" aria-label="Filter panels" placeholder="Find a panel, e.g. CBC"
+                    value={panelSearch} onChange={event => setPanelSearch(event.target.value)} />
                   <div className="lims-panels-grid">
-                    {options.panels.map((item) => {
+                    {options.panels.filter(panel => panel.name.toLowerCase().includes(panelSearch.trim().toLowerCase()) || panel.code?.toLowerCase().includes(panelSearch.trim().toLowerCase())).map((item) => {
                       const isChecked = panelIds.includes(item.id);
                       return (
                         <label

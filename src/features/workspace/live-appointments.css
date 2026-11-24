@@ -90,14 +90,15 @@
 
 .apt-workbench-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(340px, 380px);
+  grid-template-columns: minmax(0, 1fr) 380px;
   gap: 22px;
   align-items: start;
 }
 
-@media (max-width: 1040px) {
+@media (max-width: 1240px) {
   .apt-workbench-grid {
     grid-template-columns: 1fr;
+    gap: 20px;
   }
 }
 
@@ -106,6 +107,9 @@
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 20px;
+  min-width: 0;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 /* Controls Bar */
@@ -130,8 +134,8 @@
 }
 
 .apt-branch-picker select {
-  padding: 6px 12px;
-  border: 1px solid #cbd5e1;
+  padding: 7px 12px;
+  border: 1.5px solid #cbd5e1;
   border-radius: 6px;
   font-size: 13px;
   background: #ffffff;
@@ -169,7 +173,7 @@
   align-items: center;
   gap: 8px;
   background: #f8fafc;
-  border: 1px solid #cbd5e1;
+  border: 1.5px solid #cbd5e1;
   border-radius: 6px;
   padding: 4px 10px;
 }
@@ -225,11 +229,12 @@
   align-items: center;
   gap: 8px;
   background: #f8fafc;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  padding: 6px 12px;
-  flex: 1;
-  min-width: 220px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 7px 12px;
+  flex: 1 1 220px;
+  min-width: 180px;
+  box-sizing: border-box;
 }
 
 .apt-search-box input {
@@ -242,16 +247,19 @@
 
 .apt-dropdown-filters {
   display: flex;
+  align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .apt-filter-select {
-  padding: 6px 10px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
+  padding: 7px 10px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
   font-size: 12px;
   background: #ffffff;
   color: #334155;
+  max-width: 200px;
 }
 
 /* ==========================================================================
@@ -261,24 +269,28 @@
 .apt-list-container {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .apt-card-row {
-  display: grid;
-  grid-template-columns: 110px minmax(180px, 1.4fr) minmax(160px, 1.2fr) 110px minmax(160px, 1.3fr);
+  display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 12px 16px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  padding: 14px 18px;
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 10px;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
   transition: all 0.15s ease;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .apt-card-row:hover {
   border-color: #cbd5e1;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
 }
 
 .apt-card-row.status-confirmed {
@@ -299,27 +311,45 @@
   opacity: 0.75;
 }
 
-@media (max-width: 1200px) {
-  .apt-card-row {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
+.apt-card-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  min-width: 0;
+  flex: 1 1 420px;
+}
+
+.apt-card-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-left: auto;
+  flex-shrink: 0;
 }
 
 .apt-time-badge {
-  display: flex;
-  flex-direction: column;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 6px 10px;
+  border-radius: 8px;
   font-size: 12px;
   color: #1e293b;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .apt-time-badge strong {
-  font-size: 14px;
+  font-size: 13.5px;
   color: #0f172a;
 }
 
 .apt-time-badge span {
-  font-size: 11px;
+  font-size: 11.5px;
   color: #64748b;
 }
 
@@ -327,6 +357,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .apt-avatar {
@@ -343,30 +374,43 @@
   flex-shrink: 0;
 }
 
+.apt-patient-meta-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
 .apt-patient-name {
-  font-size: 14px;
+  font-size: 13.5px;
+  font-weight: 700;
   color: #0f172a;
-  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .apt-patient-id {
-  font-size: 11.5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
   color: #64748b;
 }
 
 .apt-doctor-service {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .apt-doc-line {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 650;
   color: #1e293b;
+  white-space: nowrap;
 }
 
 .apt-service-pill {
@@ -375,17 +419,23 @@
   background: #f1f5f9;
   padding: 2px 7px;
   border-radius: 4px;
-  align-self: flex-start;
+  white-space: nowrap;
+}
+
+.apt-status-col {
+  flex-shrink: 0;
 }
 
 .apt-status-badge {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 750;
-  padding: 3px 10px;
+  padding: 4px 10px;
   border-radius: 20px;
-  text-transform: capitalize;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   display: inline-block;
   text-align: center;
+  white-space: nowrap;
 }
 
 .badge-confirmed {
@@ -410,66 +460,110 @@
 
 .apt-actions-col {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  justify-content: flex-end;
+  flex-shrink: 0;
 }
 
 .apt-btn-checkin {
-  padding: 5px 12px;
+  padding: 6px 12px;
   background: #059669;
   color: #ffffff;
   border: none;
-  border-radius: 6px;
+  border-radius: 7px;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  box-shadow: 0 1px 2px rgba(5, 150, 105, 0.2);
+  transition: all 0.15s ease;
+}
+
+.apt-btn-checkin:hover:not(:disabled) {
+  background: #047857;
 }
 
 .apt-btn-resched {
-  padding: 5px 10px;
+  padding: 6px 12px;
   background: #ffffff;
-  border: 1px solid #cbd5e1;
+  border: 1.5px solid #cbd5e1;
   color: #24358b;
-  border-radius: 6px;
+  border-radius: 7px;
   font-size: 12px;
   font-weight: 650;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s ease;
+}
+
+.apt-btn-resched:hover:not(:disabled) {
+  background: #eff6ff;
+  border-color: #93c5fd;
 }
 
 .apt-btn-noshow,
 .apt-btn-cancel {
-  padding: 5px 8px;
+  padding: 6px 9px;
   background: #ffffff;
   border: 1px solid #e2e8f0;
   color: #64748b;
-  border-radius: 6px;
+  border-radius: 7px;
   font-size: 11.5px;
+  font-weight: 600;
   cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.apt-btn-noshow:hover:not(:disabled) {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.apt-btn-cancel:hover:not(:disabled) {
+  background: #fee2e2;
+  color: #dc2626;
 }
 
 .apt-btn-visit {
   display: inline-flex;
   align-items: center;
-  padding: 5px 12px;
+  gap: 5px;
+  padding: 6px 12px;
   background: #eff6ff;
   border: 1px solid #bfdbfe;
   color: #1d4ed8;
-  border-radius: 6px;
+  border-radius: 7px;
   font-size: 12px;
   font-weight: 700;
   text-decoration: none;
 }
 
+.apt-btn-visit:hover {
+  background: #dbeafe;
+}
+
 .apt-btn-start-visit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 6px 14px;
   background: #24358b;
   color: #ffffff;
   border: none;
-  border-radius: 6px;
+  border-radius: 7px;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.apt-btn-start-visit:hover:not(:disabled) {
+  background: #172451;
 }
 
 .apt-empty-state {
@@ -492,6 +586,9 @@
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 22px;
+  min-width: 0;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 .apt-card-head {
@@ -517,6 +614,552 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.apt-form .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.apt-form label {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: #172451;
+}
+
+.apt-form select,
+.apt-form input[type="date"],
+.apt-form input[type="text"] {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #0f172a;
+  background: #ffffff;
+  transition: all 0.15s ease;
+}
+
+.apt-form select {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.apt-form select:focus,
+.apt-form input:focus {
+  outline: none;
+  border-color: #24358b;
+  box-shadow: 0 0 0 3px rgba(36, 53, 139, 0.12);
+}
+
+/* Time Grid in Booking Form */
+.apt-time-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.apt-time-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.apt-time-field label {
+  font-size: 12px;
+  font-weight: 650;
+  color: #172451;
+}
+
+.apt-time-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.apt-time-input-wrap input[type="time"] {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: 42px;
+  padding: 8px 10px 8px 34px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  background: #ffffff;
+  transition: all 0.15s ease;
+}
+
+.apt-time-icon {
+  position: absolute;
+  left: 10px;
+  color: #64748b;
+  pointer-events: none;
+}
+
+.apt-time-input-wrap input[type="time"]:focus {
+  outline: none;
+  border-color: #24358b;
+  box-shadow: 0 0 0 3px rgba(36, 53, 139, 0.12);
+}
+
+@media (max-width: 380px) {
+  .apt-time-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Primary and Secondary Form Buttons */
+.cal-primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 18px;
+  background: #24358b;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 700;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(36, 53, 139, 0.25);
+  transition: all 0.15s ease;
+}
+
+.cal-primary-btn:hover:not(:disabled) {
+  background: #172451;
+  box-shadow: 0 2px 6px rgba(36, 53, 139, 0.35);
+}
+
+.cal-primary-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.cal-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 16px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 650;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.cal-secondary-btn:hover:not(:disabled) {
+  background: #f8fafc;
+  color: #0f172a;
+  border-color: #94a3b8;
+}
+
+.cal-secondary-btn.small {
+  min-height: 32px;
+  padding: 5px 12px;
+  font-size: 12px;
+}
+
+/* ==========================================================================
+   Patient Autocomplete & Selected Patient Card in Booking Panel
+   ========================================================================== */
+
+.apt-patient-select-section {
+  position: relative;
+}
+
+.apt-label-sub {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.apt-patient-search-container {
+  position: relative;
+}
+
+.apt-search-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.apt-input-search-icon {
+  position: absolute;
+  left: 12px;
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.apt-search-input-wrap input {
+  width: 100%;
+  padding: 9px 36px 9px 36px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #0f172a;
+  background: #ffffff;
+  transition: all 0.15s ease-in-out;
+}
+
+.apt-search-input-wrap input:focus {
+  outline: none;
+  border-color: #24358b;
+  box-shadow: 0 0 0 3px rgba(36, 53, 139, 0.12);
+}
+
+.apt-clear-search-btn {
+  position: absolute;
+  right: 10px;
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+}
+
+.apt-clear-search-btn:hover {
+  color: #334155;
+  background: #f1f5f9;
+}
+
+.apt-patient-search-results {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.15), 0 8px 10px -6px rgba(15, 23, 42, 0.1);
+  max-height: 280px;
+  overflow-y: auto;
+  z-index: 100;
+}
+
+.apt-dropdown-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #64748b;
+  letter-spacing: 0.04em;
+}
+
+.apt-close-dropdown-btn {
+  background: transparent;
+  border: none;
+  font-size: 11px;
+  color: #24358b;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.apt-close-dropdown-btn:hover {
+  background: #e0e7ff;
+}
+
+.apt-patient-result-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 10px 14px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid #f1f5f9;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.apt-patient-result-row:last-child {
+  border-bottom: none;
+}
+
+.apt-patient-result-row:hover {
+  background: #f1f5f9;
+}
+
+.apt-result-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.apt-result-name {
+  font-size: 13.5px;
+  font-weight: 650;
+  color: #0f172a;
+}
+
+.apt-result-phone {
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.apt-result-alert {
+  font-size: 11px;
+  color: #b45309;
+  background: #fef3c7;
+  padding: 1px 6px;
+  border-radius: 4px;
+  margin-top: 2px;
+  display: inline-block;
+  max-width: fit-content;
+}
+
+.apt-result-id {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: #24358b;
+  background: #eff6ff;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid #bfdbfe;
+}
+
+.apt-no-results-box {
+  padding: 18px 14px;
+  text-align: center;
+  color: #64748b;
+  font-size: 12.5px;
+}
+
+.apt-register-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 6px 14px;
+  background: #24358b;
+  color: #ffffff;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+
+.apt-register-link-btn:hover {
+  background: #1a2868;
+}
+
+/* Selected Patient Card */
+.apt-selected-patient-box {
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  border-left: 4px solid #24358b;
+  border-radius: 8px;
+  padding: 12px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.apt-selected-patient-main {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.apt-selected-patient-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #24358b;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 750;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.apt-selected-patient-details {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.apt-selected-patient-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.apt-selected-patient-name-row strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.apt-patient-id-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: #24358b;
+  background: #e0e7ff;
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+.apt-selected-patient-meta {
+  font-size: 12px;
+  color: #475569;
+}
+
+.apt-selected-patient-alert {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #b45309;
+  background: #fef3c7;
+  border: 1px solid #fde68a;
+  padding: 2px 8px;
+  border-radius: 4px;
+  margin-top: 3px;
+}
+
+.apt-selected-patient-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+
+.apt-profile-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 650;
+  color: #24358b;
+  text-decoration: none;
+  transition: all 0.12s ease;
+}
+
+.apt-profile-link-btn:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+}
+
+.apt-change-patient-btn {
+  background: transparent;
+  border: none;
+  font-size: 11px;
+  color: #64748b;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+}
+
+.apt-change-patient-btn:hover {
+  color: #0f172a;
+}
+
+/* Quick Walk-in Button in Booking Card */
+.apt-walkin-quick-panel {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.apt-walkin-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 750;
+  color: #94a3b8;
+  letter-spacing: 0.05em;
+  margin-bottom: 2px;
+}
+
+.apt-walkin-quick-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: #f58220;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(245, 130, 32, 0.3);
+  transition: all 0.15s ease;
+}
+
+.apt-walkin-quick-btn:hover:not(:disabled) {
+  background: #e07214;
+  box-shadow: 0 2px 6px rgba(245, 130, 32, 0.4);
+}
+
+.apt-walkin-quick-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.apt-walkin-help {
+  font-size: 11px;
+  color: #64748b;
+  text-align: center;
 }
 
 /* Common form styles compatibility */
@@ -525,3 +1168,8 @@
   grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
   gap: 20px;
 }
+
+.apt-form label.request-patient-match { display: flex; flex-direction: row; align-items: center; gap: .65rem; }
+.apt-form #apt-match-verified-checkbox { width: 1.15rem; height: 1.15rem; min-height: 0; flex: none; margin: 0; accent-color: #24358b; }
+.apt-form .apt-time-input-wrap input { padding-inline-start: .75rem; }
+.apt-selection-hint { margin: 0; color: #475569; font-size: .875rem; }

@@ -1,0 +1,2 @@
+ALTER TABLE "LabPanelTest" ADD COLUMN "subheading" TEXT, ADD COLUMN "position" INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE "LabOrderItem" ADD COLUMN "panelHeading" TEXT, ADD COLUMN "subheading" TEXT, ADD COLUMN "position" INTEGER NOT NULL DEFAULT 0;

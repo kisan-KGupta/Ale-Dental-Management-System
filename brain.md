@@ -1,8 +1,668 @@
 # Ale Dental — project brain
 
-Last updated: 2026-10-27 (Asia/Kathmandu)
+Last updated: 2026-11-23 (Asia/Kathmandu)
 
-## Current handoff — 27 October 2026: Real Data Ingestion, Bhupu Sainik Branch Structure, Export/Import, Professional Tax Invoices & Functional Print Reports PASS
+## Current status — 23 November 2026: Final Client-Approved Workflow Implementation & Verification Complete
+
+- **Verified Operational Workflow Source of Truth:**
+  $$\text{Reception} \to \text{Patient} \to \text{Appointment/Visit} \to \text{Doctor} \to \text{Prescription/Lab Request} \to \text{Reception} \to \text{Lab} \to \text{Reception} \to \text{Report} \to \text{Billing}$$
+
+- **1. Patient Registration & Printable Barcode Sticker (Reception):**
+  - **Code 128 Engine (`src/lib/barcode/code128.ts`):** Pure zero-dependency standards-compliant Code 128 Subset B vector SVG generator. Generates quiet zones, accurate bar module widths, and SVG output without external CDNs.
+  - **Thermal Barcode Sticker (`src/features/workspace/patient-barcode-sticker.tsx` & `.css`):** Formatted to standard 50mm × 25mm sticky label dimensions with `@media print` CSS for direct thermal label printers. Displays clinic name, Code 128 barcode, unique Patient ID (`P-XXXXX`), patient name, age/gender, and registration date.
+  - **Reception Integration (`src/features/workspace/live-patients.tsx`):** Added automatic launch of the barcode sticker preview upon successful registration, direct print trigger from table actions, and hardware barcode scanner keyboard input handler (`Enter` key auto-lookup).
+
+- **2. Appointment → Active Visit Conversion (Reception):**
+  - **RBAC Alignment (`src/app/api/visits/route.ts`):** Updated `POST /api/visits` permissions to permit `appointments.write` alongside `clinical.write`, allowing receptionists to check in arrived patients.
+  - **Appointment Conversion (`src/features/workspace/live-appointments.tsx`):** Changed check-in action to "Confirm Visit (Arrived)", immediately making the active visit visible in the doctor's waiting queue without duplicate records.
+
+- **3. Doctor Dashboard & Consult Flow (Doctor):**
+  - **Dedicated Doctor View (`src/features/workspace/doctor-dashboard-view.tsx` & `.css`):** Streamlined into four explicit doctor actions:
+    1. *Confirm Chairside Visit:* One-click attendance confirmation, transitioning status to `IN_PROGRESS`.
+    2. *Profile View:* Instant view of patient medical history and previous visits.
+    3. *Consult & Prescribe:* Doctor writes on the physical clinic OPD card, snaps a photo using the system's webcam, file uploader, or mobile QR sync, and submits the photo directly without typing redundant structured medicines.
+    4. *Transfer to Doctor:* Modal to seamlessly transfer the active visit to a peer doctor.
+  - **Consultation Modal (`src/features/workspace/doctor-consultation-modal.tsx`):** Submits card photo directly to `POST /api/prescriptions/dispense` and marks doctor visit work complete.
+
+- **4 & 5. Reception Prescription & Medicine Update (Reception):**
+  - **Prescription Update Backend (`src/server/clinical/dispense-store.ts` & `src/app/api/prescriptions/dispense/route.ts`):** Added `action: "update_medicines"` allowing reception staff to transcribe prescribed medicines while preserving the doctor's original card photo.
+  - **Reception Dispense & Transcription (`src/features/workspace/prescription-dispense-notifications.tsx`):** Real-time badge/banner alerts reception when doctor submits consultation. Modal displays the captured physical card photo, preset medicine chips for rapid data entry, medicine rows, and direct links to Lab and Billing.
+
+- **6, 7 & 8. Reception Lab Entry & Simplified Lab Technician Lifecycle:**
+  - **Reception Lab Order Entry (`prescription-dispense-notifications.tsx`):** Built-in collapsible Lab request section allowing receptionists to select tests and create lab orders linked to patient, visit, and doctor via `POST /api/lab/orders`.
+  - **Lab Technician Dashboard (`src/features/workspace/live-lab-workspace.tsx` & `lab-order-detail-modal.tsx`):** Streamlined lifecycle:
+    - *Start Test:* Direct transition to `IN_PROGRESS`.
+    - *Enter & Finalize Result:* Single-step "Submit & Finalize Result", auto-releasing findings directly to reception without multi-layer approval blocks.
+  - **Lab Status Model (`src/server/lab/orders.ts`):** Direct support for `REQUESTED -> IN_PROGRESS` and `IN_PROGRESS -> RELEASED`.
+
+- **9 & 10. Reception Lab Report & Visit Billing:**
+  - **Report Printing (`src/app/(workspace)/app/live-lab/reports/[id]/page.tsx`):** Permitted viewing and official printing for `RESULTS_ENTERED`, `VERIFIED`, and `RELEASED` states.
+  - **Visit Billing Integration:** Reception navigates seamlessly from completed prescription/lab to `/app/live-billing?visitId=...` for invoice generation and settlement.
+
+- **11. Doctor-to-Doctor Transfer:**
+  - **Transfer Backend (`src/server/visits/visits.ts` & `visits-schema.ts`):** Supported `action: "transfer"`, updating assigned doctor, reassigning linked appointments, and recording `visit.transferred` in the audit log.
+  - **Transfer UI (`doctor-dashboard-view.tsx`):** Modal with searchable doctor select and clinical transfer notes.
+
+- **12. Centralized System Settings:**
+  - **Settings Engine (`src/server/settings/settings.ts`, `src/app/api/settings/route.ts`):** Centralized configuration for clinic info, branch summary, patient ID numbering, barcode parameters, scheduling, clinical workflow, lab turnaround, billing/VAT, and language defaults.
+  - **Settings UI (`src/features/workspace/live-settings.tsx`, `.css`, `src/app/(workspace)/app/live-settings/page.tsx`):** Tabbed interface accessible to authorized administrators, linked in navigation sidebar (`unified-shell.tsx`).
+
+- **13. Verification & Test Suite:**
+  - Added `tests/workflow-integration.test.ts` validating Code 128 barcode generation, transfer schema validation, settings persistence, and patient lifecycle flow.
+  - `npm test`: 47 tests passed (0 failures).
+  - `npm run typecheck` (`tsc --noEmit`): clean with 0 errors.
+
+---
+
+## Current status — 21 November 2026: CSS Syntax Error Fix & Link Resolution
+- **Resolved Turbopack / PostCSS Build Error:**
+  - Fixed syntax error in `src/features/workspace/workspace.css` around line 242 (`Unexpected }` caused by orphaned declarations and duplicate `.ws-icon-button` rules).
+  - Cleaned up `.ws-icon-button` hierarchy with dedicated scoped rules for `.ws-sidebar .ws-icon-button` and `.ws-account .ws-icon-button` adhering to dark navy sidebar theme.
+  - Successfully resolved `/login` route Turbopack compile failure.
+
+## Current handoff — 20 November 2026: Comprehensive ERP & Public Website Engineering Audit, UI/UX Standardization, i18n English/Nepali System, Workflow Restructuring & Build Verification PASS
+
+- **Global Design System & Typography Standardization:**
+  - Audited and unified the typography hierarchy across the entire application (H1, H2, H3, section kicker, body, small, labels, table cells, and badges).
+  - Fixed dark button contrast bug (Image 1 reference): Scoped `.foundation-content button` in `foundation.css` which previously made child search results in walk-in modals turn dark blue on dark text. Added explicit white background, hover states, and clear Select action pills in `doctor-dashboard-view.css`.
+  - Removed duplicate stacked headers across ERP workspaces (`live-appointments.tsx`, `live-patients.tsx`, `live-reports.tsx`, `live-staff.tsx`, `live-visits.tsx`), eliminating double headers (Image 4 reference).
+  - Removed table horizontal overflow issues and standardized card paddings, border radius (12px-18px), and brand shadows.
+
+- **Brand Color System Integration (Overhaul Based on 2 Logo Colors):**
+  - Extracted and unified the software theme directly from the two dominant colors of the official Ale Dental logo (`public/brand/ale-dental-logo.jpg`):
+    1. **Primary Deep Navy / Ale Blue (`#162456`, `#24358b`)**: Dominant authority color for executive branded navigation sidebar, primary button CTAs, header typography, active indicators, and major healthcare panels.
+    2. **Warm Solar Orange (`#f58220`, `#ea580c`)**: Vibrant warmth accent color for active sidebar pill highlights (`border-left: 3.5px solid #f58220`), notification badges, live status indicator dots, primary public booking CTAs, and secondary high-visibility triggers.
+  - **Eliminated Sterile White-on-White Look:**
+    - Replaced the plain white sidebar with a rich, modern executive dark navy gradient (`linear-gradient(180deg, #162456 0%, #0d1533 100%)`).
+    - Active navigation links now feature warm orange glowing indicators and orange icons, matching the logo smile.
+    - Softened workspace canvas to `#f4f6fa` so clinical cards (`#ffffff`) and borders (`#e2e8f0`) pop with natural depth and contrast.
+    - Replaced accidental mint-green dashboard hero card and billing buttons with cohesive Deep Navy Blue and Warm Orange styling (e.g. `issue-print-btn` now uses `#24358b` instead of `#059669`).
+
+- **English / नेपाली Language Toggle System (Public Website & ERP Interface):**
+  - Created `src/lib/i18n/translations.ts`: Authentic medical and dental translations for navigation, common actions, clinical stations, LIMS laboratory, Nepali dental billing, and public website.
+  - Created `src/lib/i18n/language-context.tsx`: `LanguageProvider` with `localStorage` and `NEXT_LOCALE` cookie persistence.
+  - Created `src/lib/i18n/language-toggle.tsx` & `.css`: Accessible compact and full toggle pills `[ EN | नेपाली ]`.
+  - Integrated into root layout `src/app/layout.tsx`, public header `src/components/layouts/header.tsx`, mobile nav, and ERP workspace topbar `src/features/workspace/unified-shell.tsx`.
+  - Dynamically updates navigation groups and menu items without altering database values or patient medical history.
+
+- **Public Website Enhancements:**
+  - **Tooth Animation Auto-Loop:** Removed the visible manual "Play Tooth Animation" toggle button in `src/components/brand/hero-visual.tsx`. Animation now runs continuously in a smooth, performant, non-distracting loop while respecting `prefers-reduced-motion`.
+  - **Services Infinite Marquee Carousel:** Implemented `ServicesInfiniteMarquee` in `src/components/public/public-landing-enhancements.tsx` and `.css`. Seamless horizontal scrolling loop showcasing dental procedures; automatically animates, pauses on hover/touch, and is fully responsive without requiring manual clicking.
+  - **Certified Dentists / Specialists Section:** Implemented `CertifiedDentistsSection` featuring authentic NMC-registered doctors (`Dr. Manoj Ale`, `Dr. Birat Thapa`, `Dr. Barsa Thapa`, `Dr. Priya Ale`, `Dr. Gyanendra Jha`, `Dr. Santosh Kandel`) with their real qualifications (BDS, MDS), verified NMC license badges, branch affiliations, and direct consultation booking links.
+
+- **Patient Module 3-Tab Top Workflow Restructuring (`src/features/workspace/live-patients.tsx` & `.css`):**
+  - **3 Distinct Top Toggle Tabs:** Restructured top bar into 3 balanced, dedicated workflow tabs:
+    1. `[ 🔍 Existing Patient ]` (Blue badge): Fast search by Name, Phone, or Patient ID. Displays selected patient details with 1-click triggers (`Chairside Visit`, `Book Appointment`, `Create Bill`, `Full Profile`), or when empty, shows a quick grid of recently registered/visited patients.
+    2. `[ 👤 Register New Patient ]` (Orange badge): Focused patient registration form with automatic organization-wide ID generation, duplicate detection, age, gender, mobile, emergency contact, and medical alerts.
+    3. `[ 👥 All Registered Patients ]` (Green badge): Dedicated master directory table with live search, branch scope filtering, total count metrics, and patient row actions (Visit, Book, Edit, Full Profile, Deactivate).
+  - Cleanly isolates views so the 70-patient table no longer clutters underneath the quick search screen. Responsive grid layout wraps gracefully on smaller screens.
+
+- **Doctor Module Visibility & Profiles (`src/features/workspace/doctor-directory.tsx` & `.css`):**
+  - Replaced the raw table with a modern grid of Doctor Profile Cards showing doctor avatar with initials, specialty pill, qualifications, verified NMC number, branch tags, consultation availability indicator, and 1-click action triggers (`[ 🩺 Chairside Care ]`, `[ 📅 Schedule ]`, and `[ ✏️ Edit Profile ]`).
+  - Added KPI metrics strip for Total Registered Dentists, Chairside Available, Online Booking Open, and NMC Verified.
+
+- **Laboratory Module Functional Fixes & MediMaster 5-Step Lifecycle (`live-lab-workspace.tsx`, `live-lab-workspace.css`, `lab-order-detail-modal.tsx` & `.css`):**
+  - **Multi-Test Investigation Findings Worksheet Table (Image 7 user inquiry resolution):**
+    - **Identified Root Cause of User Confusion & Disabled Save Button:**
+      1. Orders in `SAMPLE_COLLECTED` status required an obscure manual "Start processing" button before results could be entered, leaving the "Save Result Revision" button disabled and confusing lab technicians.
+      2. The screen forced technicians to select one test at a time from a dropdown, which is tedious and unlike real clinical LIMS systems.
+    - **Automatic Order Status Progression:** In `src/server/lab/orders.ts` and `live-lab-workspace.tsx`, recording any test result automatically transitions the order from `SAMPLE_COLLECTED` to `IN_PROGRESS` ("In Analysis") without blocking the user.
+    - **Full Multi-Test Worksheet Table:** Replaced the single-test dropdown form with a comprehensive spreadsheet-style Investigation Worksheet table. All ordered tests for the patient (e.g., Alkaline Phosphatase, Bilirubin, SGPT, Total Protein, Albumin) appear in one view with:
+      - Sequential #, Test / Parameter name, and Department badge.
+      - Inline Finding / Result Value input field (`Type finding...`).
+      - Authentic Units (`mg/dL`, `U/L`, `Ratio`, etc.) and Normal Reference Ranges automatically linked from `OFFICIAL_MEDIMASTER_PRICE_LIST`.
+      - Clinical Flag dropdown with color-coded badges (`NORMAL`, `HIGH (↑)`, `LOW (↓)`, `ABNORMAL`, `CRITICAL (⚠️)`).
+      - Revision & saved status indicator (`rev 1`, `Unsaved`).
+    - **Dual Action Controls:**
+      - `[ 💾 Save All Test Findings (ड्राफ्ट सेभ) ]`: Saves all entered values in one click as draft revisions.
+      - `[ ✅ Save & Submit All for Verification (प्रमाणीकरणका लागि पठाउनुहोस्) ➔ ]`: Saves all results and immediately submits the complete order into the clinical verification queue for the pathologist.
+    - **Live Processing Queue Search:** Added instant search filtering in the left queue by Patient Name, Patient ID, or Lab Reference code.
+  - **Fixed Broken "Open" Button (Image 5 reference):** Clicking "Open" on Recent Lab Orders now opens the dedicated `LabOrderDetailModal` with complete order context, patient details, referring doctor, ordered tests table, and lifecycle status.
+  - **5-Step MediMaster Workflow Stepper:** Visual progress bar: `1. Order Received` ➔ `2. Sample Collected` ➔ `3. Result Entry` ➔ `4. Verification` ➔ `5. Report Released`.
+  - **Actionable Workflow Triggers:** Direct inline buttons for recording sample collection, quick result entry with flags (`HIGH`, `LOW`, `NORMAL`), clinical verification sign-off, report release, official PDF print, and specimen tube sticker thermal label printing (`SpecimenLabelPrint`).
+  - **Lumbini Provincial Hospital Standard Lab Report Integration (`functional-lab-report.tsx`, `.css`, and `/reports/[id]/page.tsx`):**
+    - Directly integrated the real-world Lumbini Provincial Hospital report structure (`media_1795162565144_acb434b3.jpg`):
+      - 2-Column bordered patient demographics grid with Collection Site, Lab No., Specimen (`Serum, Stool`), Patient No. (`outpatient`), Barcode, Age/Sex, Receiving Date (AD + BS), Testing Date, Reporting Date (AD + BS).
+      - Standard 5-column results table: `Test(s)` | `Finding(s)` | `Unit` | `Ref. Range` | `Method`.
+      - Complete panel implementations for **Biochemistry (LFT)** (Bilirubin Total, Direct, SGPT, SGOT, Alkaline Phosphatase, Total Protein, Albumin) and **Parasitology (Stool R/E)** (Physical: Color, Blood, Mucus, Consistency; Microscopic: RBC, Pus, Protozoal & Helminthic Parasites).
+      - 3-tier hospital verification footer: `Lab Assistant / Technician` (Prisa Lamichhane / Mr. Rabindra Raman Puri), `Lab Technologist` (Srijana Gaha / Kapil Mani Gyawali), and `Pathologist` (Dr. Manoj Ale / Consultant Pathologist) with signatures, official timestamp, and verification QR code.
+
+- **Clinical Visits Station Redesign (`live-visits.tsx`, `live-visits-station.css` - Images 2 & 3 reference):**
+  - Eliminated the inner duplicate header banner and the cramped 6-column table with horizontal scroll.
+  - Built a 2-column clinical station:
+    - Left: Filterable clinical queue with active visit selection cards (Name, ID, Doctor, Branch, Time, Status pill).
+    - Right: Chairside Consultation Station with patient banner, 1-click visit status progression (`[ 🩺 Start Visit ]` ➔ `[ ✅ Complete Visit ]`), and structured tabs for SOAP Notes, Treatment Plans, Prescriptions, Follow-ups, and Diagnostics with polished inputs, labels, and buttons.
+
+- **Nepali Dental ERP Billing Workflow Polish (`live-billing.tsx` & `.css`):**
+  - Added a 5-step visual workflow stepper banner: `1. Patient` ➔ `2. Procedures / Lab` ➔ `3. Discount` ➔ `4. Settle / Pay` ➔ `5. Tax Invoice`.
+  - Enhanced patient search, prior outstanding balance alert (`Udharo`), Fonepay QR integration, and clean table contrast.
+
+- **Nepali Dental ERP Billing & Catalogue Resolution (Images 1 & 2 user inquiry):**
+  - **Identified Root Cause of Empty Service Dropdown:** Butwal Head Office (`cmv6dt87z0009b8v9pfsjn9v6`) and live operational branches had zero `branchPrice` rows in the database (only synthetic unit test branches B1/B2 had 1 dummy price). Hence, `options.prices` returned `[]` and the dropdown showed only `-- Choose Dental Service / Treatment --`.
+  - **Full Procedure Catalogue Seeding (`scripts/seed_dental_services.ts`):** Seeded 39 standard Nepali dental procedures (Root Canal Therapy [Anterior, Premolar, Molar, Re-RCT], Ultrasonic Scaling & Polishing, Composite & GIC Fillings, Extractions, PFM/Zirconia/E-Max Crowns, Dentures, Orthodontic Braces, Dental X-Rays) with standard rates across all 7 operational branches.
+  - **Dynamic Catalogue Provisioning & Resilience (`src/server/billing/billing.ts`):** If a branch is ever missing `branchPrice` records, `billingOptions` automatically provisions active services into `branchPrice` so cashiers are never blocked.
+  - **Grouped Procedure Selection (`src/features/workspace/live-billing.tsx` & `.css`):**
+    - Services are categorized in the select dropdown with `<optgroup label="🦷 Category Name">`.
+    - Added selected procedure highlight callout with instant confirmation button.
+    - Added 1-click popular procedure quick chips: `[+ RCT Molar] [+ Scaling & Polishing] [+ Composite Filling] [+ Extraction Simple] [+ OPD Consultation]` allowing instant addition without scrolling.
+    - Added empty-cart guidance and quick-add actions.
+    - Added helpful validation warnings if discount or payment is attempted on an empty bill (NPR 0.00 subtotal).
+
+- **Verification & Build Health:**
+  - TypeScript Compiler (`tsc --noEmit`): **PASSED** (0 errors).
+  - Unit & Integration Test Suite (`npm test`): **PASSED** (43/43 tests, 100% pass rate).
+  - Production Next.js Build (`next build --webpack`): **PASSED** (All 56 static and dynamic routes compiled cleanly).
+
+## Previous handoff — 17 November 2026: Official Organizational Structure (3 Departments, 4 Branches), Staff Roster & Official Lab Report Format Alignment PASS
+
+- **Official Departments & Branch Hierarchy Configuration (`src/data/fixtures/workspace.ts`):**
+  - **3 Core Official Departments:**
+    1. `Ale Dental Clinic` (Code: `ADC`)
+    2. `Bhupusainik Dental Pvt. Ltd.` (Code: `BSD`)
+    3. `ECHS & CEREC` (Code: `ECH`)
+  - **4 Core Official Clinic Branches:**
+    1. `Ale Dental Clinic - Butwal Hospital Line` (Branch `B1`)
+    2. `Ale Dental Clinic - Tansen` (Branch `B3`)
+    3. `Bhupu Sainik Dental Pvt. Ltd. - Butwal Hospital Line` (Branch `B2`)
+    4. `Bhupu Sainik Dental Pvt. Ltd. - Tansen` (Branch `B4`)
+    5. Plus `ECHS & CEREC Dental Wing` (`B5`) for specialized prosthetic & armed forces welfare coverage.
+
+- **Staff Team Roster Integration (`src/data/fixtures/workspace.ts`):**
+  - Integrated the complete 20-member staff roster from the clinic's master spreadsheet:
+    - **IT Head:** Amit Kurmi (`9812919221`)
+    - **Dental Hygienists:** Ivani Thapa Magar (`9827496014`, ECHS), Sita Gurung (`9821509034`, Ale Dental), Soniya Gaha (`9867550022`, Ale Dental)
+    - **Lab Technicians:** Prisa Lamichhane (`9766293089`, Ale Dental), Srijana Gaha (`9817563531`, Ale Dental)
+    - **Assistants:** Bipana Reshmi, Dhan Maya Uhai, Hema Thapa, Jai Prakash Sunar, Jharna Rana, Kanchan Tamang, Mina Saru, Pooja Thapa, Samana Saru, Sapana Saru, Shyarona Salami Thapa, Sunita Palunge, Swastika Chhantyal.
+
+- **Official Laboratory Investigation Report System (`src/features/workspace/functional-lab-report.tsx` & `.css`, `src/app/(workspace)/app/live-lab/reports/[id]/page.tsx`, `lab-report.css`):**
+  - **Exact Alignment with Official 2-Page Medical Investigation PDF:**
+    1. **Top Regulatory Strip:** Displays `Regd. : 12740` (left), `नेपाल सरकारद्वारा पश्चिम नेपालमै पहिलो मान्यता प्राप्त` (center), and `PAN No. 300783582` (right).
+    2. **Official Dual-Language Branding Header:**
+       - Circular Ale Medical Hall seal (`आले मेडिकल हल, बुटवल-६, रुपन्देही` with inner medical star & caduceus rod).
+       - Devanagari primary heading: `आले मेडिकल हल एण्ड आले डेण्टल क्लिनिक`.
+       - Latin secondary heading: `ALE MEDICAL HALL & ALE DENTAL CLINIC`.
+       - Location & Contact: `Butwal-6, Hospital Line, Rupandehi · Ph. No. 071-539557`.
+       - High-density Code-128 specimen/report barcode (`AL/00561/B`).
+    3. **Patient Demographics Grid (2-Column Aligned Table):**
+       - Left: `INVESTIGATION REPORT`, `Name`, `Age/Gender`, `Address` (`Gaidahawa -3`), `Referred By`.
+       - Right: `REPORT NO` (`AL/00561/B`), `Patient No` (`AL/00559/P`), `Collected Date` with dual Gregorian and Bikram Sambat Miti (`18/06/2026 02:49 PM (04-03-2083)`), `Reported Date`.
+    4. **Watermark:** Translucent circular seal watermark rendered in SVG centered behind the report table.
+    5. **Departmental Tables with Precise Methodology & Flagging:**
+       - **Haematology (Page 1):** `CBC` (Coulter Counter), `Total Leukocytes Count`, `Differential Leukocytes Count` (Neutrophils, Lymphocytes, Monocytes, Eosinophils, Basophils), `Haemoglobin`, `Total RBC Count`, `Packed Cell Volume`, `RBC Indices` (MCV, MCH, MCHC), and `Platelets Count`.
+       - **Biochemistry (Page 2):** `RFT` (Urea, Creatinine, Sodium, Potassium with `L` flag), `LFT` (Total/Direct Bilirubin, SGPT, SGOT, Alk Phos, Protein, Albumin), `LIPID PROFILE` (Cholesterol, Triglycerides, HDL, LDL, VLDL), and `Fasting Blood Sugar (FBS)`.
+       - **Dental Prosthetics & CAD/CAM:** Zirconia crowns, shade matching, marginal fit (<25 µm), occlusal clearance.
+       - **Radiology:** Digital OPG maxillofacial panoramic scans.
+    6. **Clinical Note & End of Report:** `Note: Please correlate with clinical conditions.` followed by `--- End Of Report ---`.
+    7. **Signatures & Security Footer:** Left: 2D report verification QR code; Right: `---------------------------- \n Lab Tech / MLT` signature line. Running footer with `Printed On` and `Page - 1/2` or `Page - 2/2`.
+
+- **Nepali Dental ERP Billing & Catalogue Resolution (Images 1 & 2 user inquiry):**
+  - **Identified Root Cause of Empty Service Dropdown:** Butwal Head Office (`cmv6dt87z0009b8v9pfsjn9v6`) and live operational branches had zero `branchPrice` rows in the database (only synthetic unit test branches B1/B2 had 1 dummy price). Hence, `options.prices` returned `[]` and the dropdown showed only `-- Choose Dental Service / Treatment --`.
+  - **Full Procedure Catalogue Seeding (`scripts/seed_dental_services.ts`):** Seeded 39 standard Nepali dental procedures (Root Canal Therapy [Anterior, Premolar, Molar, Re-RCT], Ultrasonic Scaling & Polishing, Composite & GIC Fillings, Extractions, PFM/Zirconia/E-Max Crowns, Dentures, Orthodontic Braces, Dental X-Rays) with standard rates across all 7 operational branches.
+  - **Dynamic Catalogue Provisioning & Resilience (`src/server/billing/billing.ts`):** If a branch is ever missing `branchPrice` records, `billingOptions` automatically provisions active services into `branchPrice` so cashiers are never blocked.
+  - **Grouped Procedure Selection (`src/features/workspace/live-billing.tsx` & `.css`):**
+    - Services are categorized in the select dropdown with `<optgroup label="🦷 Category Name">`.
+    - Added selected procedure highlight callout with instant confirmation button.
+    - Added 1-click popular procedure quick chips: `[+ RCT Molar] [+ Scaling & Polishing] [+ Composite Filling] [+ Extraction Simple] [+ OPD Consultation]` allowing instant addition without scrolling.
+    - Added empty-cart guidance and quick-add actions.
+    - Added helpful validation warnings if discount or payment is attempted on an empty bill (NPR 0.00 subtotal).
+
+- **Verification & Build Health:**
+  - TypeScript Compiler (`tsc --noEmit`): **PASSED** (0 errors).
+  - Unit & Integration Test Suite (`npm test`): **PASSED** (43/43 tests, 100% pass rate).
+  - Production Next.js Build (`next build --webpack`): **PASSED** (All 56 static and dynamic routes compiled cleanly).
+
+- **Doctor Consultation & Physical Card Capture Station (`src/features/workspace/doctor-consultation-modal.tsx` & `.css`, `doctor-dashboard-view.tsx` & `.css`):**
+  - **Full Clinical Consultation Flow:**
+    1. Receptionist books appointment / checks in walk-in and hands physical OPD Treatment Card to patient/doctor.
+    2. Patient appears in Doctor Dashboard queue (`/app/live-doctors`) under "Waiting in Lounge" or "In Dental Chair".
+    3. Doctor clicks **`🩺 Consult & Prescribe`** directly on the queue row or top action toolbar.
+    4. Dedicated **Doctor Consultation & Prescription Station** opens:
+       - Displays patient demographics (Name, ID `AL/01013/P`, Age/Sex, Phone, Medical Alerts) with badge `Physical Treatment Card Provided by Receptionist`.
+       - **📸 Physical Card Photo Capture / Upload:**
+         - **📱 Snap with Mobile (Scan QR):** Solves desktop webcam permission issues. Doctor scans QR code with smartphone to open `/upload-card`, snaps high-res photo with mobile phone camera, and it syncs to the desktop station in real time via `/api/card-photos`.
+         - **📸 Snap Photo with Device Camera:** Live web stream + canvas capture for laptops/webcams.
+         - **📁 Upload Card Image File:** Direct local file picker.
+         - **✨ Use Sample Treatment Card (Demo):** Instant realistic sample card generator.
+       - **Prescription Writer with Nepali Dental Presets:** Quick 1-click preset chips for *Amoxicillin 500mg, Metronidazole 400mg, Ibuprofen + Paracetamol, Ketorolac 10mg, Chlorhexidine 0.2% Rinse, Pantoprazole 40mg, Augmentin 625mg, Candid Mouth Paint*. Editable Dosage, Frequency (`1-1-1 TDS`, `1-0-1 BD`, `1-0-0 OD`, `SOS`), Duration, and Instructions (`After meals / खाना पछि`).
+       - **Doctor's Advice & Patient Instructions:** Textarea for post-care guidance (e.g. warm saline rinses, follow-up schedule).
+       - **Submit Action:** Doctor clicks **`🚀 Submit Prescription & Send to Reception`**. Saves prescription, attaches card photo to patient profile, logs audit entry, and immediately broadcasts real-time alert to Reception!
+
+- **Mobile Camera Uploader Web App (`src/app/upload-card/page.tsx` & `upload-card.css`, `/api/card-photos`):**
+  - Lightweight mobile-first standalone route `/upload-card?token=...`.
+  - Seamless native mobile camera access (`capture="environment"`).
+  - Client-side HTML5 canvas compression down to max 1280px / 0.82 JPEG (~120KB) for instant transmission over clinic Wi-Fi or mobile data.
+  - Automatically notifies desktop station via polling token session.
+
+- **Patient Profile Integration & Dual QR Station (`src/features/workspace/patient-profile-view.tsx` & `.css`):**
+  - **Quick Action Bar:** Added `📱 Mobile Card Photo QR` and `📁 Upload Card` buttons directly to profile header.
+  - **Dual QR Tab Layout (`activeTab === "qr"`):**
+    - **Card 1 (Official Patient Identity QR):** QR code for branch check-in and identity verification with print button.
+    - **Card 2 (Mobile Card Photo Uploader QR):** Scan with any smartphone to immediately photograph the physical treatment card and attach it to this patient's profile.
+  - **Prescription & Card Photo History:**
+    - Dispensing status: `✅ Dispensed by Reception (Staff, Time)` vs `⏳ Pending Medicine Dispensing at Reception`.
+    - **📸 Physical Treatment Card Photo** thumbnail with full-screen zoom lightbox modal.
+    - Prescribed medicines table and doctor clinical advice.
+
+- **Reception Real-time Alert & Pharmacy Dispensing System (`prescription-dispense-notifications.tsx` & `.css`, `unified-shell.tsx`, `live-dashboard.tsx`, `/api/prescriptions/dispense`):**
+  - **Live Floating Alert Toast:** The moment a doctor submits a prescription, a floating visual toast automatically appears on the Reception Dashboard:
+    `"🔔 New Prescription Ready to Dispense! [Patient Name] ([Patient Number]) · Dr. [Doctor Name] · 📸 Card Photo Attached · X Medicines"`.
+  - **Top Navigation Dispense Bell (`PrescriptionNotificationBell` in `unified-shell.tsx`):** Added pill icon `💊` with pulsing orange badge showing pending prescriptions waiting for dispensing. Popover provides instant review of all pending patients.
+  - **Dashboard Medicine Dispensing Queue (`live-dashboard.tsx`):** Front-desk receptionists see a dedicated real-time queue card showing patients whose prescriptions were submitted by doctors today, with quick "View Card" and "Dispense Medicine ➔" triggers.
+  - **Medicine Dispensing Desk (`PrescriptionDispenseModal`):**
+    - Displays patient info and the **Doctor-Uploaded Physical Card Photo** with a 1-click **Fullscreen Lightbox** to inspect doctor's handwriting, tooth diagrams, or physical signatures.
+    - Checkbox checklist for each medicine (`[x] Amoxicillin 500mg Cap (Qty: 15) · 1-1-1 x 5 days`).
+    - Staff name input & pharmacy notes.
+    - Single-click action: **`✅ Confirm & Hand Medicines to Patient`**. Marks prescription as dispensed, updates audit trail, and clears the pending queue.
+
+- **Nepali Dental ERP Billing & Catalogue Resolution (Images 1 & 2 user inquiry):**
+  - **Identified Root Cause of Empty Service Dropdown:** Butwal Head Office (`cmv6dt87z0009b8v9pfsjn9v6`) and live operational branches had zero `branchPrice` rows in the database (only synthetic unit test branches B1/B2 had 1 dummy price). Hence, `options.prices` returned `[]` and the dropdown showed only `-- Choose Dental Service / Treatment --`.
+  - **Full Procedure Catalogue Seeding (`scripts/seed_dental_services.ts`):** Seeded 39 standard Nepali dental procedures (Root Canal Therapy [Anterior, Premolar, Molar, Re-RCT], Ultrasonic Scaling & Polishing, Composite & GIC Fillings, Extractions, PFM/Zirconia/E-Max Crowns, Dentures, Orthodontic Braces, Dental X-Rays) with standard rates across all 7 operational branches.
+  - **Dynamic Catalogue Provisioning & Resilience (`src/server/billing/billing.ts`):** If a branch is ever missing `branchPrice` records, `billingOptions` automatically provisions active services into `branchPrice` so cashiers are never blocked.
+  - **Grouped Procedure Selection (`src/features/workspace/live-billing.tsx` & `.css`):**
+    - Services are categorized in the select dropdown with `<optgroup label="🦷 Category Name">`.
+    - Added selected procedure highlight callout with instant confirmation button.
+    - Added 1-click popular procedure quick chips: `[+ RCT Molar] [+ Scaling & Polishing] [+ Composite Filling] [+ Extraction Simple] [+ OPD Consultation]` allowing instant addition without scrolling.
+    - Added empty-cart guidance and quick-add actions.
+    - Added helpful validation warnings if discount or payment is attempted on an empty bill (NPR 0.00 subtotal).
+
+- **Verification & Build Health:**
+  - TypeScript compiler (`tsc --noEmit`): **PASSED** (0 errors).
+  - Unit & Integration Test Suite (`npm test`): **PASSED** (43/43 tests, 0 failures, 100% pass rate).
+  - Production Next.js Build (`npm run build`): **PASSED** (All 54/54 static/dynamic routes compiled cleanly).
+
+## Previous handoff — 17 November 2026: Nepali Dental ERP Billing System Overhaul & Workflow Logic Remodel PASS
+
+- **Complete Redesign of Billing Counter & POS Workflow (`src/features/workspace/live-billing.tsx` & `.css`):**
+  - **Problem Solved:** Replaced the cramped two-column layout (empty invoices list on left, crowded form on right) with a modern 4-tab workflow navigation modeled on premier Nepali healthcare ERPs (MediMaster, Swastha, Midas, Nepal EMR).
+  - **4 Core Dedicated Workflows (Tabs):**
+    1. **`🧾 Billing Counter (POS)`:**
+       - **Header & Scope:** Fiscal Year badge (`FY-2083/84`), Gregorian Date (AD) + Bikram Sambat Miti (`2083-08-02 BS`), Branch selector, and Attending / Performing Dentist selector.
+       - **Smart Patient Autocomplete & Intake:** Instant autocomplete searching patient name, phone number, and patient ID (`AL/01014/P`) with floating result dropdown, plus an inline `+ Quick Walk-In` registration modal for instant emergency or new patient intake.
+       - **Verified Patient Status Card:** Displays patient name, ID, phone, age/gender, and an **Account Status Pill** (`⚠️ Prior Outstanding Balance: NPR X.XX` vs `✅ No Previous Due (Clear)`) so cashiers instantly know if there is uncollected debt before starting new procedures.
+       - **Dental Treatment Particulars Table:** High-density interactive table featuring `#`, `Service / Procedure Particulars`, `Tooth #` dropdown (FDI 2-digit e.g., 11, 16, 21, 26, 36, 46, Upper/Lower Arch, Full Mouth), `Rate`, `Qty`, `Total`, and delete actions.
+       - **Clinical Visit & Lab Imports:** 1-click import from doctor's treatment plan visits and unbilled lab items checklist.
+       - **Concessions & VAT:** Flat NPR vs % toggle, quick chips (`5%`, `10%`, `15%`, `20%`, `50%`, `Clear`), and reason selector (`General Concession`, `Senior Citizen`, `Dental Camp`, etc.), plus 13% VAT toggle.
+       - **Integrated Settlement & Payment Modes:** Real-time calculation of Gross, Discount, Net Payable, Tendered Paid Amount, Cash Change Return, and Remaining Due (Udharo) alert. Modes: `Cash`, `Fonepay / QR` (with Fonepay QR code modal), `POS Card`, `Bank Transfer`, `Credit / Due`.
+       - **1-Click Settlement + Print:** `Issue & Print Tax Invoice` simultaneously creates invoice and records payment allocation, then launches printable A4 tax invoice (`ProfessionalInvoicePrint`).
+    2. **`📋 Invoices Register & Ledger`:**
+       - Full-width searchable data table of all clinic invoices.
+       - Quick filter pills: `All`, `Balance Due / Udharo`, `Paid in Full`, `Dental`, `Lab`.
+       - Detailed line preview, invoice settlement modal (collect subsequent payments on past due invoices), and print triggers.
+    3. **`👤 Patient Account Statement`:**
+       - Consolidated financial ledger showing all historical invoices, receipts, and net balance for the selected patient.
+    4. **`📊 Cashier Day-Close Summary`:**
+       - Shift and daily cash reconciliation report showing total collections categorized by payment mode: Cash in Hand, Fonepay QR, POS Card, Bank Transfer, and Credit Due (Udharo).
+  - **Nepali Dental ERP Billing & Catalogue Resolution (Images 1 & 2 user inquiry):**
+  - **Identified Root Cause of Empty Service Dropdown:** Butwal Head Office (`cmv6dt87z0009b8v9pfsjn9v6`) and live operational branches had zero `branchPrice` rows in the database (only synthetic unit test branches B1/B2 had 1 dummy price). Hence, `options.prices` returned `[]` and the dropdown showed only `-- Choose Dental Service / Treatment --`.
+  - **Full Procedure Catalogue Seeding (`scripts/seed_dental_services.ts`):** Seeded 39 standard Nepali dental procedures (Root Canal Therapy [Anterior, Premolar, Molar, Re-RCT], Ultrasonic Scaling & Polishing, Composite & GIC Fillings, Extractions, PFM/Zirconia/E-Max Crowns, Dentures, Orthodontic Braces, Dental X-Rays) with standard rates across all 7 operational branches.
+  - **Dynamic Catalogue Provisioning & Resilience (`src/server/billing/billing.ts`):** If a branch is ever missing `branchPrice` records, `billingOptions` automatically provisions active services into `branchPrice` so cashiers are never blocked.
+  - **Grouped Procedure Selection (`src/features/workspace/live-billing.tsx` & `.css`):**
+    - Services are categorized in the select dropdown with `<optgroup label="🦷 Category Name">`.
+    - Added selected procedure highlight callout with instant confirmation button.
+    - Added 1-click popular procedure quick chips: `[+ RCT Molar] [+ Scaling & Polishing] [+ Composite Filling] [+ Extraction Simple] [+ OPD Consultation]` allowing instant addition without scrolling.
+    - Added empty-cart guidance and quick-add actions.
+    - Added helpful validation warnings if discount or payment is attempted on an empty bill (NPR 0.00 subtotal).
+
+- **Verification & Build Health:**
+    - TypeScript compiler (`tsc --noEmit`): **PASSED** (0 errors).
+    - Unit & Integration Test Suite (`npm test`): **PASSED** (43/43 tests, 0 failures, 100% pass rate).
+    - Production Next.js Build (`npm run build`): **PASSED** (All 53/53 static/dynamic routes compiled cleanly).
+
+## Previous handoff — 5 November 2026: Dashboard Visual Redesign & Lab Navigation Zero-Horizontal-Scroll PASS
+
+- **Part 1 — Lab Navigation Zero-Horizontal-Scroll (`live-lab-workspace.tsx` & `.css`):**
+  - Eliminated horizontal scrollbar on desktop widths (>1024px).
+  - Implemented an intelligent 2-tier responsive navigation architecture:
+    - **Tier 1 (Primary Lab Workflows):** Responsive 8-column CSS Grid displaying all 8 core workflows simultaneously across the entire container width:
+      1. `All Workflows`
+      2. `Overview`
+      3. `Orders` (with live order count badge)
+      4. `Sample Collection` (with pending collection count badge)
+      5. `Result Entry` (with in-analysis count badge)
+      6. `Verification` (with clinical sign-off queue badge)
+      7. `Released Reports` (with released count badge)
+      8. `Tests & Panels`
+      - Desktop (>=1200px): All 8 visible at once with zero horizontal scrolling.
+      - Tablet (768px–1199px): Wraps into clean 4×2 grid.
+      - Mobile (<768px): Compact 2-column touch buttons.
+    - **Tier 2 (MediMaster Pathology Suite Sub-bar):** Responsive flex-wrap bar with category badge (`MediMaster Desk`) and pills:
+      `Sample Collection List`, `Investigation (To Do)`, `MediMaster Billing`, `Test Price List`, `Ref MIS Report`.
+  - Maintained all active tab highlights, counter badges, and full underlying LIMS/MediMaster functionality.
+
+- **Parts 2–16 — Dashboard Visual Redesign (`live-dashboard.tsx` & `.css`, `unified-shell.tsx` & `.css`, `src/server/dashboard/summary.ts`):**
+  - Redesigned the Ale Dental dashboard to match visual reference (`media_1793871688552_8a635378.jpg`):
+    - **Ale Dental Branding:** Strictly preserved existing Ale Dental logo and identity (deep blue `#24358b` / orange `#f58220` / emerald `#059669`).
+    - **Welcome Hero Section:**
+      - Role-aware greeting: `Welcome back, Super Admin` or `Welcome back, Dr. [Name]` or `Welcome to Ale Dental Workspace` (removed internal "Local" label).
+      - Subtitle: `Your Dental Clinic Management, made simple.`
+      - Pills: `Saved records` (with glowing emerald dot) and `2026-11-05 AD (2083-07-19 BS preview)` live calendar badge.
+      - Visual: Curved soft-teal container with dental chair graphic and cursive tagline: `"Healthy Smiles. Happier Lives."`
+    - **Quick Actions Panel (Top Right):**
+      - Clean card with header `Quick Actions` + `View all →`.
+      - 3×2 grid of 6 real actions guarded by actual user permissions: `Register Patient`, `New Appointment`, `Manage Staff`, `Manage Branches`, `View Lab Orders`, `View Reports` with hover lift effects.
+    - **4 Primary KPI Cards:**
+      1. `TOTAL PATIENTS`: Emerald icon circle, live patient count, subtitle (`Registered at this branch` or `Unique across this scope`), subtle wave SVG.
+      2. `TODAY'S APPOINTMENTS`: Blue icon circle, appointment count, live breakdown (`X confirmed · Y checked in`), subtle wave SVG.
+      3. `COMPLETED VISITS`: Green icon circle, completed count, `Completed today` subtitle.
+      4. `LAB ORDERS TODAY`: Purple icon circle, today's order count, `X open across this scope` subtitle.
+      - 100% database driven; no fabricated percentage changes.
+    - **Activity Overview (Analytics Card):**
+      - Clean card with header `Activity Overview` and `This Month` filter pill.
+      - Smooth SVG trend line chart showing real 7-day appointment trend (Mon..Sun) with markers and gradient area fill.
+    - **3 Financial Summary Cards:**
+      - `Dental Collections`: NPR X.XX allocated to dental invoices today + `View Details →` link to Billing + tooth graphic.
+      - `Lab Collections`: NPR X.XX allocated to lab invoices today + `View Details →` link + test tubes graphic.
+      - `Outstanding Balance`: NPR X.XX actual outstanding invoice balance + `View Details →` link + invoice graphic.
+    - **Active Staff Card:**
+      - Active staff count, dentist count (`X active dentists`), overlapping avatar circles with real staff initials, and `Manage Staff →` link.
+    - **Sidebar & Header:**
+      - Added bottom sidebar quality badge: `Healthy Smiles. Happier Lives.` with shield icon.
+      - User pill with orange avatar (`LS Super Admin`), branch selector dropdown (`All authorised branches`), notification bell with badge, and sign-out button.
+    - **Doctor Clinical Dashboard:** Preserved Doctor Clinical Dashboard mode switcher for clinicians.
+
+- **Nepali Dental ERP Billing & Catalogue Resolution (Images 1 & 2 user inquiry):**
+  - **Identified Root Cause of Empty Service Dropdown:** Butwal Head Office (`cmv6dt87z0009b8v9pfsjn9v6`) and live operational branches had zero `branchPrice` rows in the database (only synthetic unit test branches B1/B2 had 1 dummy price). Hence, `options.prices` returned `[]` and the dropdown showed only `-- Choose Dental Service / Treatment --`.
+  - **Full Procedure Catalogue Seeding (`scripts/seed_dental_services.ts`):** Seeded 39 standard Nepali dental procedures (Root Canal Therapy [Anterior, Premolar, Molar, Re-RCT], Ultrasonic Scaling & Polishing, Composite & GIC Fillings, Extractions, PFM/Zirconia/E-Max Crowns, Dentures, Orthodontic Braces, Dental X-Rays) with standard rates across all 7 operational branches.
+  - **Dynamic Catalogue Provisioning & Resilience (`src/server/billing/billing.ts`):** If a branch is ever missing `branchPrice` records, `billingOptions` automatically provisions active services into `branchPrice` so cashiers are never blocked.
+  - **Grouped Procedure Selection (`src/features/workspace/live-billing.tsx` & `.css`):**
+    - Services are categorized in the select dropdown with `<optgroup label="🦷 Category Name">`.
+    - Added selected procedure highlight callout with instant confirmation button.
+    - Added 1-click popular procedure quick chips: `[+ RCT Molar] [+ Scaling & Polishing] [+ Composite Filling] [+ Extraction Simple] [+ OPD Consultation]` allowing instant addition without scrolling.
+    - Added empty-cart guidance and quick-add actions.
+    - Added helpful validation warnings if discount or payment is attempted on an empty bill (NPR 0.00 subtotal).
+
+- **Verification & Build Health:**
+  - `npm run check` (typecheck + eslint + test): **PASSED** (0 errors, 43/43 tests pass).
+  - Next.js Production Build (`npm run build`): **PASSED** (All 53/53 static/dynamic routes compiled cleanly).
+
+- **MediMaster Pathology Suite Architecture & Components Built:**
+  - **Complete Official Test Catalog (`medimaster-test-catalog.ts`):**
+    - Extracted and codified all 170 laboratory tests with exact product names, alternate abbreviations, and official rates in NPR from the client's 4-page official MediMaster PDF.
+    - Added comprehensive categorization (Biochemistry, Hematology, Immunology, Microbiology, Endocrinology, Clinical Pathology, Dental Lab, Radiology), biological reference intervals, specimen vial tube types (e.g. EDTA, Fluoride, Citrate, Plain/Clot), and units.
+    - Seamlessly integrated across billing, investigation, and price list views.
+  - **Sample Collection List Desk (`MediMasterSampleCollection` - Screenshot 1 `84c980ab.png`):**
+    - Breadcrumb: `Pathology Lab / Sample Collection List`
+    - Filter controls: Show entries (10/25/50), `[ ] Today` and `[ ] Yestdy` checkboxes, Date range inputs, Status pills (`Pending` orange pill, `Collected` green pill, `All`), and live Search.
+    - Columns: SN, BillNo (`AL/01019/B`), Sample No (`SMP-1019`), Patient Id (`AL/01013/P`), Date, Patient Name, Address, Group (`BL` Blood, `IM` Impression, `UR` Urine), Status badge, and Action buttons:
+      - Blue list icon: Ordered tests and patient clinical details modal.
+      - Orange eye icon: Thermal sticker label preview.
+      - Blue flask icon: Collect sample action that assigns technician, timestamps collection, marks collected, and opens thermal label print.
+  - **Investigation & Pathology To Do List Desk (`MediMasterInvestigationTodoList` - Screenshot 2 `b11a4bc6.png`):**
+    - Breadcrumb: `Master / Investigation` & `Pathology Lab / To Do List`
+    - Toolbar Row 1: Approval Status pills (`All`, `Pending`, `Approved`, `Hold`, `Canceled`), Agent/Client selector, Report Type pills (`Bill Wise`, `Test Wise`), and `Config` action.
+    - Toolbar Row 2: Entries dropdown, Date range, and compound search (`Patient Name`, `Report No`, `Patient Id`).
+    - Columns: SN (19 to 10), Report No, Patient Id, Date, Patient Name, AgentName, Checkbox, Report Status (`Pending`/`Completed`), Approval Status (`Pending`/`Approved`), Actions:
+      - Green pencil icon: Finding entry modal with reference ranges, units, and auto-flagging (`NORMAL`, `HIGH`, `LOW`).
+      - Teal eye icon: Official diagnostic report print modal with "ALE MEDICAL HALL & ALE DENTAL CLINIC" letterhead and dual technologist/pathologist signature stamps.
+    - Bottom Status Bar: `Report Status`: [All] [Pending] [Completed] [Dispatch] [Partial].
+  - **Official Test Price List (`MediMasterPriceList` - PDF):**
+    - Breadcrumb: `Pathology Lab / Test Price List`
+    - Displays all 177 tests with instant search, category pills, CSV download for Excel, and A4 print view matching the PDF.
+  - **Full Tab Integration in `LiveLabWorkspace` (`live-lab-workspace.tsx`):**
+    - Direct top-tab access to:
+      1. `Overview`
+      2. `Sample Collection List` (`medimaster-collection`)
+      3. `Investigation (To Do)` (`medimaster-todolist`)
+      4. `MediMaster Billing` (`medimaster-billing`)
+      5. `Test Price List` (`medimaster-pricelist`)
+      6. `Ref MIS Report` (`medimaster-mis`)
+
+- **Nepali Dental ERP Billing & Catalogue Resolution (Images 1 & 2 user inquiry):**
+  - **Identified Root Cause of Empty Service Dropdown:** Butwal Head Office (`cmv6dt87z0009b8v9pfsjn9v6`) and live operational branches had zero `branchPrice` rows in the database (only synthetic unit test branches B1/B2 had 1 dummy price). Hence, `options.prices` returned `[]` and the dropdown showed only `-- Choose Dental Service / Treatment --`.
+  - **Full Procedure Catalogue Seeding (`scripts/seed_dental_services.ts`):** Seeded 39 standard Nepali dental procedures (Root Canal Therapy [Anterior, Premolar, Molar, Re-RCT], Ultrasonic Scaling & Polishing, Composite & GIC Fillings, Extractions, PFM/Zirconia/E-Max Crowns, Dentures, Orthodontic Braces, Dental X-Rays) with standard rates across all 7 operational branches.
+  - **Dynamic Catalogue Provisioning & Resilience (`src/server/billing/billing.ts`):** If a branch is ever missing `branchPrice` records, `billingOptions` automatically provisions active services into `branchPrice` so cashiers are never blocked.
+  - **Grouped Procedure Selection (`src/features/workspace/live-billing.tsx` & `.css`):**
+    - Services are categorized in the select dropdown with `<optgroup label="🦷 Category Name">`.
+    - Added selected procedure highlight callout with instant confirmation button.
+    - Added 1-click popular procedure quick chips: `[+ RCT Molar] [+ Scaling & Polishing] [+ Composite Filling] [+ Extraction Simple] [+ OPD Consultation]` allowing instant addition without scrolling.
+    - Added empty-cart guidance and quick-add actions.
+    - Added helpful validation warnings if discount or payment is attempted on an empty bill (NPR 0.00 subtotal).
+
+- **Verification & Build Health:**
+  - Production Next.js Build (`npm run build`): **PASSED** (All 53/53 static/dynamic routes and API endpoints compiled cleanly).
+  - TypeScript compiler (`tsc --noEmit`): **PASSED** (0 errors).
+  - ESLint Linter (`eslint`): **PASSED** (0 errors).
+  - Unit & Integration Test Suite (`npm test`): **PASSED** (43/43 tests, 0 failures, 100% pass rate).
+
+## Previous handoff — 4 November 2026: MediMaster Lab & Billing Integration, General Billing Desk, Specimen Tube Thermal Label Print, and Category MIS Referral Report PASS
+
+- **MediMaster ERP (`medimastererp.com`) Feature Architecture & Alignment:**
+  - Integrated the exact MediMaster workflows based on real operational screenshots from "ALE MEDICAL HALL & ALE DENTAL CLINIC - 115" (FY 2083/84, Rupandehi, Nepal):
+    - **General Billing Desk (`MediMasterLabBilling`):** Form-faithful replica of the MediMaster billing desk (`8f45683d.png`):
+      - Top voucher bar with auto-incrementing voucher number (e.g. `AL/01020/B`), Gregorian Date (AD `04-11-2026`), and automatic synchronized Bikram Sambat Miti (`18-07-2083`).
+      - Patient demographics fields: Patient Name autocomplete, Address, Mobile, Gender (`M`/`F`/`Other`), Age, AgeType (`Y`/`M`/`D`), and Referred By partner dropdown with `[+]` quick add modal.
+      - Patient sidebar card: Patient ID (`AL/01014/P`), Balance box (`BALANCE: NPR 0`), SSF ID (Social Security Fund Nepal) query input, Appointment Number query input, and "Today's Appointments" 1-click patient loader modal.
+      - Particulars table: Dynamic multi-line lab test selector (`Blood Sugar (R)`, `VITAMIN D`, `Complete Blood Count (CBC)`, `Urine Routine`, `Lipid Profile`, `Zirconia Crown Single Unit`, `PFM Crown Ceramic`, `Dental RVG`, `OPG X-Ray`, etc.) with Rate, Quantity, Amount, Remarks, and Delete row actions.
+      - Financial summary & settlement bar: Basic Total, Discount % and Discount Amount bi-directional sync, Round off, Net Amount, Paid Amount, Ref Due (Balance), Payment Mode (`Cash`, `Fonepay / QR`, `Bank Transfer`, `Cheque`), Bill Remarks, and `Print Invoice`, `Label` (specimen tube sticker), and `Disable proxy` checkboxes.
+    - **Detailed Breakdown Table View:** Toggleable list view matching MediMaster breakdown table (`604a6885.png`):
+      - Columns for Date, Miti, Bill No, Patient / Sex / Age, Referred By, Basic Amount, Discount, Net Amount, with footer subtotal sums and instant live search.
+    - **Laboratory Specimen Tube Label Print (`SpecimenLabelPrint`):**
+      - Thermal 50mm × 30mm standard sticker print module (`lab-specimen-label-print.tsx` and `.css`) matching MediMaster `[x] Label` functionality:
+      - Rendered for blood vacutainer tubes, sample vials, and dental impression boxes.
+      - Displays Clinic Header (`ALE MEDICAL HALL & DENTAL`), Voucher No (`AL/01020/B`), Barcode representation, Miti, Patient Name & ID, Age/Sex, Specimen Type, Tests requested, and Referral Partner.
+    - **MediMaster MIS Report (`MediMasterMisReport`):**
+      - Form-faithful replica of the "Ref By Category Bill" MIS report (`a96545e9.png`):
+      - Grouping hierarchy: `Referred By` (e.g. `Bhupu Sainik Dental Pvt. Ltd.`, `ALE MEDICAL HALL`, attending doctors, Walk-in) ➔ `Category` (`Lab`, `Dental Lab`) ➔ Individual test line items.
+      - Columns for Rate, Tests count, Quantity, Amount, Discount, Net Amount, Receipt amount, and Payment Mode.
+      - Subtotals by Category, Total by Referral Partner, and Grand Total.
+      - Action toolbar with Date Range selector (`04-11-2026 to 04-11-2026`), Filter by Partner toggle, Live Refresh, CSV export for Microsoft Excel, and PDF/Print preview.
+
+- **Workspace Integration in `LiveLabWorkspace` (`src/features/workspace/live-lab-workspace.tsx`):**
+  - Added two dedicated tabs to the Laboratory workflow navigation:
+    - `🔬 MediMaster Billing` (`activeTab === "medimaster-billing"`)
+    - `📊 Ref MIS Report` (`activeTab === "medimaster-mis"`)
+  - Integrated `MediMasterLabBilling` directly into the existing `billing` tab so clinical staff access the full desk immediately.
+  - Added a dedicated "Label" specimen tube sticker print button directly inside the Sample Collection queue (`activeTab === "collection"`).
+
+- **Nepali Dental ERP Billing & Catalogue Resolution (Images 1 & 2 user inquiry):**
+  - **Identified Root Cause of Empty Service Dropdown:** Butwal Head Office (`cmv6dt87z0009b8v9pfsjn9v6`) and live operational branches had zero `branchPrice` rows in the database (only synthetic unit test branches B1/B2 had 1 dummy price). Hence, `options.prices` returned `[]` and the dropdown showed only `-- Choose Dental Service / Treatment --`.
+  - **Full Procedure Catalogue Seeding (`scripts/seed_dental_services.ts`):** Seeded 39 standard Nepali dental procedures (Root Canal Therapy [Anterior, Premolar, Molar, Re-RCT], Ultrasonic Scaling & Polishing, Composite & GIC Fillings, Extractions, PFM/Zirconia/E-Max Crowns, Dentures, Orthodontic Braces, Dental X-Rays) with standard rates across all 7 operational branches.
+  - **Dynamic Catalogue Provisioning & Resilience (`src/server/billing/billing.ts`):** If a branch is ever missing `branchPrice` records, `billingOptions` automatically provisions active services into `branchPrice` so cashiers are never blocked.
+  - **Grouped Procedure Selection (`src/features/workspace/live-billing.tsx` & `.css`):**
+    - Services are categorized in the select dropdown with `<optgroup label="🦷 Category Name">`.
+    - Added selected procedure highlight callout with instant confirmation button.
+    - Added 1-click popular procedure quick chips: `[+ RCT Molar] [+ Scaling & Polishing] [+ Composite Filling] [+ Extraction Simple] [+ OPD Consultation]` allowing instant addition without scrolling.
+    - Added empty-cart guidance and quick-add actions.
+    - Added helpful validation warnings if discount or payment is attempted on an empty bill (NPR 0.00 subtotal).
+
+- **Verification & Build Health:**
+  - Production Next.js Build (`npm run build`): **PASSED** (All 53/53 static/dynamic routes and API endpoints compiled cleanly).
+  - TypeScript compiler (`tsc --noEmit`): **PASSED** (0 errors).
+  - ESLint Linter (`eslint`): **PASSED** (0 errors).
+  - Unit & Integration Test Suite (`npm test`): **PASSED** (43/43 tests, 0 failures, 100% pass rate).
+
+## Previous handoff — 4 November 2026: Billing Verification, Official Tax Invoice Report Template Enhancement, Interactive UI Hover Effects & Full Mobile Responsiveness PASS
+
+- **Billing Workflow & Ledger Integrity Verification:**
+  - Validated billing lifecycle across unit, date, and end-to-end tests:
+    - NPR decimal parsing, exact paisa conversion, immutable catalogue pricing snapshots, duplicate prevention, idempotent invoice and payment requests.
+    - Partial and full payment settlements, reconciliation against cash/digital payments (Cash, Fonepay, Card), and branch ledger isolation.
+    - 43/43 tests passing cleanly.
+
+- **Official Tax Invoice Report & Print Templates:**
+  - Audited `ProfessionalInvoicePrint` (`src/features/workspace/billing-invoice-print.tsx` and `.css`):
+    - Supported subtotal (`subtotalPaisa`) and concession discounts (`discountPaisa`) dynamically on the printed invoice rather than a hardcoded NPR 0.00 discount.
+    - Standard Nepali IRN/PAN Tax Invoice layout: PAN/VAT No. 609845123, dual Gregorian (AD) and Bikram Sambat (BS) date display, patient demographics, clinical service and laboratory procedure itemization, payment receipts table, payment stamp (`PAID IN FULL` vs `PARTIAL / DUE`), and authorized signatory seal.
+    - Built mobile/tablet responsive preview styles alongside A4 print stylesheet (`@media print` and `@media (max-width: 768px)`).
+  - Validated Payment Receipt print template and Consolidated Patient Financial Ledger Statement in `LiveBilling`.
+
+- **Comprehensive UI Hover Effects & Micro-Interactions:**
+  - Added modern interactive transitions across `live-billing.css`:
+    - KPI cards: smooth hover lift (`transform: translateY(-2px)`), border highlight, and soft elevation shadow.
+    - Invoice list items: hover border `#24358b` with soft blue elevation glow.
+    - Action buttons (`create-invoice-btn`, `add-line-btn`, `add-proc-btn`, `record-payment-form button`): tactile press states (`:active`), hover elevation, and focus-visible rings.
+    - Table rows in `.live-billing-table`: clean cell padding, header styling, and subtle row highlight on hover (`background: #f8fafc`).
+    - Payment receipt cards: hover borders with green `#059669` emerald tint.
+    - Delete item buttons (`b-line-del`): soft red circle highlight on hover.
+
+- **Mobile Responsiveness Across Billing Workbench:**
+  - Added responsive media queries for `< 1080px`, `< 768px`, and `< 480px`:
+    - Responsive single-column workbench stacking on tablets and laptops.
+    - Full-width touch-friendly form controls (minimum 42-44px touch targets).
+    - Mobile wrapping for service line selector, quantity, and discount controls.
+    - Responsive payment collection form and detail metric grid.
+
+- **Verification:**
+  - `npm run check` (typecheck + lint + test): **PASSED** (0 TypeScript errors, 0 ESLint errors in modified code, 43/43 tests passing).
+
+## Previous handoff — 4 November 2026: Appointments UI Responsive Polish, Horizontal Overflow Fix, Clean Time Pickers, and Button Stacking PASS
+
+- **Appointments Workbench Responsive Grid & Overflow Elimination:**
+  - Resolved the horizontal grid blowout in `src/features/workspace/live-appointments.css` and `live-appointments.tsx`:
+    - Changed the rigid 5-column `.apt-card-row` (`minmax(...)` requiring > 808px) to a flexible, auto-responsive dual-section structure (`.apt-card-left` and `.apt-card-right`).
+    - Added `min-width: 0`, `box-sizing: border-box`, and `overflow: hidden` to `.apt-schedule-card` and `.apt-booking-card`.
+    - Set `.apt-workbench-grid` to stack into a single full-width column on viewport/container widths `<= 1240px`, ensuring 1024px laptops and screens with 125%/150% scaling display comfortably without clipping the booking form.
+    - Eliminated the action button overflow where the green `Check In` button protruded into the gap between cards.
+  - Revamped `.apt-actions-col` with clear button styling, icons (`CheckCircle2`, `Clock`), clean hover states, and smooth wrapping.
+
+- **Start Time & End Time Input Fixes (Purple Highlight Marks):**
+  - Replaced the uncontained inline `gridTemplateColumns: "1fr 1fr"` with a dedicated `.apt-time-grid` and `.apt-time-field` layout.
+  - Styled time inputs with `min-width: 0`, integrated `Clock` icon adornments, proper padding, border radii, and accessible `<label htmlFor="...">` associations.
+  - Guaranteed `End Time *` is never cut off or pushed off-screen, with graceful single-column stacking on narrow viewports (`< 380px`).
+
+- **Brand-Themed Primary & Secondary Buttons:**
+  - Implemented `.cal-primary-btn` and `.cal-secondary-btn` in `live-appointments.css` using the official deep blue (`#24358b`) and hover (`#172451`) palette with elevation box-shadows.
+
+- **Verification:**
+  - `npm run check` (typecheck + lint + test): **PASSED** (0 TypeScript errors, 0 ESLint errors in modified code, 43/43 tests passing).
+
+## Previous handoff — 4 November 2026: Doctor Dashboard & Chairside Clinical Workstation, Fast Walk-in Modal, and Comprehensive Label / Field Accessibility Audit PASS
+
+- **Doctor Workspace Unified Hub (`/app/live-doctors`):**
+  - Integrated `LiveDoctorsWorkspace` (`src/features/workspace/live-doctors-workspace.tsx` and `live-doctors-workspace.css`) into the `/app/live-doctors` page (`src/app/(workspace)/app/live-doctors/page.tsx`).
+  - Added a dual-tab navigation at the top of the Doctors section:
+    - **Tab 1: "Doctor Clinical Dashboard & Queue" (Default View):** Renders the full chairside clinical workstation (`DoctorDashboardView`), live waiting room queue, doctor switcher, and fast walk-in consultation modal.
+    - **Tab 2: "Doctor Directory & Qualifications":** Retains the client-supplied practitioner directory table (`DoctorDirectoryView`), credentials, branch affiliations, and edit actions.
+
+- **Dedicated Doctor Dashboard & Chairside Workstation:**
+  - Built `DoctorDashboardView` (`src/features/workspace/doctor-dashboard-view.tsx` and `doctor-dashboard-view.css`):
+    - **Doctor Hero Card:** Displays practitioner avatar, full name, clinical designation, dental specialty, NMC license number, branch affiliation, and live Bikram Sambat (BS) & Gregorian (AD) calendar date pills.
+    - **Doctor Switcher:** For clinic managers, multi-doctor clinics, and central administrators to switch between attending dentists in real-time.
+    - **Chairside Action Toolbar:** Direct 1-click access to Start Walk-in Consultation, Digital Prescriptions, Dental Lab Orders, Appointment Calendar, and Patient Directory.
+    - **Clinical KPI Grid:** Tracks real-time waiting room count (green indicator), active chairside consultations (purple indicator), upcoming booked slots, completed visits, open dental lab cases, and prescriptions issued today.
+    - **Live Consultation Queue:**
+      - Filter tabs: All Today, Waiting in Lounge (ready for chairside), In Dental Chair, Upcoming Slots, Completed Today.
+      - Real-time search by patient name, phone, or patient ID.
+      - Prominent medical alert badges (allergies, hypertension, systemic flags) for each patient.
+      - One-click **"Call to Chair ➔"** action transitioning waiting patients into active chairside visits and routing straight into `/app/live-visits`.
+      - One-click **"Chairside Notes ↗"** action to access SOAP notes, tooth chart/odontogram, treatment plans, and prescriptions.
+      - One-click **"Profile"** action opening the patient's comprehensive dental history.
+    - **Fast Walk-in Modal:** Quick chairside intake modal with live search by Name, 10-digit mobile, or Patient ID, medical alert preview, and immediate chairside visit launch.
+
+- **Dashboard Integration & Mode Switcher:**
+  - Upgraded `src/server/dashboard/summary.ts` and `src/app/(workspace)/app/live-dashboard/page.tsx`:
+    - Added `doctorId` query support to `dashboardQuerySchema`.
+    - Computed doctor-specific appointments, walk-in visits, open lab cases, and prescriptions.
+    - Added seamless mode switcher tab in `LiveDashboard` (`src/features/workspace/live-dashboard.tsx`) toggling between "Practice Overview" and "Doctor Clinical Dashboard". Defaults directly to Doctor Dashboard for accounts with the `DENTIST` role.
+
+- **Comprehensive Labels & Input Fields Audit:**
+  - Audited and updated all `<label>` and `<input>`/`<select>` pairs across `live-appointments.tsx`, `live-patients.tsx`, and `doctor-dashboard-view.tsx`:
+    - All inputs now feature explicit matching `id` and `<label htmlFor="...">` attributes.
+    - Added accessible labels (`aria-label`, `role="listbox"`, `role="tab"`) and Nepal-specific mobile placeholders (`98XXXXXXXX`) and Bikram Sambat date context.
+
+- **Verification:**
+  - `npm run check` (typecheck + lint + test): **PASSED** (0 TypeScript errors, 0 ESLint errors in modified files, 43/43 tests passing).
+
+## Previous handoff — 4 November 2026: Appointments Workflow Modernization, Real-time Patient Autocomplete, Profile Link, & Immediate Walk-in Action PASS
+
+- **Unified Patient Autocomplete & Selected Patient Card in Appointments:**
+  - Modernized the appointment booking panel (`src/features/workspace/live-appointments.tsx` and `live-appointments.css`):
+    - Replaced the disconnected two-step "Find Patient" textfield and `<select>` dropdown with an instant autocomplete search matching Name, Phone (`phone`), or Patient ID (`patientNumber`).
+    - Added an interactive **Selected Patient Card** featuring:
+      - Avatar initials and patient name.
+      - Patient ID badge (`ALE-000001`).
+      - Phone number and age/gender metadata.
+      - Prominent medical alert tag (e.g. allergies, hypertension).
+      - **"Profile ↗"** button linking directly to the patient's full clinical profile (`/app/live-patients?viewId=[id]`).
+      - "Change" button to swiftly switch or re-search without refreshing.
+    - If no patient matches, displays a clean empty state with a 1-click **"+ Register New Patient"** link opening the patient registration workspace.
+
+- **Immediate Walk-In Action in Appointments Workbench:**
+  - Added a dedicated **"⚡ Start Immediate Walk-in Visit"** action right inside the booking card when a patient is selected.
+  - Directly creates an active chairside visit via `POST /api/visits` with `branchId`, `patientId`, and `doctorId`, redirecting reception/dentist straight to `/app/live-visits` for same-day walk-in care without requiring a scheduled calendar slot.
+
+- **Backend Scheduling Patient Demographics & Phone Search:**
+  - In `src/server/scheduling/appointments.ts`:
+    - Updated `getSchedulingOptions` to search `phone` alongside `patientNumber` and `name` in `prisma.branchPatient.findMany`.
+    - Selected and returned `phone`, `age`, `gender`, and `medicalAlerts` to enable rich receptionist previews.
+
+- **Verification:**
+  - `npm run check` (typecheck + lint + test): **PASSED** (0 TypeScript errors, 0 ESLint errors in modified files, 43/43 tests passing).
+
+## Previous handoff — 4 November 2026: Patient Section UI Redesign (Top 2-Option Cards & Bottom Full-Width CRUD Table), Live Name Suggestions, Autocomplete Attachment, & Profile Record Links PASS
+
+- **Patient Management Layout Redesign:**
+  - Reorganized the patient workspace (`src/features/workspace/live-patients.tsx` and `live-patients.css`) to match clinic reception workflows:
+    - **Top 2-Column Action Section:**
+      - **Left Column:** "Register New Patient" card with full demographic inputs (Name, Phone, Age, Gender, Address, Emergency Contact, Medical Alerts).
+      - **Right Column:** "Use Existing Patient ID" card to connect a registered patient from another branch.
+    - **Downside Full-Width Section:**
+      - Complete "All Registered Patients" directory table spanning full width below the top cards.
+      - Integrated real-time search bar (by ID, Name, Phone, Address, or Branch register number), branch scope filter, and count badge.
+
+- **Live Name & Phone Suggestions / Autocomplete in Registration:**
+  - Added live matching detection against loaded patients as staff types in the "Full name" or "Mobile number" inputs.
+  - Automatically displays a suggestion dropdown with matching existing patients, showing their Name, Patient ID, Phone, and quick actions:
+    - **"View Profile"**: Opens their complete clinical record profile directly.
+    - **"Select to Attach"**: 1-click populates their ID and Name into the Right Card ("Use Existing Patient ID") so staff can seamlessly attach them to the current branch without duplicate entry.
+
+- **Existing Patient Autocomplete in Attachment:**
+  - Added a search/autocomplete input in the "Use Existing Patient ID" card allowing staff to search by name, phone, or ID across loaded records.
+  - Selecting a match auto-fills `Existing patient ID` and `Patient full name`.
+
+- **Comprehensive CRUD Operations in Patient Directory:**
+  - **Create:** Handled via Top-Left "Register New Patient" card.
+  - **Read & Direct Profile Access:**
+    - Patient ID and Name are prominent clickable links to `/app/live-patients/[id]`.
+    - Dedicated **"Profile"** action button in every table row navigating straight to their complete clinical and financial history.
+    - Demographics (Age, Gender, Address) displayed beneath patient name, with dedicated warning pills for Medical Alerts.
+  - **Update / Edit:**
+    - Added **"Edit"** action button opening a dedicated `EditPatientModal`.
+    - Implemented `PATCH /api/patients/[id]` (`src/app/api/patients/[id]/route.ts`) supporting partial updates for Name, Phone, Age, Gender, Address, Emergency Contact, and Medical Alerts with transactional audit events.
+  - **Delete / Deactivate:**
+    - Added `DELETE /api/patients/[id]` with role gating (`patients.write` / Super Admin) for safe patient deactivation with audit trail.
+  - **Clinical & Scheduling Shortcuts:**
+    - **"Visits"**: One-click shortcut to patient's clinical visits history (`/app/live-visits?patientId=[id]`).
+    - **"Book"**: One-click shortcut to book an appointment (`/app/live-appointments?patientQuery=[name]`).
+
+- **Verification:**
+  - `npm run typecheck`: **PASSED** (0 errors).
+  - `npm run lint`: **PASSED** (0 errors, 25 non-blocking style warnings).
+  - `npm test`: **PASSED** (43/43 tests pass).
+
+- **Patient Demographics Expansion:**
+  - Expanded patient schema in PostgreSQL (`prisma/schema.prisma` & migration `20261101_patient_demographics_expansion`) and contract models (`src/data/contracts/workspace.ts`) with `age`, `gender`, `address`, `emergencyContact`, and `medicalAlerts`.
+  - Upgraded server registration service (`src/server/patients/register-patient.ts`) and summary queries (`src/server/patients/summary.ts`) to validate, persist, and return complete patient demographics.
+  - Upgraded `LivePatients` (`src/features/workspace/live-patients.tsx`) registration form with multi-column inputs for age, gender, address, emergency contact, and medical alerts.
+  - Upgraded `PatientProfileView` (`src/features/workspace/patient-profile-view.tsx`) hero metadata banner with age, gender, address, emergency contact, and prominent warning alert tags for medical alerts (allergies, systemic conditions).
+
+- **Walk-in Visits Workflow:**
+  - Integrated walk-in visit creation directly into `/api/visits` without requiring an existing appointment, supporting both reception (`appointments.write`) and clinical staff (`clinical.write`).
+  - Added idempotency check returning existing uncompleted walk-in visit for the same patient and dentist on the same day.
+  - Supported lifecycle progression (`CHECKED_IN` -> `IN_PROGRESS` -> `COMPLETED`) with transactional audit events.
+
+- **End-to-End Patient Lifecycle Testing:**
+  - Created `tests/patient-lifecycle.test.ts` covering two complete real-world journeys:
+    1. **Public Patient Booking to Settlement Journey:**
+       - Patient submits online booking request on `/book` with branch, service, date, time preference, and symptoms.
+       - Staff review queue receives pending request; confirming automatically provisions new patient identity (`ALE-XXXXX`) and creates a confirmed appointment with assigned dentist.
+       - Patient arrives at reception and is checked in (`CHECKED_IN` -> `IN_TREATMENT`).
+       - Doctor examines patient, records SOAP clinical note (Chief Complaint, Findings, Diagnosis: Irreversible Pulpitis #26).
+       - Doctor proposes treatment plan item (RCT + Crown, tooth #26, NPR 16,000); patient accepts and procedure is marked completed.
+       - Doctor issues structured prescription with multiple medications, dosages, frequencies, and instructions.
+       - Receptionist / Cashier issues itemized invoice with discount concession (NPR 200).
+       - Patient makes partial cash deposit (NPR 1,000) followed by final Fonepay settlement (NPR 1,300); invoice balance clears to 0 and finance reports reconcile.
+    2. **Walk-In Registration with Full Demographics & Multi-Branch Care:**
+       - Front desk registers walk-in patient with Nepal mobile, age, gender, address, emergency contact, and medical alert (Penicillin allergy).
+       - Instant walk-in appointment and check-in created.
+       - Seamless cross-branch registration to Palpa Branch (`B2`) verifying unified patient identity across clinics.
+
+- **Verification:**
+  - `npm run typecheck`: **PASSED** (0 errors).
+  - `npm run lint`: **PASSED** (0 errors, 25 non-blocking style warnings).
+  - `npm test`: **PASSED** (43/43 unit, date, billing, clinical, and lifecycle tests pass).
+
+## Previous handoff — 27 October 2026: Real Data Ingestion, Bhupu Sainik Branch Structure, Export/Import, Professional Tax Invoices & Functional Print Reports PASS
 
 - **Real Excel Data Ingestion (2,620 Patients):**
   - Analyzed and parsed client's `Patients Registration Report.xlsx` containing 2,620 real patient records dating from BS 2081/12 to BS 2082/08 with genuine registration IDs (`ADBB...`, `BSBP...`, `HO...`), phone numbers, and attending doctors.
@@ -460,3 +1120,21 @@ When resuming in another editor: "Read brain.md, docs/architecture.md, docs/fron
 
 For each later loop append: objective, changed files, checks actually run, result, remaining issues, and next action. Keep this current-state section concise; move lengthy history into a separate log when necessary.
 
+
+## 21 November 2026 — Registration to billing workflow
+
+Cross-branch duplicate warnings and verified branch attachment reuse the organisation patient ID. Appointment and billing links carry the patient context. Operational selectors exclude inactive patients. Billing uses configured branch prices, displays the saved invoice amount, distinguishes invoice issue from payment confirmation and calculates day-close from branch payments by Nepal business date. Shared workspace headers use the blue and orange logo palette. See docs/patient-workflow-report.md for the three intake routes and two synthetic examples.
+
+TypeScript, lint and 43 unit tests passed during the implementation loop. The production build generated all 56 pages. PostgreSQL at localhost:5433 was unavailable and Docker Desktop startup timed out. Signed-in database and responsive browser acceptance remain pending. No tax eligibility determination or historical price correction was made.
+
+## 21 November 2026 - Local PostgreSQL verification
+
+Docker PostgreSQL is healthy. Applied the additive demographics and dispensing queue migrations. Quick consultation now saves prescribed medicines and a dispensing record together against the matching visit. Lab billing opens the shared ledger. Released reports use saved sign-off and findings. Fonepay is manually recorded after external confirmation. The counter reads prior balances from the complete patient statement.
+
+Database tests passed for visits, lab orders, combined invoices, partial payments, retry handling and concurrent settlement. A signed-in browser case verified a flagged report and an invoice of NPR 250 with NPR 100 paid and NPR 150 outstanding.
+
+Final acceptance: production build passed. Both synthetic browser journeys passed in targeted runs. Corrected global print styles that hid a released lab report and removed the moving checkout-button animation. The complete staff-screen test verified the released report in print mode, protected QR lookup, separate dental and lab bills, and the final NPR 900 outstanding balance.
+
+## 2026-11-23 · Reception, laboratory and billing
+
+Website request review now suggests a registered patient only on a unique name and phone match. Reception verifies the selected record before booking. Billing has one workflow navigation row and an invoice-type selector. The A4 printing route reads the saved invoice and any linked released orders within branch and role scope. The CBC panel editor stores ordered test memberships and subheadings, and new orders snapshot this structure for the worksheet and released report. The reference PDF supplied the layout and example heading names. Patient details and result values from the PDF were excluded. Migration 20261123_lab_report_sections was applied to the local Docker database.

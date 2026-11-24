@@ -111,7 +111,8 @@
 }
 
 .foundation-actions button,
-.foundation-content button {
+.foundation-form button[type="submit"],
+.foundation-btn-primary {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -128,13 +129,15 @@
 }
 
 .foundation-actions button:hover:not(:disabled),
-.foundation-content button:hover:not(:disabled) {
+.foundation-form button[type="submit"]:hover:not(:disabled),
+.foundation-btn-primary:hover:not(:disabled) {
   background: #172451;
   border-color: #172451;
 }
 
 .foundation-actions button:disabled,
-.foundation-content button:disabled {
+.foundation-form button[type="submit"]:disabled,
+.foundation-btn-primary:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }

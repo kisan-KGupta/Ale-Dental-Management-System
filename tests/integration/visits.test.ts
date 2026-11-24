@@ -171,6 +171,45 @@ test("visits persist from check-in and enforce lifecycle, scope, integrity and r
       assert.equal(rolledBack.completedAt, null);
       assert.equal(await prisma.auditEvent.count({ where: { subjectId: createdVisit.id, action: "visit.started" } }), 0);
     });
+
+    await t.test("walk-in visits persist without appointment, support start/complete lifecycle and idempotency", async () => {
+      // 1. Walk-in visit creation by reception
+      const walkInResponse = await postVisit(request("/api/visits", "POST", {
+        patientId: patient.id, doctorId: doctor1.id, branchId: branch1.id, visitDate: date,
+      }, reception));
+      assert.equal(walkInResponse.status, 200);
+      const walkInData = (await walkInResponse.json()) as { visit: { id: string; type: string; appointmentId: string | null; status: string } };
+      assert.ok(walkInData.visit.id);
+      assert.equal(walkInData.visit.type, "WALK_IN");
+      assert.equal(walkInData.visit.appointmentId, null);
+      assert.equal(walkInData.visit.status, "CHECKED_IN");
+
+      // 2. Idempotent walk-in: second attempt returns existing uncompleted walk-in visit
+      const secondAttempt = await postVisit(request("/api/visits", "POST", {
+        patientId: patient.id, doctorId: doctor1.id, branchId: branch1.id, visitDate: date,
+      }, reception));
+      assert.equal(secondAttempt.status, 200);
+      const secondData = (await secondAttempt.json()) as { visit: { id: string } };
+      assert.equal(secondData.visit.id, walkInData.visit.id);
+
+      // 3. Clinical start walk-in
+      const startRes = await change(walkInData.visit.id, "start", clinical);
+      assert.equal(startRes.status, 200);
+      const started = (await startRes.json()) as { visit: { status: string; startedAt: string | null } };
+      assert.equal(started.visit.status, "IN_PROGRESS");
+      assert.ok(started.visit.startedAt);
+
+      // 4. Clinical complete walk-in
+      const completeRes = await change(walkInData.visit.id, "complete", clinical);
+      assert.equal(completeRes.status, 200);
+      const completed = (await completeRes.json()) as { visit: { status: string; completedAt: string | null } };
+      assert.equal(completed.visit.status, "COMPLETED");
+      assert.ok(completed.visit.completedAt);
+
+      // Cleanup walk-in
+      await prisma.auditEvent.deleteMany({ where: { subjectId: walkInData.visit.id } });
+      await prisma.visit.delete({ where: { id: walkInData.visit.id } });
+    });
   } finally {
     const visits = await prisma.visit.findMany({ where: { appointmentId: { in: appointmentIds } }, select: { id: true } });
     await prisma.auditEvent.deleteMany({ where: { subjectId: { in: [...appointmentIds, ...visits.map((visit) => visit.id)] } } });

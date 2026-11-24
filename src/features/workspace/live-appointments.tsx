@@ -2,29 +2,39 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useMemo, type FormEvent } from "react";
+import { useState, useRef, useMemo, type FormEvent } from "react";
 import { adToBs } from "@/lib/bikram-sambat";
 import { SavedWorkspaceHeader } from "./saved-workspace-header";
 import { AppointmentRequestInbox, requestsChanged, type WebsiteRequest } from "./appointment-requests";
 import {
   Calendar as CalendarIcon,
   Clock,
-  User,
   Stethoscope,
   ChevronLeft,
   ChevronRight,
   Search,
-  CheckCircle2,
   AlertCircle,
-  XCircle,
   Plus,
   RefreshCw,
+  Zap,
+  AlertTriangle,
+  ExternalLink,
+  CheckCircle2,
+  X,
 } from "lucide-react";
 import "./live-patients.css";
 import "./live-appointments.css";
 
 type Branch = { id: string; code: string; name: string };
-type Patient = { id: string; patientNumber: string; name: string };
+type Patient = {
+  id: string;
+  patientNumber: string;
+  name: string;
+  phone?: string | null;
+  age?: number | null;
+  gender?: string | null;
+  medicalAlerts?: string | null;
+};
 type Doctor = { id: string; name: string };
 type Service = { id: string; name: string };
 type Options = { patients: Patient[]; doctors: Doctor[]; services: Service[] };
@@ -58,6 +68,7 @@ export function LiveAppointments({
   initialDate,
   initialAppointments,
   initialOptions,
+  initialPatient,
   canWrite,
   canReadVisits,
   canWriteVisits,
@@ -67,6 +78,7 @@ export function LiveAppointments({
   initialDate: string;
   initialAppointments: Appointment[];
   initialOptions: Options;
+  initialPatient?: Patient | null;
   canWrite: boolean;
   canReadVisits: boolean;
   canWriteVisits: boolean;
@@ -81,7 +93,10 @@ export function LiveAppointments({
   const [appointments, setAppointments] = useState(initialAppointments);
   const [options, setOptions] = useState(initialOptions);
   const [patientQuery, setPatientQuery] = useState("");
-  const [patientId, setPatientId] = useState("");
+  const [patientId, setPatientId] = useState(initialPatient?.id ?? "");
+  const [selectedPatient, setSelectedPatient] = useState<Patient | null>(initialPatient ?? null);
+  const [patientDropdownOpen, setPatientDropdownOpen] = useState(false);
+  const [walkInSaving, setWalkInSaving] = useState(false);
   const [doctorId, setDoctorId] = useState("");
   const [serviceId, setServiceId] = useState("");
   const [startTime, setStartTime] = useState("09:00");
@@ -149,7 +164,9 @@ export function LiveAppointments({
     }
   }
 
-  async function loadOptions(nextBranch = branchId, query = patientQuery) {
+  const optionsRequest = useRef(0);
+  async function loadOptions(nextBranch = branchId, query = patientQuery, request?: WebsiteRequest) {
+    const sequence = ++optionsRequest.current;
     if (!nextBranch) return;
     setError("");
     try {
@@ -160,9 +177,20 @@ export function LiveAppointments({
         router.replace("/login");
         return;
       }
-      setOptions(await readResponse<Options>(response));
+      const next = await readResponse<Options>(response);
+      if (sequence !== optionsRequest.current) return;
+      setOptions(next);
+      if (request) {
+        const matches = next.patients.filter(p => p.name.trim().toLowerCase() === request.name.trim().toLowerCase()
+          && p.phone && p.phone === request.phone);
+        if (matches.length === 1) {
+          setPatientId(matches[0].id);
+          setSelectedPatient(matches[0]);
+          setPatientDropdownOpen(false);
+        }
+      }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not load scheduling options.");
+      if (sequence === optionsRequest.current) setError(cause instanceof Error ? cause.message : "Could not load scheduling options.");
     }
   }
 
@@ -171,6 +199,8 @@ export function LiveAppointments({
     setPatientMatch(false);
     setBranchId(nextBranch);
     setPatientId("");
+    setSelectedPatient(null);
+    setPatientDropdownOpen(false);
     setDoctorId("");
     setServiceId("");
     setPatientQuery("");
@@ -207,8 +237,11 @@ export function LiveAppointments({
   }
 
   function beginReschedule(appointment: Appointment) {
+    ++optionsRequest.current;
     setWebsiteRequest(null);
     setPatientMatch(false);
+    setSelectedPatient(null);
+    setPatientDropdownOpen(false);
     setEditingId(appointment.id);
     setDate(appointment.date);
     setDoctorId(appointment.doctorId);
@@ -224,15 +257,17 @@ export function LiveAppointments({
     setPatientMatch(false);
     setEditingId("");
     setPatientId("");
+    setSelectedPatient(null);
     setDoctorId("");
     setDate(item.date);
     setServiceId(item.serviceId ?? "");
     setPatientQuery(item.name);
+    setPatientDropdownOpen(true);
     setError("");
     setNotice("");
     setStartTime(item.timePreference === "afternoon" ? "14:00" : "09:00");
     setEndTime(item.timePreference === "afternoon" ? "14:30" : "09:30");
-    void loadOptions(branchId, item.name);
+    void loadOptions(branchId, item.name, item);
     void loadAppointments(branchId, item.date);
     document.getElementById("appointment-booking-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -288,12 +323,47 @@ export function LiveAppointments({
       requestsChanged();
       setEditingId("");
       setPatientId("");
+      setSelectedPatient(null);
+      setPatientDropdownOpen(false);
+      setPatientQuery("");
       setServiceId("");
       await loadAppointments(branchId, date);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not save appointment.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function startImmediateWalkIn() {
+    if (!selectedPatient || !branchId) return;
+    setWalkInSaving(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/visits", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          branchId,
+          patientId: selectedPatient.id,
+          doctorId: doctorId || undefined,
+        }),
+      });
+      if (response.status === 401) {
+        router.replace("/login");
+        return;
+      }
+      const body = await readResponse<{ visit: { id: string } }>(response);
+      router.push(
+        `/app/live-visits?branchId=${encodeURIComponent(branchId)}&patientId=${encodeURIComponent(
+          selectedPatient.id
+        )}&visitId=${encodeURIComponent(body.visit.id)}`
+      );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not create walk-in visit.");
+    } finally {
+      setWalkInSaving(false);
     }
   }
 
@@ -359,7 +429,6 @@ export function LiveAppointments({
 
   return (
     <main className="live-patients-page live-appointments-page">
-      <SavedWorkspaceHeader permissions={navigationPermissions} onError={setError} branchId={branchId} />
       <div className="live-patients-content">
         {/* HEADER BAR */}
         <div className="live-patients-heading">
@@ -418,8 +487,8 @@ export function LiveAppointments({
             {/* Date & Branch Controls Bar */}
             <div className="apt-controls-bar">
               <div className="apt-branch-picker">
-                <label>Branch:</label>
-                <select value={branchId} onChange={(e) => changeBranch(e.target.value)}>
+                <label htmlFor="apt-branch-filter-select">Branch:</label>
+                <select id="apt-branch-filter-select" value={branchId} onChange={(e) => changeBranch(e.target.value)}>
                   {branches.map((b) => (
                     <option key={b.id} value={b.id}>
                       {b.name}
@@ -436,6 +505,8 @@ export function LiveAppointments({
                 <div className="apt-date-display">
                   <CalendarIcon size={15} className="text-blue" />
                   <input
+                    id="apt-schedule-date-input"
+                    aria-label="Filter schedule date (AD)"
                     type="date"
                     value={date}
                     onChange={(e) => {
@@ -466,8 +537,12 @@ export function LiveAppointments({
             {/* Filter & Search Strip */}
             <div className="apt-filter-strip">
               <div className="apt-search-box">
+                <label htmlFor="apt-schedule-search-input" className="sr-only">
+                  Filter schedule by patient or doctor
+                </label>
                 <Search size={14} />
                 <input
+                  id="apt-schedule-search-input"
                   type="text"
                   placeholder="Filter by patient name, number, or doctor..."
                   value={searchQuery}
@@ -476,7 +551,12 @@ export function LiveAppointments({
               </div>
 
               <div className="apt-dropdown-filters">
+                <label htmlFor="apt-filter-doctor-select" className="sr-only">
+                  Filter by Attending Doctor
+                </label>
                 <select
+                  id="apt-filter-doctor-select"
+                  aria-label="Filter schedule by attending doctor"
                   value={filterDoctorId}
                   onChange={(e) => setFilterDoctorId(e.target.value)}
                   className="apt-filter-select"
@@ -489,7 +569,12 @@ export function LiveAppointments({
                   ))}
                 </select>
 
+                <label htmlFor="apt-filter-status-select" className="sr-only">
+                  Filter by Status
+                </label>
                 <select
+                  id="apt-filter-status-select"
+                  aria-label="Filter schedule by appointment status"
                   value={filterStatus}
                   onChange={(e) => setFilterStatus(e.target.value)}
                   className="apt-filter-select"
@@ -512,7 +597,6 @@ export function LiveAppointments({
                   const isConfirmed = apt.status === "CONFIRMED";
                   const isCheckedIn = apt.status === "CHECKED_IN";
                   const isNoShow = apt.status === "NO_SHOW";
-                  const isCancelled = apt.status === "CANCELLED";
 
                   return (
                     <div
@@ -527,120 +611,128 @@ export function LiveAppointments({
                           : "status-cancelled"
                       }`}
                     >
-                      {/* 1. Time Badge */}
-                      <div className="apt-time-badge">
-                        <Clock size={14} />
-                        <strong>{apt.startTime}</strong>
-                        <span>to {apt.endTime}</span>
+                      <div className="apt-card-left">
+                        {/* 1. Time Badge */}
+                        <div className="apt-time-badge">
+                          <Clock size={13} className="text-blue" />
+                          <strong>{apt.startTime}</strong>
+                          <span>– {apt.endTime}</span>
+                        </div>
+
+                        {/* 2. Patient Information */}
+                        <div className="apt-patient-info">
+                          <div className="apt-avatar">
+                            {apt.patientName
+                              .split(" ")
+                              .map((n) => n[0])
+                              .slice(0, 2)
+                              .join("")}
+                          </div>
+                          <div className="apt-patient-meta-block">
+                            <strong className="apt-patient-name">{apt.patientName}</strong>
+                            <span className="apt-patient-id">{apt.patientNumber}</span>
+                          </div>
+                        </div>
+
+                        {/* 3. Doctor & Service */}
+                        <div className="apt-doctor-service">
+                          <div className="apt-doc-line">
+                            <Stethoscope size={13} className="text-blue" />
+                            <span>{apt.doctorName}</span>
+                          </div>
+                          {apt.serviceName && (
+                            <span className="apt-service-pill">
+                              🦷 {apt.serviceName}
+                            </span>
+                          )}
+                        </div>
                       </div>
 
-                      {/* 2. Patient Information */}
-                      <div className="apt-patient-info">
-                        <div className="apt-avatar">
-                          {apt.patientName
-                            .split(" ")
-                            .map((n) => n[0])
-                            .slice(0, 2)
-                            .join("")}
-                        </div>
-                        <div>
-                          <strong className="apt-patient-name">{apt.patientName}</strong>
-                          <span className="apt-patient-id">{apt.patientNumber}</span>
-                        </div>
-                      </div>
-
-                      {/* 3. Doctor & Service */}
-                      <div className="apt-doctor-service">
-                        <div className="apt-doc-line">
-                          <Stethoscope size={13} className="text-blue" />
-                          <span>{apt.doctorName}</span>
-                        </div>
-                        {apt.serviceName && (
-                          <span className="apt-service-pill">
-                            🦷 {apt.serviceName}
+                      <div className="apt-card-right">
+                        {/* 4. Status Badge */}
+                        <div className="apt-status-col">
+                          <span
+                            className={`apt-status-badge ${
+                              isConfirmed
+                                ? "badge-confirmed"
+                                : isCheckedIn
+                                ? "badge-checkedin"
+                                : isNoShow
+                                ? "badge-noshow"
+                                : "badge-cancelled"
+                            }`}
+                          >
+                            {apt.status.replaceAll("_", " ")}
                           </span>
-                        )}
-                      </div>
+                        </div>
 
-                      {/* 4. Status Badge */}
-                      <div className="apt-status-col">
-                        <span
-                          className={`apt-status-badge ${
-                            isConfirmed
-                              ? "badge-confirmed"
-                              : isCheckedIn
-                              ? "badge-checkedin"
-                              : isNoShow
-                              ? "badge-noshow"
-                              : "badge-cancelled"
-                          }`}
-                        >
-                          {apt.status.replaceAll("_", " ")}
-                        </span>
-                      </div>
-
-                      {/* 5. Actions Group */}
-                      <div className="apt-actions-col">
-                        {canWrite && isConfirmed && (
-                          <>
+                        {/* 5. Actions Group */}
+                        <div className="apt-actions-col">
+                          {canWrite && isConfirmed && (
+                            <>
+                              <button
+                                type="button"
+                                disabled={saving}
+                                onClick={() => void changeStatus(apt, "status", "CHECKED_IN")}
+                                className="apt-btn-checkin"
+                                title="Patient arrived: confirm into active visit for doctor dashboard"
+                              >
+                                <CheckCircle2 size={13} />
+                                <span>Confirm Visit (Arrived)</span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={saving}
+                                onClick={() => beginReschedule(apt)}
+                                className="apt-btn-resched"
+                                title="Reschedule appointment date or time"
+                              >
+                                <Clock size={13} />
+                                <span>Reschedule</span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={saving}
+                                onClick={() => void changeStatus(apt, "status", "NO_SHOW")}
+                                className="apt-btn-noshow"
+                              >
+                                No-Show
+                              </button>
+                              <button
+                                type="button"
+                                disabled={saving}
+                                onClick={() => void changeStatus(apt, "cancel")}
+                                className="apt-btn-cancel"
+                              >
+                                Cancel
+                              </button>
+                            </>
+                          )}
+                          {canReadVisits && apt.visitId && (
+                            <Link
+                              href={`/app/live-visits?branchId=${encodeURIComponent(
+                                apt.branchId
+                              )}&patientId=${encodeURIComponent(apt.patientId)}&visitId=${encodeURIComponent(
+                                apt.visitId
+                              )}`}
+                              className="apt-btn-visit"
+                            >
+                              <span>Open Visit</span>
+                              <ExternalLink size={12} />
+                            </Link>
+                          )}
+                          {canWriteVisits && isCheckedIn && !apt.visitId && (
                             <button
                               type="button"
                               disabled={saving}
-                              onClick={() => void changeStatus(apt, "status", "CHECKED_IN")}
-                              className="apt-btn-checkin"
-                              title="Check patient in for appointment"
+                              onClick={() => void openExistingVisit(apt)}
+                              className="apt-btn-start-visit"
                             >
-                              Check In
+                              <span>Start Clinical Visit</span>
+                              <ChevronRight size={13} />
                             </button>
-                            <button
-                              type="button"
-                              disabled={saving}
-                              onClick={() => beginReschedule(apt)}
-                              className="apt-btn-resched"
-                              title="Reschedule appointment date or time"
-                            >
-                              Reschedule
-                            </button>
-                            <button
-                              type="button"
-                              disabled={saving}
-                              onClick={() => void changeStatus(apt, "status", "NO_SHOW")}
-                              className="apt-btn-noshow"
-                            >
-                              No-Show
-                            </button>
-                            <button
-                              type="button"
-                              disabled={saving}
-                              onClick={() => void changeStatus(apt, "cancel")}
-                              className="apt-btn-cancel"
-                            >
-                              Cancel
-                            </button>
-                          </>
-                        )}
-                        {canReadVisits && apt.visitId && (
-                          <Link
-                            href={`/app/live-visits?branchId=${encodeURIComponent(
-                              apt.branchId
-                            )}&patientId=${encodeURIComponent(apt.patientId)}&visitId=${encodeURIComponent(
-                              apt.visitId
-                            )}`}
-                            className="apt-btn-visit"
-                          >
-                            Open Visit ↗
-                          </Link>
-                        )}
-                        {canWriteVisits && isCheckedIn && !apt.visitId && (
-                          <button
-                            type="button"
-                            disabled={saving}
-                            onClick={() => void openExistingVisit(apt)}
-                            className="apt-btn-start-visit"
-                          >
-                            Start Clinical Visit ➔
-                          </button>
-                        )}
+                          )}
+                        </div>
                       </div>
                     </div>
                   );
@@ -687,6 +779,7 @@ export function LiveAppointments({
                   <button
                     type="button"
                     onClick={() => {
+                      ++optionsRequest.current;
                       setWebsiteRequest(null);
                       setPatientMatch(false);
                     }}
@@ -699,47 +792,167 @@ export function LiveAppointments({
 
               <form onSubmit={(e) => void save(e)} className="apt-form">
                 {!editingId && (
-                  <>
-                    <div className="form-group">
-                      <label>Find Patient</label>
-                      <div style={{ display: "flex", gap: "6px" }}>
-                        <input
-                          value={patientQuery}
-                          maxLength={80}
-                          onChange={(e) => setPatientQuery(e.target.value)}
-                          placeholder="Search name, phone, or ID..."
-                        />
-                        <button
-                          type="button"
-                          className="cal-secondary-btn small"
-                          onClick={() => void loadOptions()}
-                        >
-                          Find
-                        </button>
-                      </div>
-                    </div>
+                  <div className="form-group apt-patient-select-section">
+                    <label htmlFor="apt-patient-autocomplete-input">
+                      Patient *
+                      <span className="apt-label-sub">
+                        {selectedPatient ? "Selected patient for consultation" : "Search name, phone, or ID"}
+                      </span>
+                    </label>
 
-                    <div className="form-group">
-                      <label>Registered Patient *</label>
-                      <select
-                        required
-                        value={patientId}
-                        onChange={(e) => setPatientId(e.target.value)}
-                      >
-                        <option value="">Select registered patient</option>
-                        {options.patients.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.patientNumber} · {p.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </>
+                    {selectedPatient ? (
+                      <div className="apt-selected-patient-box">
+                        <div className="apt-selected-patient-main">
+                          <div className="apt-selected-patient-avatar">
+                            {selectedPatient.name
+                              .split(" ")
+                              .map((n) => n[0])
+                              .slice(0, 2)
+                              .join("")}
+                          </div>
+                          <div className="apt-selected-patient-details">
+                            <div className="apt-selected-patient-name-row">
+                              <strong>{selectedPatient.name}</strong>
+                              <span className="apt-patient-id-badge">{selectedPatient.patientNumber}</span>
+                            </div>
+                            <div className="apt-selected-patient-meta">
+                              {selectedPatient.phone && <span>📞 {selectedPatient.phone}</span>}
+                              {(selectedPatient.age || selectedPatient.gender) && (
+                                <span>
+                                  · {[selectedPatient.age ? `${selectedPatient.age} yrs` : null, selectedPatient.gender].filter(Boolean).join(", ")}
+                                </span>
+                              )}
+                            </div>
+                            {selectedPatient.medicalAlerts && (
+                              <div className="apt-selected-patient-alert">
+                                <AlertTriangle size={12} />
+                                <span>{selectedPatient.medicalAlerts}</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        <div className="apt-selected-patient-actions">
+                          <Link
+                            href={`/app/live-patients?viewId=${encodeURIComponent(selectedPatient.id)}`}
+                            target="_blank"
+                            className="apt-profile-link-btn"
+                            title="Open patient record profile"
+                          >
+                            <span>Profile</span>
+                            <ExternalLink size={12} />
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPatientMatch(false);
+                              setPatientId("");
+                              setSelectedPatient(null);
+                              setPatientQuery("");
+                            }}
+                            className="apt-change-patient-btn"
+                          >
+                            Change
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="apt-patient-search-container">
+                        <div className="apt-search-input-wrap">
+                          <Search size={15} className="apt-input-search-icon" />
+                          <input
+                            id="apt-patient-autocomplete-input"
+                            aria-label="Search patient by name, phone or ID"
+                            value={patientQuery}
+                            maxLength={80}
+                            onFocus={() => setPatientDropdownOpen(true)}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setPatientQuery(val);
+                              setPatientDropdownOpen(true);
+                              void loadOptions(branchId, val);
+                            }}
+                            placeholder="Type patient name, phone (e.g. 9841...), or ID..."
+                            autoComplete="off"
+                          />
+                          {patientQuery && (
+                            <button
+                              type="button"
+                              aria-label="Clear patient search"
+                              className="apt-clear-search-btn"
+                              onClick={() => {
+                                setPatientQuery("");
+                                void loadOptions(branchId, "");
+                              }}
+                            >
+                              <X size={14} />
+                            </button>
+                          )}
+                        </div>
+
+                        {patientDropdownOpen && (
+                          <div className="apt-patient-search-results" role="listbox" aria-label="Matching patient records">
+                            <div className="apt-dropdown-header">
+                              <span>MATCHING PATIENTS ({options.patients.length})</span>
+                              <button
+                                type="button"
+                                className="apt-close-dropdown-btn"
+                                onClick={() => setPatientDropdownOpen(false)}
+                              >
+                                Done
+                              </button>
+                            </div>
+                            {options.patients.length > 0 ? (
+                              options.patients.map((p) => (
+                                <button
+                                  key={p.id}
+                                  type="button"
+                                  className="apt-patient-result-row"
+                                  onClick={() => {
+                                    ++optionsRequest.current;
+                                    setPatientMatch(false);
+                                    setPatientId(p.id);
+                                    setSelectedPatient(p);
+                                    setPatientDropdownOpen(false);
+                                  }}
+                                >
+                                  <div className="apt-result-info">
+                                    <span className="apt-result-name">{p.name}</span>
+                                    <span className="apt-result-phone">
+                                      {p.phone ? `📞 ${p.phone}` : "No phone"}
+                                      {p.age ? ` · ${p.age}y` : ""}
+                                      {p.gender ? ` · ${p.gender}` : ""}
+                                    </span>
+                                    {p.medicalAlerts && (
+                                      <span className="apt-result-alert">⚠️ {p.medicalAlerts}</span>
+                                    )}
+                                  </div>
+                                  <span className="apt-result-id">{p.patientNumber}</span>
+                                </button>
+                              ))
+                            ) : (
+                              <div className="apt-no-results-box">
+                                <p>No registered patient matching &quot;{patientQuery}&quot;.</p>
+                                <Link
+                                  href="/app/live-patients"
+                                  target="_blank"
+                                  className="apt-register-link-btn"
+                                >
+                                  <Plus size={13} />
+                                  <span>Register New Patient</span>
+                                </Link>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 )}
 
                 <div className="form-group">
-                  <label>Attending Doctor / Dentist *</label>
+                  <label htmlFor="apt-booking-doctor-select">Attending Doctor / Dentist *</label>
                   <select
+                    id="apt-booking-doctor-select"
                     required
                     value={doctorId}
                     onChange={(e) => setDoctorId(e.target.value)}
@@ -755,8 +968,9 @@ export function LiveAppointments({
 
                 {!editingId && (
                   <div className="form-group">
-                    <label>Intended Dental Service (Optional)</label>
+                    <label htmlFor="apt-booking-service-select">Intended Dental Service (Optional)</label>
                     <select
+                      id="apt-booking-service-select"
                       disabled={Boolean(websiteRequest)}
                       value={serviceId}
                       onChange={(e) => setServiceId(e.target.value)}
@@ -772,8 +986,9 @@ export function LiveAppointments({
                 )}
 
                 <div className="form-group">
-                  <label>Appointment Date *</label>
+                  <label htmlFor="apt-booking-date-input">Appointment Date (AD) *</label>
                   <input
+                    id="apt-booking-date-input"
                     type="date"
                     required
                     value={date}
@@ -781,30 +996,42 @@ export function LiveAppointments({
                   />
                 </div>
 
-                <div className="form-row" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-                  <div className="form-group">
-                    <label>Start Time *</label>
-                    <input
-                      type="time"
-                      required
-                      value={startTime}
-                      onChange={(e) => setStartTime(e.target.value)}
-                    />
+                <div className="apt-time-grid">
+                  <div className="apt-time-field">
+                    <label htmlFor="apt-booking-start-time">Start Time *</label>
+                    <div className="apt-time-input-wrap">
+                      
+                      <input
+                        id="apt-booking-start-time"
+                        type="time"
+                        required
+                        value={startTime}
+                        onChange={(e) => setStartTime(e.target.value)}
+                      />
+                    </div>
                   </div>
-                  <div className="form-group">
-                    <label>End Time *</label>
-                    <input
-                      type="time"
-                      required
-                      value={endTime}
-                      onChange={(e) => setEndTime(e.target.value)}
-                    />
+                  <div className="apt-time-field">
+                    <label htmlFor="apt-booking-end-time">End Time *</label>
+                    <div className="apt-time-input-wrap">
+                      
+                      <input
+                        id="apt-booking-end-time"
+                        type="time"
+                        required
+                        value={endTime}
+                        onChange={(e) => setEndTime(e.target.value)}
+                      />
+                    </div>
                   </div>
                 </div>
 
-                {websiteRequest && (
-                  <label className="request-patient-match">
+                {!editingId && !patientId && (
+                  <p className="apt-selection-hint">Select a matching patient record above to book this appointment.</p>
+                )}
+                {websiteRequest && selectedPatient && (
+                  <label htmlFor="apt-match-verified-checkbox" className="request-patient-match">
                     <input
+                      id="apt-match-verified-checkbox"
                       type="checkbox"
                       required
                       checked={patientMatch}
@@ -817,7 +1044,7 @@ export function LiveAppointments({
                 <div style={{ display: "flex", gap: "8px", marginTop: "10px" }}>
                   <button
                     type="submit"
-                    disabled={saving || !branchId}
+                    disabled={saving || !branchId || (!editingId && !patientId) || Boolean(websiteRequest && !patientMatch)}
                     className="cal-primary-btn"
                     style={{ flex: 1 }}
                   >
@@ -839,6 +1066,27 @@ export function LiveAppointments({
                     </button>
                   )}
                 </div>
+
+                {canWriteVisits && selectedPatient && !editingId && (
+                  <div className="apt-walkin-quick-panel">
+                    <div className="apt-walkin-divider">
+                      <span>PATIENT AT CLINIC DESK</span>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={saving || walkInSaving || !branchId}
+                      onClick={() => void startImmediateWalkIn()}
+                      className="apt-walkin-quick-btn"
+                      title="Directly start chairside visit right now without waiting for a scheduled slot"
+                    >
+                      <Zap size={14} />
+                      <span>{walkInSaving ? "Starting Visit…" : "Start Immediate Walk-in Visit"}</span>
+                    </button>
+                    <span className="apt-walkin-help">
+                      Instantly checks in {selectedPatient.name} into chairside queue for today.
+                    </span>
+                  </div>
+                )}
               </form>
             </section>
           )}

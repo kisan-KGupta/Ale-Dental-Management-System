@@ -37,10 +37,10 @@ function requireBranch(access: AccessContext, branchId: string) {
 
 const detailInclude = {
   branch: { select: { id: true, code: true, name: true, address: true, phone: true } },
-  registration: { select: { registerNumber: true, patient: { select: { id: true, patientNumber: true, name: true, birthDate: true, gender: true } } } },
+  registration: { select: { registerNumber: true, patient: { select: { id: true, patientNumber: true, name: true, age: true, address: true, birthDate: true, gender: true } } } },
   referringDoctor: { select: { id: true, user: { select: { name: true } } } },
   requestedBy: { select: { name: true } }, verifier: { select: { name: true } },
-  items: { include: { results: { include: { enteredBy: { select: { name: true } } }, orderBy: { revision: "desc" as const } }, invoiceLine: { select: { id: true, invoiceId: true } } }, orderBy: { testName: "asc" as const } },
+  items: { include: { results: { include: { enteredBy: { select: { name: true } } }, orderBy: { revision: "desc" as const } }, invoiceLine: { select: { id: true, invoiceId: true } } }, orderBy: [{ position: "asc" as const }, { testName: "asc" as const }] },
   events: { include: { actor: { select: { name: true } } }, orderBy: { createdAt: "asc" as const } },
 } satisfies Prisma.LabOrderInclude;
 type DetailedOrder = Prisma.LabOrderGetPayload<{ include: typeof detailInclude }>;
@@ -50,6 +50,7 @@ function serialize(row: DetailedOrder) {
     id: row.id, reference: row.reference, branchId: row.branchId, branch: row.branch,
     patientId: row.patientId, patientNumber: row.registration.patient.patientNumber,
     registerNumber: row.registration.registerNumber, patientName: row.registration.patient.name,
+    age: row.registration.patient.age, patientAddress: row.registration.patient.address,
     birthDate: row.registration.patient.birthDate?.toISOString().slice(0, 10) ?? null,
     gender: row.registration.patient.gender, referringDoctorId: row.referringDoctorId,
     referringDoctorName: row.referringDoctor.user.name, requestedBy: row.requestedBy.name,
@@ -59,7 +60,7 @@ function serialize(row: DetailedOrder) {
     verifiedAt: row.verifiedAt?.toISOString() ?? null, releasedAt: row.releasedAt?.toISOString() ?? null,
     verifierName: row.verifier?.name ?? null, notes: row.notes, reportNotes: row.reportNotes,
     items: row.items.map(item => ({ id: item.id, labTestId: item.labTestId, testCode: item.testCode,
-      testName: item.testName, department: item.department, sampleType: item.sampleType,
+      testName: item.testName, panelHeading: item.panelHeading, subheading: item.subheading, department: item.department, sampleType: item.sampleType,
       unit: item.unit, method: item.method, referenceRange: item.referenceRange,
       billed: !!item.invoiceLine, invoiceId: item.invoiceLine?.invoiceId ?? null,
       latestResult: item.results[0] ? { ...item.results[0], enteredAt: item.results[0].enteredAt.toISOString(), enteredByName: item.results[0].enteredBy.name } : null,
@@ -83,7 +84,7 @@ export async function labOrderOptions(access: AccessContext, branchId: string) {
   return { branch, patients: registrations.map(row => ({ ...row.patient, registerNumber: row.registerNumber })),
     doctors: doctors.map(row => ({ id: row.id, name: row.user.name })),
     tests: tests.map(row => ({ ...row, pricePaisa: row.pricePaisa?.toString() ?? null })),
-    panels: panels.map(row => ({ id: row.id, name: row.name, testIds: row.tests.map(test => test.labTestId) })) };
+    panels: panels.map(row => ({ id: row.id, name: row.name, code: row.code, testIds: row.tests.map(test => test.labTestId) })) };
 }
 
 export async function listLabOrders(access: AccessContext, branchId?: string, patientId?: string) {
@@ -130,13 +131,19 @@ export async function createLabOrder(access: AccessContext, input: z.infer<typeo
         tx.branchPatient.findUnique({ where: { branchId_patientId: { branchId: input.branchId, patientId: input.patientId } }, include: { patient: { select: { active: true } } } }),
         tx.staffProfile.findUnique({ where: { id: input.referringDoctorId }, include: { user: { include: { role: true } } } }),
         input.visitId ? tx.visit.findUnique({ where: { id: input.visitId } }) : Promise.resolve(null),
-        tx.labPanel.findMany({ where: { id: { in: input.panelIds }, branchId: input.branchId, active: true }, include: { tests: { select: { labTestId: true } } } }),
+        tx.labPanel.findMany({ where: { id: { in: input.panelIds }, branchId: input.branchId, active: true }, orderBy: { id: "asc" }, include: { tests: { orderBy: [{ position: "asc" }, { labTestId: "asc" }] } } }),
       ]);
       if (!branch || !registration?.patient.active) throw new LabOrderError("Choose an active patient registered at this branch.", 404);
       if (!doctor || !doctor.active || !doctor.user.active || doctor.user.role.code !== "DENTIST" || doctor.branchId !== input.branchId) throw new LabOrderError("Choose an active dentist at this branch.");
       if (input.visitId && (!visit || visit.branchId !== input.branchId || visit.patientId !== input.patientId || visit.doctorId !== doctor.id)) throw new LabOrderError("The visit does not match this patient, branch and dentist.");
       if (panels.length !== input.panelIds.length || panels.some(panel => !panel.tests.length)) throw new LabOrderError("Choose configured active panels.");
-      const testIds = [...new Set([...input.testIds, ...panels.flatMap(panel => panel.tests.map(item => item.labTestId))])];
+      const sections = new Map<string, { panelHeading: string; subheading: string | null }>();
+      for (const panel of panels) {
+        for (const member of panel.tests) {
+          if (!sections.has(member.labTestId)) sections.set(member.labTestId, { panelHeading: panel.name, subheading: member.subheading });
+        }
+      }
+      const testIds = [...new Set([...sections.keys(), ...input.testIds])];
       if (!testIds.length || testIds.length > 50) throw new LabOrderError("Choose between one and fifty tests.");
       const tests = await tx.labTest.findMany({ where: { id: { in: testIds }, branchId: input.branchId, active: true } });
       if (tests.length !== testIds.length) throw new LabOrderError("A selected test is inactive or outside this branch.");
@@ -148,6 +155,7 @@ export async function createLabOrder(access: AccessContext, input: z.infer<typeo
         notes: input.notes || null,
       } });
       await tx.labOrderItem.createMany({ data: tests.map(test => ({ orderId: order.id, branchId: input.branchId, labTestId: test.id,
+        position: testIds.indexOf(test.id), ...sections.get(test.id),
         testCode: test.code, testName: test.name, department: test.department,
         sampleType: test.sampleType, unit: test.unit, method: test.method, referenceRange: test.referenceRange })) });
       await tx.labOrderEvent.create({ data: { orderId: order.id, branchId: order.branchId, actorId: access.userId, toStatus: "REQUESTED" } });
@@ -166,9 +174,13 @@ export async function createLabOrder(access: AccessContext, input: z.infer<typeo
 }
 
 const transitions = {
-  REQUESTED: ["SAMPLE_COLLECTED", "CANCELLED"], SAMPLE_COLLECTED: ["IN_PROGRESS", "CANCELLED"],
-  IN_PROGRESS: ["RESULTS_ENTERED", "CANCELLED"], RESULTS_ENTERED: ["VERIFIED"],
-  VERIFIED: ["RELEASED"], RELEASED: [], CANCELLED: [],
+  REQUESTED: ["SAMPLE_COLLECTED", "IN_PROGRESS", "CANCELLED"],
+  SAMPLE_COLLECTED: ["IN_PROGRESS", "CANCELLED"],
+  IN_PROGRESS: ["RESULTS_ENTERED", "VERIFIED", "RELEASED", "CANCELLED"],
+  RESULTS_ENTERED: ["VERIFIED", "RELEASED"],
+  VERIFIED: ["RELEASED"],
+  RELEASED: [],
+  CANCELLED: [],
 } as const;
 
 export async function changeLabStatus(access: AccessContext, orderId: string, input: z.infer<typeof labStatusSchema>) {
@@ -180,14 +192,14 @@ export async function changeLabStatus(access: AccessContext, orderId: string, in
     requireBranch(access, current.branchId);
     if (!(transitions[current.status] as readonly string[]).includes(input.status)) throw new LabOrderError("This lab status change is not allowed.", 409);
     if (input.status === "CANCELLED" && current.items.some(item => item.invoiceLine)) throw new LabOrderError("An invoiced order cannot be cancelled without an approved correction and refund process.", 409);
-    if ((input.status === "RESULTS_ENTERED" || input.status === "VERIFIED") && current.items.some(item => !item.results.length)) throw new LabOrderError("Enter a result for every requested test first.", 409);
-    if (input.status === "RELEASED" && !current.verifiedAt) throw new LabOrderError("Verify the result before release.", 409);
+    if ((input.status === "RESULTS_ENTERED" || input.status === "VERIFIED" || input.status === "RELEASED") && current.items.some(item => !item.results.length)) throw new LabOrderError("Enter a result for every requested test first.", 409);
     const now = new Date();
-    const collectedAt = input.status === "SAMPLE_COLLECTED" ? input.collectedAt ? new Date(input.collectedAt) : now : null;
+    const collectedAt = input.status === "SAMPLE_COLLECTED" || (input.status === "IN_PROGRESS" && !current.collectedAt) ? input.collectedAt ? new Date(input.collectedAt) : now : null;
     if (collectedAt && collectedAt > now) throw new LabOrderError("Collection time cannot be in the future.");
+    const needsAutoVerify = (input.status === "RELEASED" && !current.verifiedAt);
     await tx.labOrder.update({ where: { id: orderId }, data: { status: input.status,
       ...(collectedAt ? { collectedAt, collectedById: access.userId, sampleType: input.sampleType || current.sampleType } : {}),
-      ...(input.status === "VERIFIED" ? { verifiedAt: now, verifierId: access.userId, reportNotes: input.reportNotes || null } : {}),
+      ...(input.status === "VERIFIED" || needsAutoVerify ? { verifiedAt: now, verifierId: access.userId, reportNotes: input.reportNotes || null } : {}),
       ...(input.status === "RELEASED" ? { releasedAt: now } : {}),
     } });
     await tx.labOrderEvent.create({ data: { orderId, branchId: current.branchId, actorId: access.userId, fromStatus: current.status, toStatus: input.status } });
@@ -203,7 +215,11 @@ export async function recordLabResult(access: AccessContext, orderId: string, in
     const order = await tx.labOrder.findUnique({ where: { id: orderId }, select: { branchId: true, status: true } });
     if (!order) throw new LabOrderError("Lab order not found.", 404);
     requireBranch(access, order.branchId);
-    if (order.status !== "IN_PROGRESS" && order.status !== "RESULTS_ENTERED") throw new LabOrderError("Results can be edited only before verification.", 409);
+    if (order.status === "SAMPLE_COLLECTED" || order.status === "REQUESTED") {
+      await tx.labOrder.update({ where: { id: orderId }, data: { status: "IN_PROGRESS" } });
+    } else if (order.status !== "IN_PROGRESS" && order.status !== "RESULTS_ENTERED") {
+      throw new LabOrderError("Results can be edited only before verification.", 409);
+    }
     const item = await tx.labOrderItem.findFirst({ where: { id: input.itemId, orderId, branchId: order.branchId }, include: { results: { orderBy: { revision: "desc" }, take: 1 } } });
     if (!item) throw new LabOrderError("Test item not found on this order.", 404);
     const result = await tx.labResultEntry.create({ data: { itemId: item.id, revision: (item.results[0]?.revision ?? 0) + 1,

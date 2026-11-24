@@ -181,14 +181,28 @@ export async function getSchedulingOptions(access: AccessContext, input: Options
     prisma.branchPatient.findMany({
       where: {
         branchId,
+        patient: { active: true },
         ...(input.patientQuery ? {
-          patient: { OR: [
+          patient: { active: true, OR: [
             { patientNumber: { contains: input.patientQuery, mode: "insensitive" as const } },
             { name: { contains: input.patientQuery, mode: "insensitive" as const } },
+            { phone: { contains: input.patientQuery, mode: "insensitive" as const } },
           ] },
         } : {}),
       },
-      select: { patient: { select: { id: true, name: true, patientNumber: true } } },
+      select: {
+        patient: {
+          select: {
+            id: true,
+            name: true,
+            patientNumber: true,
+            phone: true,
+            age: true,
+            gender: true,
+            medicalAlerts: true,
+          },
+        },
+      },
       orderBy: { registeredAt: "desc" },
       take: 25,
     }),
@@ -222,7 +236,7 @@ export async function createAppointment(access: AccessContext, input: CreateInpu
   const [branch, registration] = await Promise.all([
     prisma.branch.findUnique({ where: { id: branchId }, select: { active: true } }),
     prisma.branchPatient.findUnique({
-      where: { branchId_patientId: { branchId, patientId: input.patientId } },
+      where: { branchId_patientId: { branchId, patientId: input.patientId }, patient: { active: true } },
       select: { patientId: true },
     }),
   ]);

@@ -20,7 +20,7 @@ export interface AccessContext {
 
 export async function requireAccess(
   requestHeaders: Headers,
-  permission: string,
+  permission: string | string[],
   requestedBranchId?: string,
 ): Promise<AccessContext> {
   const session = await auth.api.getSession({ headers: requestHeaders });
@@ -44,7 +44,8 @@ export async function requireAccess(
   const permissions = new Set(
     user.role.permissions.map(({ permission: item }) => item.code),
   );
-  if (!permissions.has(permission)) {
+  const required = Array.isArray(permission) ? permission : [permission];
+  if (!required.some((p) => permissions.has(p))) {
     throw new AccessError(403, "This action is not permitted.");
   }
 
