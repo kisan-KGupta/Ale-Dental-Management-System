@@ -243,73 +243,61 @@ export function PatientProfileView({
       .catch(() => {});
   }, [patient.id, patient.patientNumber, patient.name]);
 
+  const latestAppointment = appointments[0];
+  const latestVisit = visits[0];
+  const latestPrescription = dispenseRecords[0] || prescriptions[0];
+  const latestLabOrder = labOrders[0];
+  const totalOutstanding = invoices.reduce(
+    (sum, inv) => sum + BigInt(inv.outstandingPaisa || "0"),
+    BigInt(0)
+  );
+
   return (
     <div className="patient-profile-container">
       {/* PROFILE HEADER CARD */}
       <div className="profile-hero-card">
         <div className="profile-identity">
           <div className="profile-avatar">
-            <User size={36} />
+            <User size={34} />
           </div>
           <div className="profile-info">
             <div className="profile-name-row">
-              <h2>{patient.name}</h2>
+              <h1 className="profile-patient-name">{patient.name}</h1>
               <span className="patient-id-badge">{patient.patientNumber}</span>
-            </div>
-            <p className="profile-meta">
-              <span>Phone: <strong>{patient.phone || "Not recorded"}</strong></span>
-              <span>·</span>
-              {patient.age ? <span>Age: <strong>{patient.age} yrs</strong> · </span> : null}
-              {patient.gender ? <span>Gender: <strong>{patient.gender}</strong> · </span> : null}
-              <span>Primary Branch: <strong>{primaryBranch}</strong></span>
-              {patient.address ? <span> · Address: <strong>{patient.address}</strong></span> : null}
-              {patient.emergencyContact ? <span> · Emergency: <strong>{patient.emergencyContact}</strong></span> : null}
-            </p>
-            {patient.medicalAlerts ? (
-              <div className="profile-medical-alert" style={{ marginTop: "6px", display: "inline-flex", alignItems: "center", gap: "6px", padding: "4px 10px", background: "#fef2f2", color: "#b91c1c", borderRadius: "6px", fontSize: "13px", fontWeight: 500, border: "1px solid #fecaca" }}>
-                <span>⚠️ Medical Alert: <strong>{patient.medicalAlerts}</strong></span>
-              </div>
-            ) : null}
-            <div className="profile-branch-tags">
-              {patient.registrations.map((reg) => (
-                <span key={reg.branchId} className="branch-reg-pill">
-                  {reg.branch.name}: <strong>{reg.registerNumber || "Active"}</strong>
+              {patient.medicalAlerts ? (
+                <span className="profile-alert-badge" title="Medical Alert / Allergy">
+                  ⚠️ {patient.medicalAlerts}
                 </span>
-              ))}
+              ) : null}
+            </div>
+
+            <div className="profile-meta-grid">
+              <div className="meta-item">
+                <span className="meta-label">Age / Gender:</span>
+                <span className="meta-value">
+                  {patient.age ? `${patient.age} yrs` : "—"} / {patient.gender || "—"}
+                </span>
+              </div>
+              <div className="meta-item">
+                <span className="meta-label">Phone:</span>
+                <span className="meta-value">{patient.phone || "Not recorded"}</span>
+              </div>
+              <div className="meta-item">
+                <span className="meta-label">Primary Branch:</span>
+                <span className="meta-value">{primaryBranch}</span>
+              </div>
+              <div className="meta-item">
+                <span className="meta-label">Address:</span>
+                <span className="meta-value">{patient.address || "Not recorded"}</span>
+              </div>
             </div>
           </div>
         </div>
 
         <div className="profile-quick-actions no-print">
-          <button
-            type="button"
-            className="cal-btn-secondary"
-            onClick={() => setActiveTab("qr")}
-            title="Scan QR to upload card photo from mobile"
-          >
-            <Smartphone size={15} />
-            <span>Mobile Card Photo QR</span>
-          </button>
-          <button
-            type="button"
-            className="cal-btn-secondary"
-            onClick={() => patientProfileInputRef.current?.click()}
-            title="Upload physical card photo file"
-          >
-            <Upload size={15} />
-            <span>Upload Card</span>
-          </button>
-          <input
-            ref={patientProfileInputRef}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            style={{ display: "none" }}
-            onChange={handleDirectCardUpload}
-          />
           <Link
             href={`/app/live-appointments?patientQuery=${encodeURIComponent(patient.name)}`}
-            className="cal-primary-btn"
+            className="cal-primary-btn profile-primary-action"
           >
             <CalendarDays size={15} />
             <span>Book Appointment</span>
@@ -323,14 +311,47 @@ export function PatientProfileView({
           </Link>
           <button
             type="button"
-            className="cal-btn-secondary"
+            className="cal-btn-secondary btn-patient-notify"
             onClick={() => setNotificationModalOpen(true)}
-            title="Send direct notification to patient (Email / WhatsApp / SMS)"
-            style={{ background: "#f0fdf4", color: "#166534", borderColor: "#bbf7d0", fontWeight: 600 }}
+            title="Send direct patient notification (Email / WhatsApp / SMS)"
           >
             <Send size={15} />
             <span>Send Notification</span>
           </button>
+
+          {/* Secondary Actions Overflow */}
+          <details className="profile-more-dropdown">
+            <summary className="cal-btn-secondary btn-more-actions" title="More patient card actions">
+              •••
+            </summary>
+            <div className="profile-dropdown-panel">
+              <button
+                type="button"
+                className="dropdown-item"
+                onClick={() => patientProfileInputRef.current?.click()}
+              >
+                <Upload size={14} />
+                <span>Upload Card Photo</span>
+              </button>
+              <button
+                type="button"
+                className="dropdown-item"
+                onClick={() => setActiveTab("qr")}
+              >
+                <Smartphone size={14} />
+                <span>Mobile Card QR</span>
+              </button>
+            </div>
+          </details>
+
+          <input
+            ref={patientProfileInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            style={{ display: "none" }}
+            onChange={handleDirectCardUpload}
+          />
         </div>
       </div>
 
@@ -388,16 +409,18 @@ export function PatientProfileView({
           <Stethoscope size={15} />
           <span>Visits ({visits.length})</span>
         </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "treatment"}
-          className={`prof-tab ${activeTab === "treatment" ? "active" : ""}`}
-          onClick={() => setActiveTab("treatment")}
-        >
-          <FileText size={15} />
-          <span>Dental Treatment ({treatmentPlans.length})</span>
-        </button>
+        {treatmentPlans.length > 0 && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "treatment"}
+            className={`prof-tab ${activeTab === "treatment" ? "active" : ""}`}
+            onClick={() => setActiveTab("treatment")}
+          >
+            <FileText size={15} />
+            <span>Dental Treatment ({treatmentPlans.length})</span>
+          </button>
+        )}
         <button
           type="button"
           role="tab"
@@ -406,7 +429,7 @@ export function PatientProfileView({
           onClick={() => setActiveTab("prescriptions")}
         >
           <Pill size={15} />
-          <span>Prescriptions ({prescriptions.length})</span>
+          <span>Prescriptions ({dispenseRecords.length + prescriptions.length})</span>
         </button>
         <button
           type="button"
@@ -436,38 +459,188 @@ export function PatientProfileView({
           onClick={() => setActiveTab("qr")}
         >
           <QrCode size={15} />
-          <span>Patient QR</span>
+          <span>Patient Card / QR</span>
         </button>
       </nav>
 
-      {/* TAB CONTENT: OVERVIEW */}
+      {/* TAB CONTENT: OVERVIEW (REDESIGNED PATIENT RECORD) */}
       {activeTab === "overview" && (
         <div className="prof-tab-content">
           <div className="prof-overview-grid">
+            {/* LEFT COLUMN: PATIENT INFORMATION */}
             <div className="prof-card">
-              <h3>Branch Registrations</h3>
-              <p>One unified patient identity across all 5 Ale Dental clinic locations.</p>
-              <div className="reg-list">
-                {patient.registrations.map((reg) => (
-                  <div key={reg.branchId} className="reg-item">
-                    <span>{reg.branch.name}</span>
-                    <strong>{reg.registerNumber || "Standard registration"}</strong>
+              <div className="prof-card-header">
+                <h3>Patient Information</h3>
+                <span className="prof-sub-tag">Demographics &amp; Contact</span>
+              </div>
+              <div className="patient-info-list">
+                <div className="info-row">
+                  <span className="info-label">Full Name</span>
+                  <strong className="info-val">{patient.name}</strong>
+                </div>
+                <div className="info-row">
+                  <span className="info-label">Patient ID</span>
+                  <span className="info-val patient-id-chip">{patient.patientNumber}</span>
+                </div>
+                <div className="info-row">
+                  <span className="info-label">Age &amp; Gender</span>
+                  <span className="info-val">
+                    {patient.age ? `${patient.age} years` : "Not specified"} · {patient.gender || "Not specified"}
+                  </span>
+                </div>
+                <div className="info-row">
+                  <span className="info-label">Phone Number</span>
+                  <strong className="info-val">{patient.phone || "Not recorded"}</strong>
+                </div>
+                <div className="info-row">
+                  <span className="info-label">Primary Branch</span>
+                  <span className="info-val">{primaryBranch}</span>
+                </div>
+                <div className="info-row">
+                  <span className="info-label">Residential Address</span>
+                  <span className="info-val">{patient.address || "Not recorded"}</span>
+                </div>
+                {patient.emergencyContact && (
+                  <div className="info-row">
+                    <span className="info-label">Emergency Contact</span>
+                    <span className="info-val">{patient.emergencyContact}</span>
                   </div>
-                ))}
+                )}
+                {patient.medicalAlerts && (
+                  <div className="info-row alert-row">
+                    <span className="info-label">Medical Alerts</span>
+                    <span className="info-val text-alert">⚠️ {patient.medicalAlerts}</span>
+                  </div>
+                )}
+                <div className="info-row">
+                  <span className="info-label">Registration</span>
+                  <span className="info-val text-muted">
+                    {patient.registrations[0]?.registerNumber
+                      ? `Ref: ${patient.registrations[0].registerNumber}`
+                      : "Standard Unified Registration"}
+                  </span>
+                </div>
               </div>
             </div>
 
+            {/* RIGHT COLUMN: RECENT CLINICAL ACTIVITY */}
             <div className="prof-card">
-              <h3>Patient Security Notice</h3>
-              <div className="security-notice-box">
-                <ShieldCheck size={20} className="shield-icon" />
-                <div>
-                  <strong>Staff Authentication Required</strong>
-                  <p>
-                    All clinical notes, dental prescriptions, lab results, and patient QR lookups
-                    require authorized staff credentials and branch permissions. External anonymous
-                    access to records is prohibited.
-                  </p>
+              <div className="prof-card-header">
+                <h3>Recent Clinical Activity</h3>
+                <span className="prof-sub-tag">Snapshot</span>
+              </div>
+              <div className="recent-activity-list">
+                {/* Latest Appointment */}
+                <div className="activity-card-item">
+                  <div className="activity-icon-wrap bg-blue">
+                    <CalendarDays size={16} />
+                  </div>
+                  <div className="activity-details">
+                    <div className="activity-title-row">
+                      <strong>Latest Appointment</strong>
+                      {latestAppointment && (
+                        <span className="status-chip">{latestAppointment.status.replace("_", " ")}</span>
+                      )}
+                    </div>
+                    {latestAppointment ? (
+                      <p className="activity-sub">
+                        {latestAppointment.date} at {latestAppointment.startTime} · Dr. {latestAppointment.doctorName}
+                      </p>
+                    ) : (
+                      <p className="activity-empty">No appointments recorded yet.</p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Latest Visit */}
+                <div className="activity-card-item">
+                  <div className="activity-icon-wrap bg-teal">
+                    <Stethoscope size={16} />
+                  </div>
+                  <div className="activity-details">
+                    <div className="activity-title-row">
+                      <strong>Latest Clinical Visit</strong>
+                      {latestVisit && (
+                        <span className="status-chip">{latestVisit.status}</span>
+                      )}
+                    </div>
+                    {latestVisit ? (
+                      <p className="activity-sub">
+                        {latestVisit.visitDate} · Attended by {latestVisit.doctorName}
+                      </p>
+                    ) : (
+                      <p className="activity-empty">No visits recorded yet.</p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Latest Prescription */}
+                <div className="activity-card-item">
+                  <div className="activity-icon-wrap bg-purple">
+                    <Pill size={16} />
+                  </div>
+                  <div className="activity-details">
+                    <div className="activity-title-row">
+                      <strong>Latest Prescription</strong>
+                      {latestPrescription && (
+                        <span className="status-chip success">Active</span>
+                      )}
+                    </div>
+                    {latestPrescription ? (
+                      <p className="activity-sub">
+                        {new Date(latestPrescription.createdAt).toLocaleDateString()} · Prescribed by Dr. {latestPrescription.doctorName}
+                        {"cardPhotoUrl" in latestPrescription && latestPrescription.cardPhotoUrl ? " (Physical Card Attached)" : ""}
+                      </p>
+                    ) : (
+                      <p className="activity-empty">No prescriptions issued yet.</p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Latest Lab Report */}
+                <div className="activity-card-item">
+                  <div className="activity-icon-wrap bg-amber">
+                    <FlaskConical size={16} />
+                  </div>
+                  <div className="activity-details">
+                    <div className="activity-title-row">
+                      <strong>Latest Laboratory Report</strong>
+                      {latestLabOrder && (
+                        <span className="status-chip">{latestLabOrder.status.replace("_", " ")}</span>
+                      )}
+                    </div>
+                    {latestLabOrder ? (
+                      <p className="activity-sub">
+                        Ref: {latestLabOrder.reference} · {new Date(latestLabOrder.requestedAt).toLocaleDateString()}
+                      </p>
+                    ) : (
+                      <p className="activity-empty">No laboratory reports yet.</p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Billing Summary */}
+                <div className="activity-card-item billing-summary-item">
+                  <div className="activity-icon-wrap bg-green">
+                    <CreditCard size={16} />
+                  </div>
+                  <div className="activity-details">
+                    <div className="activity-title-row">
+                      <strong>Account Balance</strong>
+                      <span className={totalOutstanding > BigInt(0) ? "badge-due" : "badge-settled"}>
+                        {totalOutstanding > BigInt(0) ? "Payment Due" : "Settled"}
+                      </span>
+                    </div>
+                    <p className="activity-sub">
+                      {totalOutstanding > BigInt(0) ? (
+                        <span style={{ color: "#dc2626", fontWeight: 700 }}>
+                          Outstanding: {npr(totalOutstanding.toString())}
+                        </span>
+                      ) : (
+                        <span>All invoices settled ({invoices.length} total invoices)</span>
+                      )}
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>

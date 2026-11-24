@@ -2,85 +2,12 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import {
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
+import { type ReactNode } from "react";
 import { Icon } from "@/components/ui/icon";
 
-/** Decorative motion only: pointer events never change application state. */
-const motionQuery = "(prefers-reduced-motion: reduce)";
-function subscribeMotion(callback: () => void) {
-  const query = window.matchMedia(motionQuery);
-  query.addEventListener("change", callback);
-  return () => query.removeEventListener("change", callback);
-}
-
 export function HeroSection({ children }: { children: ReactNode }) {
-  const scene = useRef<HTMLDivElement>(null);
-  const reducedMotion = useSyncExternalStore(
-    subscribeMotion,
-    () => window.matchMedia(motionQuery).matches,
-    () => false,
-  );
-  // Respect reduced-motion preference gracefully, otherwise automatically animate
-  const paused = reducedMotion;
-
-  useEffect(() => {
-    const element = scene.current;
-    const hero = element?.closest(".hero-section");
-    if (!element || !hero) return;
-    const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
-    let frame = 0;
-    const reset = () => {
-      cancelAnimationFrame(frame);
-      for (const property of [
-        "--tooth-x",
-        "--tooth-y",
-        "--tooth-rx",
-        "--tooth-ry",
-      ])
-        element.style.removeProperty(property);
-    };
-    const move = (event: Event) => {
-      if (paused || !finePointer.matches) return;
-      const pointer = event as PointerEvent;
-      const bounds = hero.getBoundingClientRect();
-      const x = Math.max(
-        -1,
-        Math.min(1, ((pointer.clientX - bounds.left) / bounds.width - 0.5) * 2),
-      );
-      const y = Math.max(
-        -1,
-        Math.min(1, ((pointer.clientY - bounds.top) / bounds.height - 0.5) * 2),
-      );
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        element.style.setProperty("--tooth-x", `${x * 24}px`);
-        element.style.setProperty("--tooth-y", `${y * 16}px`);
-        element.style.setProperty("--tooth-rx", `${-y * 6}deg`);
-        element.style.setProperty("--tooth-ry", `${x * 9}deg`);
-      });
-    };
-    reset();
-    hero.addEventListener("pointermove", move);
-    hero.addEventListener("pointerleave", reset);
-    finePointer.addEventListener("change", reset);
-    return () => {
-      reset();
-      hero.removeEventListener("pointermove", move);
-      hero.removeEventListener("pointerleave", reset);
-      finePointer.removeEventListener("change", reset);
-    };
-  }, [paused]);
-
   return (
-    <section
-      className={`hero-section ${paused ? "motion-paused" : "motion-enabled"}`}
-    >
+    <section className="hero-section">
       <svg
         className="hero-wave-field"
         viewBox="0 0 1400 700"
@@ -112,41 +39,74 @@ export function HeroSection({ children }: { children: ReactNode }) {
       </svg>
       <div className="hero container">
         {children}
-        <div ref={scene} className="hero-visual hero-tooth-scene">
-          <div className="hero-scene-label">
-            <span>ALE DENTAL</span>
-            <span>CARE, CONNECTED.</span>
-          </div>
-          <div className="hero-tooth-position" aria-hidden="true">
-            <div className="hero-tooth-float">
+        <div className="hero-visual hero-cerec-scene">
+          <div className="hero-cerec-card">
+            <div className="hero-cerec-media">
               <Image
-                src="/illustrations/hero-molar.png"
-                alt=""
-                width={1280}
-                height={1280}
-                sizes="(max-width: 760px) 85vw, 480px"
+                src="/brand/cerec-hero.jpg"
+                alt="CEREC digital CAD/CAM restorative dentistry workflow at Ale Dental"
+                width={800}
+                height={520}
+                sizes="(max-width: 760px) 100vw, 560px"
                 loading="eager"
-                className="hero-molar-image"
+                className="hero-cerec-image"
                 draggable={false}
               />
+              <div className="hero-cerec-media-overlay" />
+              <div className="hero-cerec-live-pill">
+                <span className="live-pill-dot" />
+                <span>CEREC CAD/CAM SYSTEM · BUTWAL</span>
+              </div>
             </div>
-          </div>
-          <span className="hero-tooth-shadow" aria-hidden="true" />
-          <div className="hero-scene-footer">
-            <div>
-              <span className="hero-scene-kicker">
-                A LITTLE CARE. A BIG DIFFERENCE.
-              </span>
-              <p>Make time for your smile.</p>
+
+            <div className="hero-cerec-info">
+              <div className="hero-cerec-head">
+                <div>
+                  <span className="hero-cerec-kicker">DIGITAL CHAIRSIDE WORKFLOW</span>
+                  <h3 className="hero-cerec-title">Same-Day Ceramic Restorations</h3>
+                </div>
+                <span className="hero-cerec-badge">Single Visit</span>
+              </div>
+
+              <div className="hero-cerec-steps">
+                <div className="cerec-step-item">
+                  <span className="step-num">01</span>
+                  <div className="step-content">
+                    <strong>3D Optical Scan</strong>
+                    <small>High-precision digital impressions without messy trays</small>
+                  </div>
+                </div>
+                <div className="cerec-step-item">
+                  <span className="step-num">02</span>
+                  <div className="step-content">
+                    <strong>CAD/CAM 3D Design</strong>
+                    <small>Custom crown & veneer planning on high-def monitor</small>
+                  </div>
+                </div>
+                <div className="cerec-step-item">
+                  <span className="step-num">03</span>
+                  <div className="step-content">
+                    <strong>Chairside Milling</strong>
+                    <small>Permanent biocompatible ceramic placed in 1 visit</small>
+                  </div>
+                </div>
+              </div>
+
+              <div className="hero-cerec-footer">
+                <div className="hero-cerec-meta">
+                  <span className="cerec-location-dot" />
+                  <span>Available at Ale Dental Butwal Head Office</span>
+                </div>
+                <a
+                  href="#cerec-technology"
+                  className="hero-cerec-link"
+                  aria-label="Explore CEREC technology details"
+                >
+                  <span>Explore Workflow</span>
+                  <Icon name="arrow" size={16} />
+                </a>
+              </div>
             </div>
-            <Link
-              href="/book"
-              className="hero-scene-link"
-              aria-label="Request an appointment"
-            >
-              {" "}
-              <Icon name="arrow" size={22} />
-            </Link>
           </div>
         </div>
       </div>

@@ -9,31 +9,8 @@
   position: relative;
   z-index: 1;
 }
-.hero-section .hero-tooth-scene {
-  border-radius: 28px;
-  background: transparent;
-  border: 0;
-  overflow: visible;
-  box-shadow: none;
-  min-width: 0;
-  perspective: 1100px;
-}
-.hero-section .hero-tooth-scene:hover {
-  transform: none;
-  box-shadow: none;
-}
-.hero-scene-label {
-  position: absolute;
-  z-index: 3;
-  inset: 30px 30px auto;
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  color: #667799;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 1.6px;
-}
+
+/* Wave Field Ambient Background */
 .hero-wave-field {
   position: absolute;
   z-index: 0;
@@ -51,84 +28,228 @@
   transform-origin: center;
   animation: dental-wave 17s ease-in-out -5s infinite alternate-reverse;
 }
-.hero-tooth-position {
+
+/* CEREC Hero Visual Stage */
+.hero-cerec-scene {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+}
+
+.hero-cerec-card {
+  width: 100%;
+  max-width: 580px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 20px 40px -15px rgba(22, 36, 86, 0.12), 0 0 0 1px rgba(22, 36, 86, 0.05);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.hero-cerec-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 28px 50px -18px rgba(22, 36, 86, 0.18), 0 0 0 1px rgba(245, 130, 32, 0.2);
+}
+
+.hero-cerec-media {
+  position: relative;
+  width: 100%;
+  height: 270px;
+  overflow: hidden;
+  background: #0f172a;
+}
+
+.hero-cerec-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+  transition: transform 0.6s ease;
+}
+
+.hero-cerec-card:hover .hero-cerec-image {
+  transform: scale(1.03);
+}
+
+.hero-cerec-media-overlay {
   position: absolute;
-  inset: 48px 18px 91px;
-  transform: translate3d(var(--tooth-x, 0px), var(--tooth-y, 0px), 0)
-    rotateX(var(--tooth-rx, 0deg)) rotateY(var(--tooth-ry, 0deg));
-  transition: transform 450ms cubic-bezier(0.2, 0.65, 0.3, 1);
-  will-change: transform;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(15, 23, 42, 0.1) 0%,
+    rgba(15, 23, 42, 0.6) 100%
+  );
   pointer-events: none;
-  z-index: 2;
 }
-.hero-tooth-float {
-  width: 100%;
-  height: 100%;
-  animation: dental-float 6s ease-in-out infinite;
-}
-.hero-molar-image {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  filter: drop-shadow(14px 22px 19px #24358b18);
-  user-select: none;
-}
-.hero-tooth-shadow {
+
+.hero-cerec-live-pill {
   position: absolute;
-  width: 42%;
-  height: 19px;
-  bottom: 98px;
-  left: 30%;
+  top: 16px;
+  left: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  background: rgba(15, 23, 42, 0.85);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 20px;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.live-pill-dot {
+  width: 8px;
+  height: 8px;
+  background: #10b981;
   border-radius: 50%;
-  background: #24358b12;
-  filter: blur(10px);
-  animation: dental-shadow 6s ease-in-out infinite;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.35);
+  animation: pulse-dot 2s infinite ease-in-out;
 }
-.hero-scene-footer {
-  position: absolute;
-  bottom: 37px;
-  left: 28px;
-  right: 28px;
+
+@keyframes pulse-dot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.2); opacity: 0.7; }
+}
+
+.hero-cerec-info {
+  padding: 24px 28px 22px;
+}
+
+.hero-cerec-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.hero-cerec-kicker {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  color: #f58220;
+  margin-bottom: 4px;
+}
+
+.hero-cerec-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #162456;
+  line-height: 1.3;
+}
+
+.hero-cerec-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.hero-cerec-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.cerec-step-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  background: #f8fafc;
+  border-radius: 10px;
+  border: 1px solid #f1f5f9;
+}
+
+.step-num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  background: #162456;
+  color: #ffffff;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.step-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.step-content strong {
+  font-size: 12.5px;
+  color: #1e293b;
+  font-weight: 700;
+}
+
+.step-content small {
+  font-size: 11px;
+  color: #64748b;
+  line-height: 1.3;
+}
+
+.hero-cerec-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  z-index: 3;
+  gap: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #f1f5f9;
 }
-.hero-scene-kicker {
-  color: #75809c;
-  font-size: 9px;
-  letter-spacing: 1.4px;
-  font-weight: 700;
-}
-.hero-scene-footer p {
-  font-size: 19px;
-  color: #172451;
+
+.hero-cerec-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: #475569;
   font-weight: 600;
-  margin-top: 6px;
-  letter-spacing: -0.5px;
 }
-.hero-scene-link {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
+
+.cerec-location-dot {
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  color: white;
-  background: #24358b;
-  flex-shrink: 0;
+  background: #f58220;
 }
-.hero-motion-toggle {
-  position: absolute;
-  z-index: 4;
-  right: 23px;
-  bottom: 9px;
-  color: #5b6884;
-  font-size: 11px;
-  padding: 5px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+
+.hero-cerec-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #162456;
+  text-decoration: none;
+  padding: 6px 12px;
+  background: #edf2f9;
+  border-radius: 8px;
+  transition: all 0.2s ease;
 }
+
+.hero-cerec-link:hover {
+  background: #162456;
+  color: #ffffff;
+}
+
 @keyframes dental-wave {
   from {
     transform: translate(-22px, -12px) rotate(-3deg) scale(1.04);
@@ -137,66 +258,23 @@
     transform: translate(18px, 18px) rotate(3deg) scale(1.1);
   }
 }
-@keyframes dental-float {
-  0%,
-  100% {
-    transform: translateY(8px) rotate(-4deg);
-  }
-  50% {
-    transform: translateY(-16px) rotate(2deg);
-  }
-}
-@keyframes dental-shadow {
-  0%,
-  100% {
-    transform: scaleX(1);
-    opacity: 0.8;
-  }
-  50% {
-    transform: scaleX(0.85);
-    opacity: 0.5;
-  }
-}
-.motion-paused .hero-tooth-float,
-.motion-paused .hero-wave-ribbon,
-.motion-paused .hero-wave-echo,
-.motion-paused .hero-tooth-shadow {
-  animation-play-state: paused;
-}
+
 @media (max-width: 760px) {
-  .hero-tooth-scene {
-    border-radius: 22px;
+  .hero-cerec-card {
+    border-radius: 18px;
   }
-  .hero-scene-label {
-    inset: 25px 23px auto;
-    font-size: 9px;
+  .hero-cerec-media {
+    height: 200px;
   }
-  .hero-tooth-position {
-    inset: 48px 3px 91px;
+  .hero-cerec-info {
+    padding: 18px;
   }
-  .hero-scene-footer {
-    left: 23px;
-    right: 23px;
+  .hero-cerec-title {
+    font-size: 17px;
   }
-}
-/* An explicit opt-in can enable decorative motion even when the OS reduces it. */
-.hero-section.motion-enabled .hero-wave-ribbon {
-  animation: dental-wave 13s ease-in-out infinite alternate !important;
-}
-.hero-section.motion-enabled .hero-wave-echo {
-  animation: dental-wave 17s ease-in-out -5s infinite alternate-reverse !important;
-}
-.hero-section.motion-enabled .hero-tooth-float {
-  animation: dental-float 6s ease-in-out infinite !important;
-}
-.hero-section.motion-enabled .hero-tooth-shadow {
-  animation: dental-shadow 6s ease-in-out infinite !important;
-}
-.hero-section.motion-enabled .hero-tooth-position {
-  transition: transform 450ms cubic-bezier(0.2, 0.65, 0.3, 1) !important;
-}
-.hero-section.motion-paused .hero-tooth-position {
-  transform: none;
-  transition: none;
-  will-change: auto;
+  .hero-cerec-footer {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
 }

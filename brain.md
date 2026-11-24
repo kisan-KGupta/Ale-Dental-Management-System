@@ -2,6 +2,39 @@
 
 Last updated: 2026-11-24 (Asia/Kathmandu)
 
+## Current status — 24 November 2026: UI & Workflow Refinement (CEREC Hero, Clean Patient Profile, Simplified Doctor Modal, Hierarchical Lab Catalogue)
+
+- **1. Landing Page Hero CEREC CAD/CAM Showcase (`src/components/brand/hero-visual.tsx`, `hero-visual.css`, `src/app/(public)/page.tsx`, `public/brand/cerec-hero.jpg`):**
+  - **Replaced Floating Tooth Animation:** Completely removed the decorative bouncing tooth illustration and mouse-tracking animation (`hero-molar.png`, `.hero-tooth-scene`).
+  - **CEREC Digital Dentistry Hero Visual:** Replaced with an authentic, professional dental clinic photograph and CAD/CAM workflow showcase displaying same-day ceramic restorative technology.
+  - **Hero Copy & Value Proposition:** Prominently highlights *CEREC Digital Dentistry at Ale Dental* in Butwal (single-visit ceramic crowns, digital 3D optical scans, biocompatible materials) without false or unverified superlatives.
+  - **Direct CTAs:** Prominent "Book Appointment" (`/book`) and "Explore CEREC" (`#cerec-technology`) action buttons.
+
+- **2. Patient Profile UI Redesign (`src/features/workspace/patient-profile-view.tsx` & `.css`):**
+  - **Patient Record Focus:** Shifted away from an "action marketplace" to a clean, professional clinical patient record.
+  - **Streamlined Header Hierarchy:** Patient Name and Patient ID badge displayed prominently at top left, followed by clean metadata: Age / Gender, Phone, Primary Branch, and Residential Address. Medical alerts displayed via compact badge. Removed redundant branch pills.
+  - **Focused Primary Actions:** Only 3 primary actions directly visible: `[ Book Appointment ]`, `[ Open Clinical History ]`, and `[ Send Notification ]`. Secondary card utilities (Upload Card Photo, Mobile QR) discreetly nested in an overflow dropdown menu (`•••`).
+  - **Concise 2-Column Overview:**
+    - Left Column: Structured *Patient Information* summary.
+    - Right Column: Compact *Recent Clinical Activity* snapshot (Latest Appointment, Latest Visit, Latest Prescription, Latest Lab Report, and Balance Due / Settled) with clear, minimal empty states ("No laboratory reports yet").
+    - Eliminated redundant security notice cards and oversized branch registration banners.
+
+- **3. Simplified Doctor Consultation & Prescription Modal (`src/features/workspace/doctor-consultation-modal.tsx` & `.css`):**
+  - **Agreed Physical-Card Workflow:** Strictly aligns with client requirement: doctor physically writes prescription/findings on the clinic OPD card, snaps a photo, and submits it directly.
+  - **Eliminated Digital Input Bloat:** Completely removed medication presets, "Add Another Medicine Row", dosage/frequency/instructions inputs, and lengthy post-care advice textareas from the doctor's screen.
+  - **Clean Capture Workbench:** Provides compact patient header, 4 direct photo capture methods (device camera live preview, image file upload, phone QR scan, sample card test), full image preview with Retake/Delete options, optional 1-line memo, and one-click "Submit Prescription & Notify Reception".
+
+- **4. Hierarchical Laboratory Test Catalogue & Multi-Page Reports (`src/features/workspace/hierarchical-lab-catalogue.tsx`, `live-lab-workspace.tsx`, `live-settings.tsx`, `released-lab-sheet.tsx`, `lab-report.css`):**
+  - **Configurable Multi-Level Hierarchy:** Supports $\text{Department} \to \text{Main Test / Panel} \to \text{Subcategory / Group} \to \text{Parameter}$ (e.g. Haematology $\to$ CBC $\to$ Differential Count $\to$ Neutrophils; Biochemistry $\to$ RFT, LFT, Lipid Profile) with collapsible tree nodes and search filter.
+  - **Parameter Attributes:** Name, Display Name, Result Data Type (Numeric, Text, Qualitative, Range), Unit, Reference Range, Method, Display Order, and Active Status.
+  - **Official MediMaster Integration:** Instant "Sync MediMaster Catalog" button pre-populating client's official 80+ laboratory tests and rates.
+  - **Multi-Page Print Engineering (`lab-report.css`):** Configured repeating `thead { display: table-header-group }`, clean page breaks (`break-inside: avoid` on rows, signature footer, and report end statement), and running footer page numbering (`counter(page)`).
+
+- **5. Lab Order Create Modal Validation Hardening (`src/features/workspace/live-lab-workspace.tsx`):**
+  - Added visible validation error notice right above the "Save Lab Order" submit button at the bottom of the modal, ensuring feedback is immediately visible without scrolling up.
+
+---
+
 ## Current status — 24 November 2026: System Settings Client/Server Decoupling, Doctor Dashboard In-Place Profile Modal & Lab Order Validation
 
 ## Current status — 24 November 2026: Patient Communications (Email/WhatsApp/SMS), Lab MLT Signature, CeRec Landing Page & Notice Board System

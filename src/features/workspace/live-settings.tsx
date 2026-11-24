@@ -22,6 +22,7 @@ import {
 import type { SystemSettings } from "@/data/contracts/settings";
 import { DEFAULT_SYSTEM_SETTINGS } from "@/data/contracts/settings";
 import { NoticeBoardManager } from "./notice-board-manager";
+import { HierarchicalLabCatalogueManager } from "./hierarchical-lab-catalogue";
 import "./live-settings.css";
 
 type SettingsTab =
@@ -615,6 +616,10 @@ export function LiveSettings({
                 </div>
               </label>
             </div>
+          </div>
+
+          <div style={{ marginTop: "28px", borderTop: "1px solid #e2e8f0", paddingTop: "20px" }}>
+            <HierarchicalLabCatalogueManager canManage={canManage} />
           </div>
         </div>
       )}

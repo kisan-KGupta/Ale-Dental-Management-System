@@ -45,7 +45,7 @@
 
 @page {
   size: A4 portrait;
-  margin: 8mm 10mm;
+  margin: 10mm 12mm;
 }
 
 @media print {
@@ -63,13 +63,53 @@
     width: 100% !important;
     max-width: none !important;
     margin: 0 !important;
-    padding: 6mm 10mm 8mm !important;
+    padding: 4mm 8mm 6mm !important;
     border: none !important;
     box-shadow: none !important;
   }
 
+  /* Multi-page Repeating Table Headers & Structure */
+  .report-results-table-official {
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  .report-results-table-official thead {
+    display: table-header-group !important;
+  }
+
+  .report-results-table-official tfoot {
+    display: table-footer-group !important;
+  }
+
   .report-results-table-official tr {
-    break-inside: avoid;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .department-report-section {
+    break-inside: auto;
+    page-break-inside: auto;
+    margin-bottom: 16px;
+  }
+
+  .department-title-banner {
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+
+  .report-end-statement {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .report-signature-footer-container {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .page-number-text::after {
+    content: " · Page " counter(page);
   }
 }
 

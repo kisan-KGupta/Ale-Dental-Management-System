@@ -26,15 +26,15 @@ export default function HomePage() {
         <div className="hero-copy">
           <div className="hero-top-badge">
             <span className="hero-pulse-dot" />
-            <span>A LITTLE CARE FOR A HEALTHIER SMILE</span>
+            <span>CEREC CAD/CAM DIGITAL RESTORATIVE DENTISTRY</span>
           </div>
           <h1>
-            Take the best
+            CEREC Digital
             <br />
-            quality dental
+            Dentistry at
             <br />
             <span className="smile-word">
-              care.
+              Ale Dental.
               <svg viewBox="0 0 270 22" fill="none" aria-hidden="true">
                 <path
                   d="M4 12C69 1 153 0 265 13M39 19c71-9 141-8 198-1"
@@ -46,25 +46,26 @@ export default function HomePage() {
             </span>
           </h1>
           <p>
-            From simple consultations to advanced orthodontics and surgical care.
-            <br className="desktop-break" /> Experience gentle, connected dental excellence across Nepal.
+            Experience modern single-visit ceramic restorations, precision 3D digital impressions,
+            and chairside crowns at Ale Dental in Butwal. No messy impression trays,
+            no weeks of waiting—just precision digital smiles in a single appointment.
           </p>
           <div className="hero-actions">
             <Link href="/book" className="button hero-btn-primary">
-              Online Appointment <Icon name="outward" />
+              Book Appointment <Icon name="outward" />
             </Link>
-            <Link href="/login" className="button hero-btn-secondary">
+            <a href="#cerec-technology" className="button hero-btn-secondary">
+              Explore CEREC <Icon name="arrow" />
+            </a>
+            <Link href="/login" className="text-link hero-btn-link">
               <Icon name="shield" size={17} /> Staff & Doctor Portal
-            </Link>
-            <Link href="/services" className="text-link hero-btn-link">
-              Explore our care <Icon name="arrow" />
             </Link>
           </div>
           <div className="hero-footnote">
             <span className="mini-icon">
               <Icon name="heart" size={17} />
             </span>
-            <span>Choose your branch. Request a visit. The team confirms availability.</span>
+            <span>Available at our Butwal Head Office. Request your chairside digital consultation today.</span>
           </div>
         </div>
       </HeroSection>

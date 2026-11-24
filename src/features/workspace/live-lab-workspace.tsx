@@ -33,6 +33,7 @@ import { MediMasterInvestigationTodoList } from "./medimaster-investigation-todo
 import { MediMasterPriceList } from "./medimaster-price-list";
 import { SpecimenLabelPrint, type SpecimenLabelData } from "./lab-specimen-label-print";
 import { LabOrderDetailModal } from "./lab-order-detail-modal";
+import { HierarchicalLabCatalogueManager } from "./hierarchical-lab-catalogue";
 import "./live-lab-workspace.css";
 import "./foundation.css";
 
@@ -1538,6 +1539,9 @@ export function LiveLabWorkspace({
       {/* TAB 7: CATALOGUE */}
       {activeTab === "catalogue" && (
         <div className="lab-catalogue-view">
+          <div style={{ marginBottom: "24px" }}>
+            <HierarchicalLabCatalogueManager canManage={can("lab.write")} />
+          </div>
           <div className="catalogue-sections">
             {branchId && (
               <LabPanels
@@ -1775,6 +1779,25 @@ export function LiveLabWorkspace({
                   onChange={(e) => setNotes(e.target.value)}
                 />
               </div>
+
+              {modalError && (
+                <div
+                  style={{
+                    color: "#dc2626",
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    marginBottom: "10px",
+                    textAlign: "right",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "flex-end",
+                    gap: "6px",
+                  }}
+                >
+                  <AlertCircle size={14} />
+                  <span>{modalError}</span>
+                </div>
+              )}
 
               <div className="modal-actions">
                 <button

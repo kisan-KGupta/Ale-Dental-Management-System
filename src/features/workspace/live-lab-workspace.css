@@ -1448,3 +1448,384 @@
 .lab-panel-member button { padding: .5rem; color: #24358b; }
 .panel-heading th { background: #eaf0fa; color: #172451; text-align: left; }
 .panel-subheading th { background: #fff4e8; color: #6c390a; text-align: left; }
+
+/* Hierarchical Laboratory Test Catalogue Styles */
+.hierarchical-catalogue-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: #ffffff;
+  border-radius: 12px;
+}
+
+.catalogue-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.catalogue-icon-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.toolbar-left h3 {
+  margin: 0 0 2px 0;
+  font-size: 17px;
+  font-weight: 750;
+  color: #0f172a;
+}
+
+.toolbar-left p {
+  margin: 0;
+  font-size: 12.5px;
+  color: #64748b;
+}
+
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-sync-medimaster {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #fffbeb !important;
+  border-color: #fde68a !important;
+  color: #b45309 !important;
+}
+
+.btn-sync-medimaster:hover {
+  background: #fef3c7 !important;
+}
+
+.catalogue-filter-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.catalogue-search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+
+.catalogue-search-box input {
+  border: none;
+  outline: none;
+  width: 100%;
+  font-size: 13px;
+  color: #0f172a;
+}
+
+.department-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pill-btn {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.pill-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.pill-btn.active {
+  background: #162456;
+  color: #ffffff;
+  border-color: #162456;
+}
+
+.catalogue-tree-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.department-node {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.department-node-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: #f1f5f9;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.department-node-header h4 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 750;
+  color: #0f172a;
+  flex: 1;
+}
+
+.count-pill {
+  font-size: 11px;
+  font-weight: 700;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: #475569;
+}
+
+.panels-container {
+  display: flex;
+  flex-direction: column;
+}
+
+.panel-node {
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.panel-node:last-child {
+  border-bottom: none;
+}
+
+.panel-node-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: #ffffff;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s ease;
+}
+
+.panel-node-header:hover {
+  background: #f8fafc;
+}
+
+.panel-title-area {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #1e293b;
+}
+
+.panel-badge-count {
+  font-size: 11px;
+  background: #eef2ff;
+  color: #1d4ed8;
+  padding: 1px 7px;
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+.panel-toggle-hint {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.panel-content {
+  padding: 0 16px 14px;
+  background: #fafcff;
+  border-top: 1px dashed #e2e8f0;
+}
+
+.subheading-group {
+  margin-top: 12px;
+}
+
+.subheading-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.subheading-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f58220;
+}
+
+.subheading-title-row h5 {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 750;
+  color: #334155;
+}
+
+.sub-count {
+  font-size: 10.5px;
+  color: #94a3b8;
+}
+
+.parameters-table-wrap {
+  overflow-x: auto;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.catalogue-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  text-align: left;
+}
+
+.catalogue-table th {
+  background: #f8fafc;
+  padding: 8px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.catalogue-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #1e293b;
+}
+
+.catalogue-table tr:last-child td {
+  border-bottom: none;
+}
+
+.col-order {
+  font-weight: 700;
+  color: #94a3b8;
+  width: 50px;
+}
+
+.col-name strong {
+  display: block;
+  font-size: 13px;
+  color: #0f172a;
+}
+
+.alt-display-name {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.type-chip {
+  font-size: 10px;
+  font-weight: 700;
+  background: #f1f5f9;
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: #475569;
+}
+
+.col-range code {
+  font-family: monospace;
+  font-size: 11.5px;
+  color: #0f766e;
+  background: #f0fdfa;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.status-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.status-pill.active {
+  background: #f0fdf4;
+  color: #16a34a;
+}
+
+.status-pill.inactive {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.row-inactive {
+  opacity: 0.6;
+}
+
+.col-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-action-icon {
+  background: transparent;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  padding: 4px;
+  cursor: pointer;
+  color: #64748b;
+  display: grid;
+  place-items: center;
+}
+
+.btn-action-icon:hover.edit {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-color: #93c5fd;
+}
+
+.btn-action-icon:hover.delete {
+  background: #fef2f2;
+  color: #dc2626;
+  border-color: #fca5a5;
+}
+
+.empty-catalogue-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  text-align: center;
+  background: #f8fafc;
+  border: 1.5px dashed #cbd5e1;
+  border-radius: 12px;
+  color: #64748b;
+}
