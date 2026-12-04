@@ -30,12 +30,9 @@ export function Header() {
           </span>
           <span className="announcement-text">
             {language === "ne"
-              ? "दन्त सेवा · भेटघाट अनुरोध · बटवल तथा पाल्पा तानसेन"
+              ? "दन्त सेवा · भेटघाट अनुरोध · बुटवल तथा पाल्पा तानसेन"
               : "Explore our care · Request a visit · Butwal & Palpa Tansen"}
           </span>
-          <Link href="/login" className="announcement-link">
-            Admin Login 🔒
-          </Link>
         </div>
       </div>
       <header className="site-header">
@@ -54,13 +51,6 @@ export function Header() {
           </nav>
           <div className="header-actions">
             <LanguageToggle compact />
-            <Link
-              href="/login"
-              className="button button-outline button-small header-staff-btn"
-              title="Doctor & Staff Workspace"
-            >
-              <Icon name="shield" size={15} /> {t.staffPortal}
-            </Link>
             <Link href="/book" className="button button-small header-cta">
               {t.onlineAppointment} <Icon name="outward" size={17} />
             </Link>
@@ -99,18 +89,10 @@ export function Header() {
               </Link>
             ))}
             <Link
-              href="/login"
-              className="button button-outline"
-              onClick={() => setOpen(false)}
-              style={{ marginTop: "12px", justifyContent: "center" }}
-            >
-              <Icon name="shield" size={16} /> {t.staffPortal}
-            </Link>
-            <Link
               href="/book"
               className="button"
               onClick={() => setOpen(false)}
-              style={{ justifyContent: "center" }}
+              style={{ justifyContent: "center", marginTop: "12px" }}
             >
               {t.onlineAppointment} <Icon name="outward" />
             </Link>

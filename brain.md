@@ -1,6 +1,10 @@
 # Ale Dental — project brain
 
-Last updated: 2026-12-03 (Asia/Kathmandu)
+Last updated: 2026-12-04 (Asia/Kathmandu)
+
+## 4 December 2026 production branding, /admin login & Nepali public translation
+
+Replaced `public/brand/ale-dental-logo.jpg` with the official Ale Dental Clinic circular logo (with circular styling in `src/components/brand/logo.tsx`). Removed public admin/staff login buttons from the header, hero, and footer, added `src/app/(public)/admin/page.tsx` for `/admin` login, and disabled demo accounts on `/login` and `/admin` (`showDemo={false}`). Connected the `EN | नेपाली` language toggle to the homepage (`src/components/public/home-page-client.tsx`), CeRec section (`src/components/public/cerec-technology-section.tsx`), CTA (`src/components/public/visit-cta-client.tsx`), and footer (`src/components/layouts/footer.tsx`). `npm run typecheck` passed.
 
 ## 3 December 2026 VPS deployment configuration
 

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { services } from "@/data/fixtures/public";
 import { prisma } from "@/server/db/prisma";
+import { VisitCTAClient } from "@/components/public/visit-cta-client";
 
 export function SectionHeading({
   eyebrow,
@@ -83,34 +84,7 @@ export async function BranchCards() {
 }
 
 export function VisitCTA() {
-  return (
-    <section className="container visit-cta">
-      <div>
-        <span className="eyebrow light">
-          <span />
-          LET’S TAKE THE FIRST STEP
-        </span>
-        <h2>
-          Your next chapter
-          <br />
-          starts with a smile.
-        </h2>
-      </div>
-      <div>
-        <p>
-          Choose a branch. Tell us what you need.
-          <br />
-          Take the next step at your own pace.
-        </p>
-        <Link href="/book" className="button button-white">
-          Request a visit <Icon name="outward" />
-        </Link>
-      </div>
-      <span className="cta-decoration" aria-hidden="true">
-        ✳
-      </span>
-    </section>
-  );
+  return <VisitCTAClient />;
 }
 
 export function PageIntro({

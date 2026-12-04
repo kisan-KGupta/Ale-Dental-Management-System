@@ -10,9 +10,10 @@ export function Logo({ light = false }: { light?: boolean }) {
     >
       <Image
         src="/brand/ale-dental-logo.jpg"
-        width={49}
+        width={50}
         height={50}
-        alt=""
+        alt="Ale Dental"
+        style={{ borderRadius: "50%", objectFit: "cover" }}
         priority
         unoptimized
       />
