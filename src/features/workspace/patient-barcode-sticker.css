@@ -184,56 +184,17 @@
   margin-top: 1px;
 }
 
-/* Thermal Sticker Printer @media print Rules */
-@media print {
-  body * {
-    visibility: hidden;
-  }
-
-  .barcode-sticker-modal-backdrop {
-    position: static !important;
-    background: transparent !important;
-    padding: 0 !important;
-    display: block !important;
-  }
-
-  .barcode-sticker-modal {
-    border: none !important;
-    box-shadow: none !important;
-    width: auto !important;
-    max-width: none !important;
-  }
-
-  .no-print {
-    display: none !important;
-  }
-
-  .barcode-sticker-container {
-    padding: 0 !important;
-    background: transparent !important;
-    display: block !important;
-  }
-
-  #printable-barcode-sticker,
-  #printable-barcode-sticker * {
-    visibility: visible;
-  }
-
-  #printable-barcode-sticker {
-    position: fixed;
-    left: 0;
-    top: 0;
-    width: 50mm;
-    height: 25mm;
-    margin: 0;
-    padding: 2mm 3mm;
-    border: none !important;
-    box-shadow: none !important;
-    page-break-after: always;
-  }
-
-  @page {
-    size: 50mm 25mm;
-    margin: 0;
-  }
+/* Screen preview follows the two physical sections. */
+.barcode-sticker-label {
+  width: 300px;
+  height: 150px;
+  padding: 0;
+  display: grid;
+  grid-template-rows: 100px 15px 35px;
+  justify-content: stretch;
 }
+.sticker-barcode-wrap { grid-row: 1; padding: 5px 10px; margin: 0; }
+.sticker-barcode-svg { width: 100%; height: 75px; }
+.sticker-header { grid-row: 2; padding: 0 10px; border: 0; }
+.sticker-info { grid-row: 3; padding: 0 10px; margin: 0; border: 0; }
+.sticker-patient-meta { font-size: 8px; }

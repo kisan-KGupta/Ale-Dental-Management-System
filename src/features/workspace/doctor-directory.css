@@ -45,7 +45,7 @@
 /* Doctors Grid */
 .doctors-cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
   gap: 22px;
 }
 
@@ -231,3 +231,6 @@
   background: #f8fafc;
   color: #0f172a;
 }
+
+.doc-profile-card > button { align-self: flex-start; margin-bottom: 10px; }
+.doc-card-meta { min-width: 0; overflow-wrap: anywhere; }

@@ -109,10 +109,6 @@ export function DoctorConsultationModal({
         audio: false,
       });
       streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        videoRef.current.play();
-      }
       setCameraActive(true);
     } catch (err) {
       setCameraError(
@@ -124,12 +120,18 @@ export function DoctorConsultationModal({
     }
   }
 
+  useEffect(() => {
+    if (cameraActive && videoRef.current) videoRef.current.srcObject = streamRef.current;
+  }, [cameraActive]);
+  useEffect(() => () => { streamRef.current?.getTracks().forEach(track => track.stop()); }, []);
+
   function capturePhotoFromCamera() {
     if (!videoRef.current || !canvasRef.current) return;
     const video = videoRef.current;
     const canvas = canvasRef.current;
-    canvas.width = video.videoWidth || 800;
-    canvas.height = video.videoHeight || 600;
+    if (!video.videoWidth || !video.videoHeight) { setCameraError("Wait for the camera preview, then capture the card."); return; }
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
     const ctx = canvas.getContext("2d");
     if (ctx) {
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
@@ -176,7 +178,7 @@ export function DoctorConsultationModal({
           patientName: patient.patientName,
           patientNumber: patient.patientNumber,
           visitId: patient.visitId,
-        appointmentId: patient.isWalkIn ? undefined : patient.id,
+          appointmentId: patient.isWalkIn ? undefined : patient.id,
         }),
       });
 
@@ -236,6 +238,7 @@ export function DoctorConsultationModal({
 
 
       const payload = {
+        appointmentId: patient.isWalkIn ? undefined : patient.id,
         visitId: patient.visitId,
         patientId: patient.patientId,
         patientNumber: patient.patientNumber,

@@ -31,6 +31,9 @@ COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/prisma.config.ts ./prisma.config.ts
 COPY --from=builder /app/next.config.ts ./next.config.ts
 COPY --from=builder /app/src/generated ./src/generated
+COPY --from=builder /app/tsconfig.json ./tsconfig.json
+COPY --from=builder /app/src/server/lab/branch-price-list.ts ./src/server/lab/
+COPY --from=builder /app/src/features/workspace/medimaster-test-catalog.ts ./src/features/workspace/
 COPY --from=builder /app/src/data ./src/data
 
 RUN mkdir -p /app/private /app/src/data \

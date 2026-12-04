@@ -141,7 +141,7 @@ export function DoctorDirectoryView({
           <small>Accepting Online Booking</small>
         </div>
         <div className="doc-stat-card">
-          <span className="doc-stat-label">NMC Verified</span>
+          <span className="doc-stat-label">NMC number recorded</span>
           <strong style={{ color: "#d97706" }}>{licensedCount}</strong>
           <small>Nepal Medical Council Reg</small>
         </div>
@@ -289,11 +289,9 @@ export function DoctorDirectoryView({
                   <div className="doc-card-meta">
                     <h3>{item.fullName}</h3>
                     <span className="doc-card-specialty">
-                      {item.specialty || "General Dental Surgeon"}
+                      {item.specialty || "Dental practitioner"}
                     </span>
-                    <span className="doc-card-qualifications">
-                      {item.qualifications || "BDS Registered"}
-                    </span>
+                    {item.qualifications && <span className="doc-card-qualifications">{item.qualifications}</span>}
                   </div>
                 </div>
 

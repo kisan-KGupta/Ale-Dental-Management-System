@@ -143,6 +143,16 @@ async function main() {
     }
   }
 
+  if (process.env.NODE_ENV !== "production" && !process.argv.includes("--foundation-only")) {
+    await seedSyntheticFixtures();
+  }
+  await seedClientFoundation(prisma);
+  for (const branch of await prisma.branch.findMany({ select: { id: true } })) {
+    await addMissingLabTests(prisma, branch.id);
+  }
+}
+
+async function seedSyntheticFixtures() {
   for (const branch of [
     { code: "B1", name: "Synthetic Branch One", district: "Demo district" },
     { code: "B2", name: "Synthetic Branch Two", district: "Demo district" },
@@ -251,10 +261,6 @@ async function main() {
   console.info(
     "Seeded synthetic branches, dentists, patients, roles, and prices.",
   );
-  await seedClientFoundation(prisma);
-  for (const branch of await prisma.branch.findMany({ select: { id: true } })) {
-    await addMissingLabTests(prisma, branch.id);
-  }
 }
 
 main()

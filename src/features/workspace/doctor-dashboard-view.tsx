@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   Stethoscope,
   Clock,
@@ -105,6 +105,12 @@ export function DoctorDashboardView({
   onDoctorChange: (doctorId: string) => void;
 }) {
   const router = useRouter();
+  useEffect(() => {
+    const refresh = () => { if (document.visibilityState === "visible") router.refresh(); };
+    const timer = window.setInterval(refresh, 15000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", refresh); };
+  }, [router]);
   const [filterTab, setFilterTab] = useState<"ALL" | "WAITING" | "IN_CHAIR" | "SCHEDULED" | "COMPLETED">("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [actionError, setActionError] = useState("");

@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Bell, RefreshCw, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -65,20 +66,32 @@ export function AppointmentNotificationBell({ branchId }: { branchId?: string })
       <div className="request-popover-heading"><h2>Website requests</h2><button type="button" aria-label="Refresh appointment notifications" onClick={queue.refresh}><RefreshCw size={16} /></button></div>
       {queue.error ? <p role="alert">{queue.error}</p> : queue.loading ? <p>Loading requests…</p> : <>
         <p>{queue.total} pending staff review</p>
-        {queue.requests.slice(0, 5).map((item) => <Link key={item.id} href={`/app/live-appointments?branchId=${encodeURIComponent(item.branchId)}#website-requests`} onClick={() => setOpen(false)}><strong>{item.name}</strong><span>{item.branchName} · {item.date} · {item.timePreference}</span></Link>)}
+        {queue.requests.slice(0, 5).map((item) => <Link key={item.id} href={`/app/live-patients?branchId=${encodeURIComponent(item.branchId)}#website-requests`} onClick={() => setOpen(false)}><strong>{item.name}</strong><span>{item.branchName} · {item.date} · {item.timePreference}</span></Link>)}
         {!queue.total && <p>No requests waiting for review.</p>}
-        <Link className="request-view-all" href="/app/live-appointments#website-requests">Open request queue</Link>
+        <Link className="request-view-all" href="/app/live-patients#website-requests">Open request queue</Link>
       </>}
     </section>}
   </div>;
 }
 
-export function AppointmentRequestInbox({ branchId, onReview }: { branchId?: string; onReview?: (item: WebsiteRequest) => void }) {
+export function AppointmentRequestInbox({ branchId, reviewEnabled }: { branchId?: string; reviewEnabled?: boolean }) {
   const queue = useRequests(branchId);
   const [busy, setBusy] = useState("");
   const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState("");
   const [declining, setDeclining] = useState("");
+  const router = useRouter();
+  async function review(item: WebsiteRequest) {
+    setBusy(item.id); setActionError("");
+    try {
+      const response = await fetch(`/api/appointment-requests/${item.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "review" }) });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Could not review request.");
+      const params = new URLSearchParams({ branchId: item.branchId, requestId: item.id, patientId: body.patientId, date: item.date });
+      router.push(`/app/live-appointments?${params}#appointment-booking-form`);
+    } catch (error) { setActionError(error instanceof Error ? error.message : "Could not review request."); }
+    finally { setBusy(""); }
+  }
   async function decline(item: WebsiteRequest) {
     setBusy(item.id); setActionError("");
     try {
@@ -93,16 +106,16 @@ export function AppointmentRequestInbox({ branchId, onReview }: { branchId?: str
     <div className="request-inbox-heading"><div><span className="request-eyebrow">NEEDS STAFF REVIEW</span><h2>Website appointment requests <span>{queue.total}</span></h2><p>Confirm the patient and agree an available slot before booking. Contact the requester yourself; no SMS or email is sent.</p></div><button type="button" onClick={queue.refresh}><RefreshCw size={16} /> Refresh requests</button></div>
     {(queue.error || actionError) && <p className="request-error" role="alert">{actionError || queue.error}</p>}
     {notice && <p role="status">{notice}</p>}
-    {queue.loading ? <p>Loading website requests…</p> : !queue.total ? <div className="request-empty"><Bell size={22} /><strong>All caught up</strong><p>New website requests will appear here. The notification count updates while this workspace is open.</p></div> : <div className="request-cards">{queue.requests.slice(0, onReview ? 100 : 4).map((item) => <article key={item.id}>
+    {queue.loading ? <p>Loading website requests…</p> : !queue.total ? <div className="request-empty"><Bell size={22} /><strong>All caught up</strong><p>New website requests will appear here. The notification count updates while this workspace is open.</p></div> : <div className="request-cards">{queue.requests.slice(0, reviewEnabled ? 100 : 4).map((item) => <article key={item.id}>
       <div className="request-card-title"><strong>{item.name}</strong><span>Pending</span></div>
       <p>{item.branchName} · {item.serviceName}</p>
       <dl><dt>Preferred visit</dt><dd>{item.date} · {item.timePreference}</dd><dt>Contact</dt><dd>{item.phone}</dd>{item.note && <><dt>Note</dt><dd>{item.note}</dd></>}</dl>
       <small>{item.reference}</small>
-      <div className="request-card-actions">{onReview ? <button type="button" onClick={() => onReview(item)} disabled={Boolean(busy)}>Review and book</button> : <Link href={`/app/live-appointments?branchId=${encodeURIComponent(item.branchId)}#website-requests`}>Review request</Link>}
-        {onReview && (declining === item.id ? <><button type="button" disabled={Boolean(busy)} onClick={() => void decline(item)}>Confirm decline</button><button type="button" onClick={() => setDeclining("")}>Keep request</button></> : <button type="button" className="request-decline" onClick={() => setDeclining(item.id)}>Decline</button>)}
+      <div className="request-card-actions">{reviewEnabled ? <button type="button" onClick={() => void review(item)} disabled={Boolean(busy)}>Review and book</button> : <Link href={`/app/live-patients?branchId=${encodeURIComponent(item.branchId)}#website-requests`}>Review request</Link>}
+        {reviewEnabled && (declining === item.id ? <><button type="button" disabled={Boolean(busy)} onClick={() => void decline(item)}>Confirm decline</button><button type="button" onClick={() => setDeclining("")}>Keep request</button></> : <button type="button" className="request-decline" onClick={() => setDeclining(item.id)}>Decline</button>)}
       </div>
     </article>)}</div>}
     {queue.total > queue.requests.length && <p>Showing the newest 100 requests. Review these to reveal the remaining queue.</p>}
-    {!onReview && queue.total > 4 && <Link href="/app/live-appointments#website-requests">Review all {queue.total} requests</Link>}
+    {!reviewEnabled && queue.total > 4 && <Link href="/app/live-patients#website-requests">Review all {queue.total} requests</Link>}
   </section>;
 }

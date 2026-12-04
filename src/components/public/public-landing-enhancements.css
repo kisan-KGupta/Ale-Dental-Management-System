@@ -292,3 +292,13 @@
     grid-template-columns: 1fr;
   }
 }
+
+.clinic-doctor-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:18px;margin-bottom:18px}
+.clinic-doctor-card {display:flex;flex-direction:column;gap:10px;padding:22px;background:white;border:1px solid #dae2ef;border-radius:14px;color:#162456;overflow-wrap:anywhere}
+.clinic-doctor-card header {display:flex;align-items:center;gap:14px}
+.clinic-doctor-card header > :is(img,span) {width:56px;height:56px;flex:none;border-radius:12px;object-fit:cover}
+.clinic-doctor-card header > span {display:grid;place-items:center;background:#24358b;color:white;font-size:18px;font-weight:700}
+.clinic-doctor-card h3,.clinic-doctor-card p {margin:0}
+.clinic-doctor-card h3 {font-size:18px;line-height:1.3}
+.clinic-doctor-card p,.clinic-doctor-card footer {font-size:14px;line-height:1.5;color:#475569}
+.clinic-doctor-card footer {margin-top:auto;border-top:1px solid #dae2ef;padding-top:12px}

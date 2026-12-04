@@ -16,10 +16,14 @@
 .operations-table-wrap th { color: #172451; background: #f5f7fc; }
 .operations-primary { background: #24358b; color: #fff; border: 0; border-radius: 7px; padding: 10px 16px; cursor: pointer; font-weight: 700; }
 .operations-primary:disabled { opacity: .5; cursor: not-allowed; }
-.portfolio-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(280px,1fr)); gap: 14px; }
-.portfolio-card { display: grid; grid-template-columns: 110px 1fr; gap: 14px; align-items: start; }
-.portfolio-card img, .portfolio-photo-placeholder { width: 110px; height: 110px; object-fit: cover; border-radius: 9px; background: #eef2ff; }
-.portfolio-photo-placeholder { display: grid; place-items: center; text-align: center; color: #61708a; font-size: 12px; padding: 10px; }
+.portfolio-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,310px),1fr)); gap: 16px; margin-top: 12px; }
+.unified-workspace-shell .operations-card.portfolio-card { display: flex; flex-direction: column; gap: 14px; min-width: 0; align-items: stretch; }
+.portfolio-identity { display: flex; align-items: center; gap: 14px; }
+.portfolio-identity h3, .portfolio-card p { margin: 0; overflow-wrap: anywhere; }
+.portfolio-identity p { font-size: 14px; }
+.portfolio-identity img, .portfolio-initials { flex: 0 0 56px; width: 56px; height: 56px; object-fit: cover; border-radius: 12px; }
+.portfolio-initials { display: grid; place-items: center; background: #24358b; color: white; font-size: 19px; font-weight: 700; }
+.portfolio-actions { margin-top: auto; padding-top: 12px; border-top: 1px solid #e2e7f0; display: flex; flex-wrap: wrap; gap: 8px; }
 .portfolio-card button:not(.operations-primary) { border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: #24358b; padding: 6px 10px; cursor: pointer; }
 .portfolio-editor { grid-column: 1 / -1; }
 .attendance-person, .attendance-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }

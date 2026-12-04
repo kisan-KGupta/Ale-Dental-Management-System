@@ -1,84 +1,11 @@
 "use client";
 
+import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { services } from "@/data/fixtures/public";
 import "./public-landing-enhancements.css";
-
-export const certifiedDoctors = [
-  {
-    id: "D1",
-    name: "Dr. Manoj Ale",
-    role: "Medical Director & Branch Head",
-    specialty: "Consultant Dental Surgeon",
-    qualifications: "BDS (BPKIHS)",
-    nmcNo: "31245678",
-    experience: "14+ Years Clinical Practice",
-    branch: "Ale Dental Clinic - Butwal Hospital Line",
-    initials: "MA",
-    badgeColor: "#24358b",
-  },
-  {
-    id: "D2",
-    name: "Dr. Birat Thapa",
-    role: "Senior Consultant",
-    specialty: "Oral & Maxillofacial Surgeon",
-    qualifications: "BDS, MDS (Maxillofacial Surgery)",
-    nmcNo: "43219800",
-    experience: "10+ Years Surgical Practice",
-    branch: "Bhupusainik Dental - Butwal Hospital Line",
-    initials: "BT",
-    badgeColor: "#1e3a8a",
-  },
-  {
-    id: "D7",
-    name: "Dr. Barsa Thapa",
-    role: "Consultant Specialist",
-    specialty: "Periodontist & Implantologist",
-    qualifications: "BDS, MDS (Periodontics & Implants)",
-    nmcNo: "88992211",
-    experience: "8+ Years Gum & Implant Surgery",
-    branch: "Ale Dental Clinic - Butwal Hospital Line",
-    initials: "BT",
-    badgeColor: "#047857",
-  },
-  {
-    id: "D5",
-    name: "Dr. Priya Ale",
-    role: "Dental Surgeon",
-    specialty: "Aesthetic & General Dentistry",
-    qualifications: "BDS (Tribhuvan University)",
-    nmcNo: "54231890",
-    experience: "6+ Years Restorative Care",
-    branch: "Ale Dental Clinic - Butwal",
-    initials: "PA",
-    badgeColor: "#d97706",
-  },
-  {
-    id: "D6",
-    name: "Dr. Gyanendra Jha",
-    role: "Visiting Consultant",
-    specialty: "Consultant Orthodontist",
-    qualifications: "BDS, MDS (Orthodontics & Dentofacial)",
-    nmcNo: "66555532",
-    experience: "12+ Years Orthodontic Alignments",
-    branch: "Ale Dental Clinic & Bhupusainik Dental",
-    initials: "GJ",
-    badgeColor: "#4f46e5",
-  },
-  {
-    id: "D3",
-    name: "Dr. Santosh Kandel",
-    role: "Consultant Prosthodontist",
-    specialty: "Prosthodontist & Crown/Bridge Specialist",
-    qualifications: "BDS, MDS (Prosthodontics)",
-    nmcNo: "55667788",
-    experience: "9+ Years Prosthetic Dentistry",
-    branch: "Ale Dental Clinic - Butwal",
-    initials: "SK",
-    badgeColor: "#0284c7",
-  },
-];
 
 /**
  * Infinite Scrolling Service Cards Marquee
@@ -121,60 +48,22 @@ export function ServicesInfiniteMarquee() {
   );
 }
 
-/**
- * Certified Dentists and Specialists Showcase
- */
-export function CertifiedDentistsSection() {
-  return (
-    <div className="doctors-showcase-grid">
-      {certifiedDoctors.map((doc) => (
-        <article key={doc.id} className="doctor-feature-card">
-          <div className="dfc-avatar-wrap">
-            <div
-              className="dfc-avatar"
-              style={{
-                background: `linear-gradient(135deg, ${doc.badgeColor} 0%, #24358b 100%)`,
-              }}
-            >
-              <span>{doc.initials}</span>
-            </div>
-            <span className="dfc-verified-badge" title="Verified Nepal Medical Council Doctor">
-              <Icon name="check" size={13} /> NMC Verified
-            </span>
-          </div>
+export type PublicDoctorProfile = { id: string; name: string; specialty: string | null; qualifications: string | null; branches: string[]; description: string; services: string; photo: string };
 
-          <div className="dfc-body">
-            <div className="dfc-title-row">
-              <h3 className="dfc-name">{doc.name}</h3>
-              <span className="dfc-nmc">NMC: {doc.nmcNo}</span>
-            </div>
-
-            <div className="dfc-specialty">{doc.specialty}</div>
-            <div className="dfc-qualifications">{doc.qualifications}</div>
-
-            <div className="dfc-meta-list">
-              <div className="dfc-meta-item">
-                <Icon name="shield" size={14} className="dfc-meta-icon" />
-                <span>{doc.experience}</span>
-              </div>
-              <div className="dfc-meta-item">
-                <Icon name="pin" size={14} className="dfc-meta-icon" />
-                <span className="dfc-branch-text">{doc.branch}</span>
-              </div>
-            </div>
-
-            <div className="dfc-action-row">
-              <Link
-                href={`/book?doctor=${encodeURIComponent(doc.name)}`}
-                className="button button-small dfc-book-btn"
-              >
-                <span>Book with Doctor</span>
-                <Icon name="outward" size={14} />
-              </Link>
-            </div>
-          </div>
-        </article>
-      ))}
-    </div>
-  );
+export function DoctorProfiles({ doctors, ne }: { doctors: PublicDoctorProfile[]; ne: boolean }) {
+  const [expanded, setExpanded] = useState(false);
+  return <>
+    <div className="clinic-doctor-grid">{(expanded ? doctors : doctors.slice(0, 6)).map(doctor => (
+      <article className="clinic-doctor-card" key={doctor.id}>
+        <header>{doctor.photo ? <Image unoptimized src={doctor.photo} width={56} height={56} alt="" /> : <span aria-hidden="true">{doctor.name.replace(/^Dr\.?\s+/i, "").split(/\s+/).slice(0, 2).map(word => word[0]).join("")}</span>}
+          <div><h3>{doctor.name}</h3>{doctor.specialty && <p>{doctor.specialty}</p>}</div>
+        </header>
+        {doctor.qualifications && <p>{doctor.qualifications}</p>}
+        {doctor.description && <p>{doctor.description}</p>}
+        {doctor.services && <p>{doctor.services}</p>}
+        <footer>{doctor.branches.join(" · ")}</footer>
+      </article>
+    ))}</div>
+    {doctors.length > 6 && <button type="button" className="button button-small" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? (ne ? "कम देखाउनुहोस्" : "Show fewer doctors") : (ne ? "सबै चिकित्सक हेर्नुहोस्" : "View all doctors")}</button>}
+  </>;
 }

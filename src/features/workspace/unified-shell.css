@@ -883,3 +883,10 @@
   .unified-workspace-shell .operations-grid { gap: 16px; margin-block: 16px; }
   .unified-workspace-shell .operations-grid > label { margin: 0; gap: 6px; }
 }
+
+.unified-workspace-shell .ws-sidebar-toggle { display: none; }
+@media screen and (min-width: 1025px) {
+  .unified-workspace-shell .ws-sidebar-toggle { display: inline-flex; }
+  .workspace-shell.unified-workspace-shell.ws-sidebar-hidden { grid-template-columns: minmax(0, 1fr); }
+  .ws-sidebar-hidden > .ws-sidebar { display: none; }
+}

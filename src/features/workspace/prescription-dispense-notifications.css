@@ -871,3 +871,7 @@ body:has(.dispense-dialog[open]) { overflow: hidden; }
   .dispense-modal-footer { gap: 6px; }
   .dispense-modal-footer .btn-confirm-dispense { flex: 1 1 100%; justify-content: center; }
 }
+
+.dispense-dialog { font-family: var(--font-sans), "Segoe UI", sans-serif; }
+.dispense-dialog .modal-header-left h2 { font-size:clamp(16px,2vw,20px); font-weight:650; line-height:1.25; letter-spacing:normal; }
+.dispense-dialog :is(button,input,select,textarea) { font-family:inherit; }

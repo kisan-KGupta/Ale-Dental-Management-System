@@ -14,9 +14,9 @@ This guide covers deploying Ale Dental on an Ubuntu/Debian Linux VPS using eithe
 
 ## Important architecture notes before going live
 
-1. **`BETTER_AUTH_URL` must match your exact HTTPS domain** (for example `https://app.aledental.com.np`). `src/proxy.ts` and API routes validate the browser `Origin` header against `BETTER_AUTH_URL` and reject mismatched `POST`/`PATCH`/`DELETE` requests with `403`.
+1. **`BETTER_AUTH_URL` must match your exact HTTPS domain** (for example `https://aledental.com.np`). `src/proxy.ts` and API routes validate the browser `Origin` header against `BETTER_AUTH_URL` and reject mismatched `POST`/`PATCH`/`DELETE` requests with `403`.
 2. **Run a single app instance (`instances: 1`)**: Settings (`private/system-settings.json`), dispensing (`private/prescriptions-dispense.json`), notifications (`private/patient-notifications.json`), notices (`src/data/notices.json`), operations (`src/data/operations.json`), and QR card-photo sessions are local-file/process-local.
-3. **Never run `npm run demo:seed` or `npm run auth:bootstrap` in production**: Both are blocked when `NODE_ENV=production`. Use `npx prisma migrate deploy` and `npx prisma db seed` (for roles/branches/base catalogue), then provision staff securely.
+3. **Never run `npm run demo:seed` or `npm run auth:bootstrap` in production**: Both are blocked when `NODE_ENV=production`. Run `npx prisma migrate deploy` for schema updates. On a new clinic database, run the foundation seed once to initialize roles, branches, the doctor directory and catalogues, then provision sign-in credentials separately. Rerunning the foundation seed can update existing directory and catalogue settings.
 
 ---
 
@@ -53,7 +53,8 @@ mkdir -p private src/data
 ```bash
 docker compose -f compose.prod.yaml up -d --build
 docker compose -f compose.prod.yaml exec app npx prisma migrate deploy
-docker compose -f compose.prod.yaml exec app npx prisma db seed
+# Initial setup of a new clinic database only
+docker compose -f compose.prod.yaml exec app npx prisma db seed -- --foundation-only
 ```
 
 ---
@@ -79,7 +80,8 @@ nano .env
 
 npm ci
 npx prisma migrate deploy
-npx prisma db seed
+# Initial setup of a new clinic database only
+npx prisma db seed -- --foundation-only
 npm run build
 
 pm2 start deploy/ecosystem.config.cjs
@@ -93,11 +95,11 @@ pm2 startup
 
 ```bash
 sudo cp deploy/nginx.conf /etc/nginx/sites-available/ale-dental
-sudo sed -i 's/YOUR_DOMAIN/app.aledental.com.np/g' /etc/nginx/sites-available/ale-dental
+sudo sed -i 's/YOUR_DOMAIN/aledental.com.np/g' /etc/nginx/sites-available/ale-dental
 sudo ln -s /etc/nginx/sites-available/ale-dental /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
 
-sudo certbot --nginx -d app.aledental.com.np
+sudo certbot --nginx -d aledental.com.np
 ```
 
 ## Step 5: First-time production verification

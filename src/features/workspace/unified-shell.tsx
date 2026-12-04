@@ -16,6 +16,8 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Bell,
   Boxes,
   ClipboardCheck,
@@ -145,6 +147,11 @@ export function UnifiedWorkspaceShell({
 }: UnifiedWorkspaceShellProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const [sidebarHidden, setSidebarHidden] = useState(false);
+  function toggleSidebar() {
+    const hidden = !sidebarHidden;
+    setSidebarHidden(hidden);
+  }
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
@@ -262,7 +269,7 @@ export function UnifiedWorkspaceShell({
 
   return (
     <UnifiedShellProvider>
-      <div className={`workspace-shell unified-workspace-shell ${mobileMenuOpen ? "ws-menu-open" : ""}`}>
+      <div className={`workspace-shell unified-workspace-shell ${sidebarHidden ? "ws-sidebar-hidden" : ""} ${mobileMenuOpen ? "ws-menu-open" : ""}`}>
         <a href="#workspace-main" className="skip-link">Skip to workspace</a>
 
       {mobileMenuOpen && (
@@ -390,6 +397,9 @@ export function UnifiedWorkspaceShell({
               <Menu size={20} />
             </button>
 
+            <button type="button" className="ws-sidebar-toggle ws-icon-button" aria-label={sidebarHidden ? "Show sidebar" : "Hide sidebar"} aria-expanded={!sidebarHidden} aria-controls="saved-workspace-navigation" onClick={toggleSidebar}>
+              {sidebarHidden ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
+            </button>
             <nav aria-label="Breadcrumb" className="ws-breadcrumb">
               <Link href="/app/live-dashboard" className="ws-breadcrumb-home" aria-label="Dashboard home">
                 <Home size={15} />

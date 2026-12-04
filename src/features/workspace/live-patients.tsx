@@ -1,5 +1,6 @@
 "use client";
 
+import { AppointmentRequestInbox } from "./appointment-requests";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -358,6 +359,7 @@ export function LivePatients({
   return (
     <main className="live-patients-page">
       <div className="live-patients-content">
+        {canWrite && navigationPermissions.includes("appointments.write") && <AppointmentRequestInbox key={branchId} branchId={branchId} reviewEnabled />}
         {/* HEADER BAR */}
         <div className="live-patients-heading">
           <div>

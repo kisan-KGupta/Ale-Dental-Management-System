@@ -2,6 +2,20 @@
 
 Last updated: 2026-12-04 (Asia/Kathmandu)
 
+## 4 December 2026 patient intake and clinic workflow changes
+
+Website request notifications now lead to the inbox at the top of Patients. Review uses a transaction and phone lock to reuse a unique active name-and-phone match, attach it to the request branch when needed, or create a patient with the standard patient number and audit event. Ambiguous matches require staff identity review. Booking opens with the patient and request selected.
+
+Doctor queues refresh every 15 seconds. Photo submission includes the appointment ID so the existing server can create and complete the visit directly. Camera policy permits same-origin capture on the doctor pages, and the stream attaches after the preview mounts. Portfolio cards use compact identity headers and consistent actions. The homepage displays saved public doctor directory profiles and portfolio content. A desktop sidebar toggle hides and restores navigation.
+
+The branch retirement migration deactivates the two original synthetic branch fixtures while retaining linked histories. Apply migrations during deployment. Patient label printing uses an isolated document with two 60 × 30 mm pages, each containing a 60 × 20 mm barcode section above 60 × 10 mm details, following the user's final clarification. Export verification produced exactly two pages with dimensions 59.94 × 29.97 mm after browser PDF rounding and no content overflow. TypeScript and 65 unit tests passed. Full saved workflow and physical printer acceptance remain pending.
+
+## 4 December 2026 Hostinger post-deployment verification
+
+Verified the public site at https://aledental.com.np. HTTP redirected to HTTPS. The homepage, staff login pages, clinic logo and public notices endpoint returned 200. A fresh Edge session navigating to the patient workspace reached /login with a password field. These checks used no staff credentials and made no clinic record changes.
+
+The local Dockerfile now includes the Prisma seed's catalogue imports and path configuration. The production seed skips the synthetic branch, dentist, patient and billing fixtures. The VPS guide uses the confirmed domain and documents foundation seeding for initial installation only. A fresh disposable PGlite database applied all migrations and ran the production seed with five branches, 1,055 branch lab test records and zero patients. TypeScript and 65 unit tests passed. The revised image has not been built or deployed. Signed-in branch workflows, the live migration state and backup restoration are still unverified.
+
 ## 4 December 2026 production branding, /admin login & Nepali public translation
 
 Replaced `public/brand/ale-dental-logo.jpg` with the official Ale Dental Clinic circular logo (with circular styling in `src/components/brand/logo.tsx`). Removed public admin/staff login buttons from the header, hero, and footer, added `src/app/(public)/admin/page.tsx` for `/admin` login, and disabled demo accounts on `/login` and `/admin` (`showDemo={false}`). Connected the `EN | नेपाली` language toggle to the homepage (`src/components/public/home-page-client.tsx`), CeRec section (`src/components/public/cerec-technology-section.tsx`), CTA (`src/components/public/visit-cta-client.tsx`), and footer (`src/components/layouts/footer.tsx`). `npm run typecheck` passed.
@@ -1351,3 +1365,5 @@ The local branch catalogues now include all 177 products in the existing MediMas
 Verified active coverage of 177/177 at all seven local branch records. TypeScript and two signed-in synthetic Playwright journeys passed. The first opened the patient report from the reception register and checked the lab print/PDF action. The second selected Immunoglobulin M from Immunology, saved the order, closed it and reopened the matching saved order.
 
 Lab report header spacing: Added a 3 mm gap between the letterhead divider and patient details, and raised the barcode clear of the divider. The signed-in synthetic report test passed its geometry checks in screen and print modes.
+
+`nFinal compilation verification for this loop passed the production Webpack build and focused ESLint after correcting sidebar state initialization.

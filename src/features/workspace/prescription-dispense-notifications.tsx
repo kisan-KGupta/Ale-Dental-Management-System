@@ -368,7 +368,7 @@ export function PrescriptionDispenseModal({
           const data = await res.json();
           if (Array.isArray(data.tests)) {
             setAvailableLabTests(data.tests);
-            if (data.tests.length > 0) setSelectedLabTestId(data.tests[0].id);
+
           }
         }
       } catch {
@@ -425,6 +425,7 @@ export function PrescriptionDispenseModal({
       });
       const body = await res.json();
       if (!res.ok) throw new Error(body.error || "Could not create lab request.");
+      setSelectedLabTestId("");
       setLabOrderNotice(`Lab test requested successfully! Sent to Lab Technician dashboard (Ref: ${body.order?.reference ?? "OK"}).`);
       setTimeout(() => setLabOrderNotice(""), 6000);
     } catch (err) {
@@ -781,6 +782,7 @@ export function PrescriptionDispenseModal({
                 <div style={{ marginTop: "14px", borderTop: "1px solid #e2e8f0", paddingTop: "10px" }}>
                   <button
                     type="button"
+                    aria-expanded={showLabSection}
                     onClick={() => setShowLabSection(!showLabSection)}
                     style={{ display: "flex", alignItems: "center", gap: "6px", width: "100%", background: "#f8fafc", border: "1px solid #cbd5e1", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", fontSize: "12.5px", fontWeight: 700, color: "#162456" }}
                   >
@@ -800,21 +802,8 @@ export function PrescriptionDispenseModal({
                           onChange={(e) => setSelectedLabTestId(e.target.value)}
                           style={{ width: "100%", padding: "6px 8px", borderRadius: "5px", border: "1px solid #cbd5e1", marginTop: "3px", fontSize: "12px" }}
                         >
-                          {availableLabTests.length > 0 ? (
-                            availableLabTests.map((t) => (
-                              <option key={t.id} value={t.id}>
-                                {t.name} {t.department ? `(${t.department})` : ""}
-                              </option>
-                            ))
-                          ) : (
-                            <>
-                              <option value="test-opg">Dental OPG Panoramic X-Ray</option>
-                              <option value="test-iopa">IOPA Intra-Oral Periapical X-Ray</option>
-                              <option value="test-cbc">Complete Blood Count (CBC)</option>
-                              <option value="test-cast">Dental Study Cast / Diagnostic Wax-up</option>
-                              <option value="test-biopsy">Oral Biopsy / Histopathology</option>
-                            </>
-                          )}
+                          <option value="">{availableLabTests.length ? "Choose a test" : "No tests available"}</option>
+                          {availableLabTests.map(test => <option key={test.id} value={test.id}>{test.name}</option>)}
                         </select>
                       </label>
 
@@ -832,7 +821,7 @@ export function PrescriptionDispenseModal({
                       <button
                         type="button"
                         onClick={() => void handleCreateLabOrder()}
-                        disabled={labOrderSubmitting}
+                        disabled={labOrderSubmitting || !selectedLabTestId}
                         className="ws-btn ws-btn-primary"
                         style={{ marginTop: "10px", width: "100%", fontSize: "12px" }}
                       >

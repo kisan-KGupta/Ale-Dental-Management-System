@@ -6,7 +6,7 @@ import { HeroSection } from "@/components/brand/hero-visual";
 import "@/components/brand/hero-visual.css";
 import {
   ServicesInfiniteMarquee,
-  CertifiedDentistsSection,
+  DoctorProfiles, type PublicDoctorProfile,
 } from "@/components/public/public-landing-enhancements";
 import { CeRecTechnologySection } from "@/components/public/cerec-technology-section";
 import { PublicNoticeBoard } from "@/components/public/public-notice-board";
@@ -40,7 +40,7 @@ const faqsNe = [
   },
 ];
 
-export function HomePageClient() {
+export function HomePageClient({ doctors }: { doctors: PublicDoctorProfile[] }) {
   const { language } = useLanguage();
   const ne = language === "ne";
 
@@ -222,31 +222,12 @@ export function HomePageClient() {
         <ServicesInfiniteMarquee />
       </section>
 
-      {/* Certified Dentists & Specialists Section */}
-      <section className="section container">
-        <div className="section-top">
-          <div className="section-heading">
-            <span className="eyebrow">
-              <span />
-              {ne ? "प्रमाणित दन्त चिकित्सक तथा विशेषज्ञहरू" : "CERTIFIED DENTISTS & SPECIALISTS"}
-            </span>
-            <h2>
-              {ne
-                ? "तपाईंले विश्वास गर्न सक्ने अनुभवी दन्त विशेषज्ञहरू"
-                : "Experienced Dental Specialists You Can Trust"}
-            </h2>
-            <p>
-              {ne
-                ? "नेपाल मेडिकल काउन्सिल (NMC) मा दर्ता प्राप्त दन्त शल्यचिकित्सक तथा विशेषज्ञहरूको टिम।"
-                : "Our team of certified dental surgeons, orthodontists, and periodontists registered with the Nepal Medical Council (NMC)."}
-            </p>
-          </div>
-          <Link className="text-link" href="/book">
-            {ne ? "परामर्श बुक गर्नुहोस्" : "Book consultation"} <Icon name="outward" />
-          </Link>
+      {doctors.length > 0 && <section className="section container">
+        <div className="section-top"><div className="section-heading"><h2>{ne ? "हाम्रा दन्त चिकित्सकहरू" : "Meet our dentists"}</h2></div>
+          <Link className="text-link" href="/book">{ne ? "परामर्श बुक गर्नुहोस्" : "Book consultation"} <Icon name="outward" /></Link>
         </div>
-        <CertifiedDentistsSection />
-      </section>
+        <DoctorProfiles doctors={doctors} ne={ne} />
+      </section>}
 
       {/* Advanced CeRec Technology Section (Butwal Clinic Specialty) */}
       <CeRecTechnologySection />

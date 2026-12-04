@@ -4,6 +4,7 @@ import { prisma } from "@/server/db/prisma";
 import { AccessError, type AccessContext } from "@/server/access/access";
 import { SchedulingError } from "./appointments";
 import { nepalToday } from "@/lib/dates";
+import { createRegisteredPatient, lockPatientPhone } from "@/server/patients/register-patient";
 import { normalizePhone } from "@/lib/booking-validation";
 
 export const publicRequestSchema = z.object({
@@ -87,5 +88,34 @@ export async function declineRequest(access: AccessContext, id: string) {
     if (!result.count) throw new SchedulingError("This request has already been reviewed. Refresh the queue.", 409);
     await tx.auditEvent.create({ data: { actorId: access.userId, branchId: row.branchId, action: "appointment-request.declined", subject: "appointment-request", subjectId: id } });
     return { status: "DECLINED" };
+  });
+}
+
+export async function reviewRequestPatient(access: AccessContext, id: string) {
+  if (!access.permissions.has("appointments.write") || !access.permissions.has("patients.write")) throw new AccessError(403, "Patient and appointment access required.");
+  return prisma.$transaction(async (tx) => {
+    const request = await tx.appointmentRequest.findFirst({
+      where: { id, branch: { active: true }, ...(access.branchId ? { branchId: access.branchId } : {}) },
+    });
+    if (!request || (!access.isCentral && access.branchId !== request.branchId)) throw new SchedulingError("Request unavailable.", 404);
+    await lockPatientPhone(tx, request.patientPhone);
+    const pending = await tx.appointmentRequest.updateMany({ where: { id, status: "PENDING" }, data: { reviewedAt: new Date() } });
+    if (!pending.count) throw new SchedulingError("This request has already been closed.", 409);
+    const matches = await tx.patient.findMany({
+      where: { phone: request.patientPhone, name: { equals: request.patientName, mode: "insensitive" } },
+      select: { id: true, active: true, registrations: { where: { branchId: request.branchId }, select: { branchId: true } } }, take: 2,
+    });
+    if (matches.length === 1 && matches[0].active) {
+      const patientId = matches[0].id;
+      if (!matches[0].registrations.length) {
+        await tx.branchPatient.create({ data: { branchId: request.branchId, patientId } });
+        await tx.auditEvent.create({ data: { actorId: access.userId, branchId: request.branchId, action: "patient.registered_from_request", subject: "patient", subjectId: patientId } });
+      }
+      return { patientId };
+    }
+    const possible = matches.length || await tx.patient.count({ where: { OR: [{ phone: request.patientPhone }, { name: { equals: request.patientName, mode: "insensitive" } }] } });
+    if (possible) throw new SchedulingError("Possible existing patient. Verify the patient card in Patients and link the correct record to this branch before booking.", 409);
+    const patient = await createRegisteredPatient(tx, access.userId, request.branchId, { name: request.patientName, phone: request.patientPhone, confirmPossibleDuplicate: false });
+    return { patientId: patient.id };
   });
 }

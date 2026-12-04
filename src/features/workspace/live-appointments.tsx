@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useRef, useMemo, type FormEvent } from "react";
 import { adToBs } from "@/lib/bikram-sambat";
 import { SavedWorkspaceHeader } from "./saved-workspace-header";
-import { AppointmentRequestInbox, requestsChanged, type WebsiteRequest } from "./appointment-requests";
+import { requestsChanged, type WebsiteRequest } from "./appointment-requests";
 import {
   Calendar as CalendarIcon,
   Clock,
@@ -71,6 +71,7 @@ export function LiveAppointments({
   initialAppointments,
   initialOptions,
   initialPatient,
+  initialRequest,
   canWrite,
   canReadVisits,
   canWriteVisits,
@@ -80,6 +81,7 @@ export function LiveAppointments({
   initialDate: string;
   initialAppointments: Appointment[];
   initialOptions: Options;
+  initialRequest?: Pick<WebsiteRequest, "id" | "name" | "phone" | "date" | "serviceName" | "serviceId" | "timePreference"> | null;
   initialPatient?: Patient | null;
   canWrite: boolean;
   canReadVisits: boolean;
@@ -89,8 +91,8 @@ export function LiveAppointments({
 }) {
   const router = useRouter();
   const [branchId, setBranchId] = useState(initialBranchId ?? branches[0]?.id ?? "");
-  const [websiteRequest, setWebsiteRequest] = useState<WebsiteRequest | null>(null);
-  const [patientMatch, setPatientMatch] = useState(false);
+  const [websiteRequest, setWebsiteRequest] = useState(initialRequest ?? null);
+  const [patientMatch, setPatientMatch] = useState(Boolean(initialRequest && initialPatient && initialPatient.phone === initialRequest.phone && initialPatient.name.trim().toLowerCase() === initialRequest.name.trim().toLowerCase()));
   const [date, setDate] = useState(initialDate);
   const [appointments, setAppointments] = useState(initialAppointments);
   const [options, setOptions] = useState(initialOptions);
@@ -100,9 +102,9 @@ export function LiveAppointments({
   const [patientDropdownOpen, setPatientDropdownOpen] = useState(false);
   const [walkInSaving, setWalkInSaving] = useState(false);
   const [doctorId, setDoctorId] = useState("");
-  const [serviceId, setServiceId] = useState("");
-  const [startTime, setStartTime] = useState("09:00");
-  const [endTime, setEndTime] = useState("09:30");
+  const [serviceId, setServiceId] = useState(initialRequest?.serviceId ?? "");
+  const [startTime, setStartTime] = useState(initialRequest?.timePreference === "afternoon" ? "14:00" : "09:00");
+  const [endTime, setEndTime] = useState(initialRequest?.timePreference === "afternoon" ? "14:30" : "09:30");
   const [editingId, setEditingId] = useState("");
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -174,7 +176,7 @@ export function LiveAppointments({
   }
 
   const optionsRequest = useRef(0);
-  async function loadOptions(nextBranch = branchId, query = patientQuery, request?: WebsiteRequest) {
+  async function loadOptions(nextBranch = branchId, query = patientQuery) {
     const sequence = ++optionsRequest.current;
     if (!nextBranch) return;
     setError("");
@@ -189,15 +191,6 @@ export function LiveAppointments({
       const next = await readResponse<Options>(response);
       if (sequence !== optionsRequest.current) return;
       setOptions(next);
-      if (request) {
-        const matches = next.patients.filter(p => p.name.trim().toLowerCase() === request.name.trim().toLowerCase()
-          && p.phone && p.phone === request.phone);
-        if (matches.length === 1) {
-          setPatientId(matches[0].id);
-          setSelectedPatient(matches[0]);
-          setPatientDropdownOpen(false);
-        }
-      }
     } catch (cause) {
       if (sequence === optionsRequest.current) setError(cause instanceof Error ? cause.message : "Could not load scheduling options.");
     }
@@ -258,26 +251,6 @@ export function LiveAppointments({
     setEndTime(appointment.endTime);
     setError("");
     setNotice("");
-    document.getElementById("appointment-booking-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-
-  function reviewRequest(item: WebsiteRequest) {
-    setWebsiteRequest(item);
-    setPatientMatch(false);
-    setEditingId("");
-    setPatientId("");
-    setSelectedPatient(null);
-    setDoctorId("");
-    setDate(item.date);
-    setServiceId(item.serviceId ?? "");
-    setPatientQuery(item.name);
-    setPatientDropdownOpen(true);
-    setError("");
-    setNotice("");
-    setStartTime(item.timePreference === "afternoon" ? "14:00" : "09:00");
-    setEndTime(item.timePreference === "afternoon" ? "14:30" : "09:30");
-    void loadOptions(branchId, item.name, item);
-    void loadAppointments(branchId, item.date);
     document.getElementById("appointment-booking-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -446,7 +419,7 @@ export function LiveAppointments({
 
           </div>
           <div className="live-patients-actions-bar">
-            {canWrite && <><a className="apt-shortcut" href="#appointment-booking-form">Book appointment</a><a className="apt-shortcut" href="#website-requests">Website requests</a></>}
+            {canWrite && <a className="apt-shortcut" href="#appointment-booking-form">Book appointment</a>}
             <button
               type="button"
               className="live-appointments-refresh"
@@ -804,11 +777,7 @@ export function LiveAppointments({
                     {websiteRequest.phone} · {websiteRequest.date} · {websiteRequest.timePreference}
                   </p>
                   <p>
-                    {websiteRequest.serviceName}. Verify identity with requester.{" "}
-                    <Link href="/app/live-patients" target="_blank" rel="noopener noreferrer">
-                      Register new patient
-                    </Link>
-                    , then select here.
+                    {websiteRequest.serviceName}. Confirm the attending doctor and time.
                   </p>
                   <button
                     type="button"
@@ -1125,7 +1094,7 @@ export function LiveAppointments({
             </section>
           )}
         </div>
-        {canWrite && <AppointmentRequestInbox key={branchId} branchId={branchId} onReview={reviewRequest} />}
+
       </div>
 
       {notifyPatient && (

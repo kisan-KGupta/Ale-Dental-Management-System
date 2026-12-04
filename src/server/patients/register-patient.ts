@@ -1,3 +1,4 @@
+import type { Prisma } from "@/generated/prisma/client";
 import { z } from "zod";
 import { prisma } from "@/server/db/prisma";
 import type { AccessContext } from "@/server/access/access";
@@ -47,6 +48,7 @@ export async function registerPatient(
     if (!branch?.active)
       throw new PatientInputError("Choose an active branch.");
 
+    if (input.phone) await lockPatientPhone(tx, input.phone);
     const possibleDuplicate = await tx.patient.findFirst({
       where: {
 
@@ -64,43 +66,51 @@ export async function registerPatient(
       );
     }
 
-    const [{ number }] = await tx.$queryRaw<{ number: bigint }[]>`
-      SELECT nextval('patient_number_seq') AS number
-    `;
-    const patientNumber = `ALE-${number.toString().padStart(6, "0")}`;
-    const patient = await tx.patient.create({
-      data: {
-        patientNumber,
-        name: input.name,
-        phone: input.phone,
-        age: input.age ?? null,
-        gender: input.gender ?? null,
-        address: input.address ?? null,
-        emergencyContact: input.emergencyContact ?? null,
-        medicalAlerts: input.medicalAlerts ?? null,
-        registrations: { create: { branchId } },
-      },
-      select: {
-        id: true,
-        patientNumber: true,
-        name: true,
-        phone: true,
-        age: true,
-        gender: true,
-        address: true,
-        emergencyContact: true,
-        medicalAlerts: true,
-      },
-    });
-    await tx.auditEvent.create({
-      data: {
-        actorId: access.userId,
-        branchId,
-        action: "patient.created",
-        subject: "patient",
-        subjectId: patient.id,
-      },
-    });
-    return patient;
+    return createRegisteredPatient(tx, access.userId, branchId, input);
   });
+}
+
+export async function createRegisteredPatient(tx: Prisma.TransactionClient, actorId: string, branchId: string, input: RegisterPatientInput) {
+  const [{ number }] = await tx.$queryRaw<{ number: bigint }[]>`
+    SELECT nextval('patient_number_seq') AS number
+  `;
+  const patientNumber = `ALE-${number.toString().padStart(6, "0")}`;
+  const patient = await tx.patient.create({
+    data: {
+      patientNumber,
+      name: input.name,
+      phone: input.phone,
+      age: input.age ?? null,
+      gender: input.gender ?? null,
+      address: input.address ?? null,
+      emergencyContact: input.emergencyContact ?? null,
+      medicalAlerts: input.medicalAlerts ?? null,
+      registrations: { create: { branchId } },
+    },
+    select: {
+      id: true,
+      patientNumber: true,
+      name: true,
+      phone: true,
+      age: true,
+      gender: true,
+      address: true,
+      emergencyContact: true,
+      medicalAlerts: true,
+    },
+  });
+  await tx.auditEvent.create({
+    data: {
+      actorId,
+      branchId,
+      action: "patient.created",
+      subject: "patient",
+      subjectId: patient.id,
+    },
+  });
+  return patient;
+}
+
+export async function lockPatientPhone(tx: Prisma.TransactionClient, phone: string) {
+  await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${"patient-phone:" + phone}, 0))`;
 }
