@@ -6,7 +6,7 @@ import { AccessError } from "@/data/contracts/access";
 import { loadSystemSettings } from "@/server/settings/settings";
 import type { NoticeItem, NoticeFormInput } from "@/data/contracts/notices";
 
-const NOTICES_FILE = path.join(process.cwd(), "src/data/notices.json");
+const noticesFile = () => process.env.ALE_NOTICES_PATH || path.join(process.cwd(), "src/data/notices.json");
 
 let memoryStore: NoticeItem[] | null = null;
 
@@ -70,10 +70,11 @@ const INITIAL_NOTICES: NoticeItem[] = [
 async function ensureStore(): Promise<NoticeItem[]> {
   if (memoryStore !== null) return memoryStore;
   try {
-    const raw = await fs.readFile(NOTICES_FILE, "utf-8");
+    const raw = await fs.readFile(noticesFile(), "utf-8");
     memoryStore = JSON.parse(raw);
     return memoryStore!;
-  } catch {
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
     memoryStore = [...INITIAL_NOTICES];
     await persist();
     return memoryStore;
@@ -83,10 +84,13 @@ async function ensureStore(): Promise<NoticeItem[]> {
 async function persist(): Promise<void> {
   if (!memoryStore) return;
   try {
-    await fs.mkdir(path.dirname(NOTICES_FILE), { recursive: true });
-    await fs.writeFile(NOTICES_FILE, JSON.stringify(memoryStore, null, 2), "utf-8");
+    await fs.mkdir(path.dirname(noticesFile()), { recursive: true });
+    const temporary = noticesFile() + "." + randomUUID() + ".tmp";
+    await fs.writeFile(temporary, JSON.stringify(memoryStore, null, 2), "utf-8");
+    await fs.rename(temporary, noticesFile());
   } catch (err) {
-    console.error("Failed to persist notices to disk:", err);
+    memoryStore = null;
+    throw err;
   }
 }
 
@@ -148,15 +152,20 @@ export async function listAdminNotices(
   const all = await ensureStore();
   let result = [...all];
 
-  if (branchId && !access.isCentral) {
-    result = result.filter(
-      (n) => n.scope === "GLOBAL" || n.branchId === branchId || n.branchId === access.branchId
-    );
+  const visibleBranch = access.isCentral ? branchId : access.branchId;
+  if (!access.isCentral || visibleBranch) {
+    result = result.filter((n) => n.scope === "GLOBAL" || Boolean(visibleBranch && n.branchId === visibleBranch));
   }
 
   return result.sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
   );
+}
+
+export function checkNoticeScope(access: AccessContext, notice: Pick<NoticeItem, "scope" | "branchId">) {
+  if (!access.isCentral && (!access.branchId || notice.scope !== "BRANCH" || notice.branchId !== access.branchId)) {
+    throw new AccessError(403, "This notice is outside your branch access.");
+  }
 }
 
 export async function createNotice(
@@ -165,6 +174,7 @@ export async function createNotice(
 ): Promise<NoticeItem> {
   checkNoticeAdminPermission(access);
 
+  checkNoticeScope(access, { scope: input.scope, branchId: input.branchId ?? access.branchId });
   let authorName = "Authorized Administrator";
   if (process.env.DATABASE_URL) {
     try {
@@ -218,6 +228,7 @@ export async function updateNotice(
   }
 
   const existing = store[index];
+  checkNoticeScope(access, existing);
   const now = new Date().toISOString();
 
   const updated: NoticeItem = {
@@ -235,6 +246,7 @@ export async function updateNotice(
     updatedAt: now,
   };
 
+  checkNoticeScope(access, updated);
   store[index] = updated;
   await persist();
   return updated;
@@ -251,6 +263,7 @@ export async function deleteNotice(
     throw new Error("Notice not found.");
   }
 
+  checkNoticeScope(access, store[index]);
   store.splice(index, 1);
   await persist();
   return { success: true };

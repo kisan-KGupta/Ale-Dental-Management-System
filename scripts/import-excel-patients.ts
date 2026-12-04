@@ -14,7 +14,7 @@ interface PatientRecordJson {
 }
 
 async function main() {
-  const jsonPath = path.join(process.cwd(), "src/data/fixtures/real-patients.json");
+  const jsonPath = path.join(process.cwd(), "private/imports/real-patients.json");
   if (!fs.existsSync(jsonPath)) {
     throw new Error(`Data file not found at ${jsonPath}`);
   }

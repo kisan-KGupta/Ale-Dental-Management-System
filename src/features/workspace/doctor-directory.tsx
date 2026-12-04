@@ -1,5 +1,6 @@
 "use client";
 
+import { ProfilePdf } from "./profile-pdf";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -312,7 +313,7 @@ export function DoctorDirectoryView({
                 )}
               </div>
 
-              {/* Badges */}
+              <ProfilePdf title={item.fullName} fields={[["Specialty",item.specialty],["Qualifications",item.qualifications],["Registration",item.licenseNumber],["Branches",item.branchNames.join(", ")],["Contact",item.contact]]} />{/* Badges */}
               <div className="doc-badges-row">
                 {item.licenseNumber && (
                   <span className="doc-nmc-badge" title="Nepal Medical Council License">

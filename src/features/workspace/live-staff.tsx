@@ -1,5 +1,6 @@
 "use client";
 
+import { ProfilePdf } from "./profile-pdf";
 import { SavedWorkspaceHeader } from "./saved-workspace-header";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -175,6 +176,7 @@ export function LiveStaff({ roles, branches, initialStaff, currentUserId, naviga
         </div>}
       </section>
       {detail && <section className="live-patients-card live-staff-detail">
+        <ProfilePdf title={detail.staff.name} fields={[["Role",detail.staff.role.name],["Branch",detail.staff.branchName],["Email",detail.staff.email],["Phone",detail.staff.phone],["Designation",detail.staff.profile?.designation],["Specialty",detail.staff.profile?.specialty],["License",detail.staff.profile?.licenseNumber],["Status",detail.staff.active ? "Active" : "Inactive"]]} />
         <h2>{detail.staff.name}</h2><p>{detail.staff.email} · {detail.staff.active ? "Active" : "Inactive"} · {detail.staff.setupStatus.replaceAll("_", " ").toLowerCase()}</p>
         <form onSubmit={(event) => { event.preventDefault(); void saveStaff(); }}>
           <label>Full name<input value={editName} onChange={(event) => setEditName(event.target.value)} required minLength={2} maxLength={80} /></label>

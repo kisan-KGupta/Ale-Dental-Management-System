@@ -44,6 +44,9 @@ export const systemSettingsSchema = z.object({
     defaultTurnaroundHours: z.number().int().min(1).max(168).default(24),
     autoNotifyReceptionOnResult: z.boolean().default(true),
     specimenLabelTubePrint: z.boolean().default(true),
+    signatureImage: z.string().max(350000).regex(/^(?:data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]*={0,2})?$/).default(""),
+    reportFormat: z.enum(["OFFICIAL", "COMPACT"]).default("OFFICIAL"),
+    printHeaderByDefault: z.boolean().default(true),
   }),
   billing: z.object({
     taxRatePercent: z.number().min(0).max(25).default(0),
@@ -173,6 +176,9 @@ export const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
     defaultTurnaroundHours: 24,
     autoNotifyReceptionOnResult: true,
     specimenLabelTubePrint: true,
+    signatureImage: "",
+    reportFormat: "OFFICIAL",
+    printHeaderByDefault: true,
   },
   billing: {
     taxRatePercent: 0,

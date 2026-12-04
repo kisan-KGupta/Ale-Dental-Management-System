@@ -1,5 +1,7 @@
 "use client";
 
+import { maxCardBytes, sampleCardPhoto } from "@/lib/card-image";
+
 import { useState, useRef, useEffect } from "react";
 import QRCode from "qrcode";
 import {
@@ -16,6 +18,7 @@ import {
   QrCode,
   Smartphone,
   ExternalLink,
+  Phone,
 } from "lucide-react";
 import { broadcastDispenseChange } from "./prescription-dispense-notifications";
 import "./doctor-consultation-modal.css";
@@ -45,6 +48,7 @@ export type DoctorConsultationModalProps = {
     branchId: string;
     branchName: string;
     visitId?: string | null;
+    isWalkIn?: boolean;
   };
   activeDoctor: {
     id: string;
@@ -139,6 +143,10 @@ export function DoctorConsultationModal({
   function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > maxCardBytes || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setFormError("Choose a JPEG, PNG or WebP photo up to 3 MB.");
+      return;
+    }
     const reader = new FileReader();
     reader.onload = (event) => {
       const result = event.target?.result as string;
@@ -157,7 +165,7 @@ export function DoctorConsultationModal({
     setMobileUploadLink(uploadUrl);
 
     try {
-      await fetch("/api/card-photos", {
+      const registration = await fetch("/api/card-photos", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -168,9 +176,11 @@ export function DoctorConsultationModal({
           patientName: patient.patientName,
           patientNumber: patient.patientNumber,
           visitId: patient.visitId,
+        appointmentId: patient.isWalkIn ? undefined : patient.id,
         }),
       });
 
+      if (!registration.ok) throw new Error("Upload session unavailable");
       const qr = await QRCode.toDataURL(uploadUrl, {
         width: 240,
         margin: 2,
@@ -210,31 +220,8 @@ export function DoctorConsultationModal({
   }, [qrActive]);
 
   function handleUseSampleCard() {
-    const svg = `
-      <svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420" fill="#f8fafc">
-        <rect width="640" height="420" fill="#ffffff" stroke="#94a3b8" stroke-width="3" rx="10"/>
-        <rect x="0" y="0" width="640" height="60" fill="#162456"/>
-        <text x="25" y="38" font-family="sans-serif" font-size="18" font-weight="bold" fill="#ffffff">ALE DENTAL CLINIC — OPD TREATMENT CARD</text>
-        <text x="530" y="38" font-family="sans-serif" font-size="13" font-weight="bold" fill="#f58220">${patient.patientNumber}</text>
-        <text x="25" y="90" font-family="sans-serif" font-size="13" font-weight="bold" fill="#0f172a">Patient: ${patient.patientName}</text>
-        <text x="360" y="90" font-family="sans-serif" font-size="13" fill="#475569">Age/Sex: ${patient.age || "—"} Y / ${patient.gender || "—"}</text>
-        <text x="25" y="112" font-family="sans-serif" font-size="12" fill="#64748b">Branch: ${patient.branchName} · Phone: ${patient.phone || "—"}</text>
-        <line x1="25" y1="125" x2="615" y2="125" stroke="#cbd5e1" stroke-width="1.5"/>
-        <text x="25" y="152" font-family="sans-serif" font-size="13" font-weight="bold" fill="#1e293b">Clinical Examination &amp; Dental Findings:</text>
-        <text x="25" y="175" font-family="sans-serif" font-size="12" font-style="italic" fill="#334155">• Chief Complaint: Severe dental sensitivity and throbbing pain on chewing.</text>
-        <text x="25" y="196" font-family="sans-serif" font-size="12" font-style="italic" fill="#334155">• Intra-oral Exam: Tooth #46 deep disto-occlusal decay involving pulp. TTP (+ve).</text>
-        <rect x="25" y="225" width="590" height="110" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5" rx="8"/>
-        <text x="38" y="250" font-family="sans-serif" font-size="13" font-weight="bold" fill="#166534">Doctor's Handwritten Prescription (Rx):</text>
-        <text x="38" y="272" font-family="sans-serif" font-size="12" fill="#14532d">1. Amoxicillin 500mg Cap — 1 TDS x 5 days (After food) [15 caps]</text>
-        <text x="38" y="292" font-family="sans-serif" font-size="12" fill="#14532d">2. Metronidazole 400mg Tab — 1 TDS x 5 days (After food) [15 tabs]</text>
-        <text x="38" y="312" font-family="sans-serif" font-size="12" fill="#14532d">3. Ibuprofen + Paracetamol — 1 BD PRN for pain [10 tabs]</text>
-        <text x="25" y="375" font-family="sans-serif" font-size="12" fill="#64748b">Date: ${new Date().toISOString().slice(0, 10)}</text>
-        <text x="420" y="375" font-family="sans-serif" font-size="13" font-weight="bold" fill="#162456">${activeDoctor.name}</text>
-        <text x="420" y="392" font-family="sans-serif" font-size="11" fill="#64748b">${activeDoctor.designation || "Dental Surgeon"}</text>
-      </svg>
-    `;
-    setCardPhotoUrl("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg));
-    setCardPhotoName(`Sample_OPD_Card_${patient.patientNumber.replace(/[\/\\#]/g, "-")}.svg`);
+    setCardPhotoUrl(sampleCardPhoto(patient.patientName, patient.patientNumber));
+    setCardPhotoName("sample-treatment-card.jpg");
   }
 
   async function handleSubmitConsultation() {
@@ -246,9 +233,7 @@ export function DoctorConsultationModal({
 
     setIsSubmitting(true);
     try {
-      if (!patient.visitId) {
-        throw new Error("Active chairside visit required. Please confirm visit attendance first.");
-      }
+
 
       const payload = {
         visitId: patient.visitId,
@@ -355,7 +340,7 @@ export function DoctorConsultationModal({
                   <span className="consult-branch-tag">{patient.branchName}</span>
                 </div>
                 <div className="patient-meta-line">
-                  {patient.phone && <span>📞 {patient.phone}</span>}
+                  {patient.phone && <span><Phone size={12} style={{ display: "inline", verticalAlign: "-2px" }} /> {patient.phone}</span>}
                   {(patient.age || patient.gender) && (
                     <span>· {[patient.age ? `${patient.age} Yrs` : null, patient.gender].filter(Boolean).join(", ")}</span>
                   )}
@@ -388,7 +373,7 @@ export function DoctorConsultationModal({
                       onClick={capturePhotoFromCamera}
                     >
                       <Camera size={16} />
-                      <span>📸 Capture Photo</span>
+                      <span>Capture Photo</span>
                     </button>
                     <button type="button" className="cal-btn-secondary" onClick={stopCamera}>
                       Cancel
@@ -436,7 +421,7 @@ export function DoctorConsultationModal({
               {mobileReceivedNotice && (
                 <div className="mobile-received-banner" role="status">
                   <CheckCircle2 size={16} className="text-emerald" />
-                  <span>✅ Treatment Card photo received from Mobile Phone!</span>
+                  <span>Treatment Card photo received from Mobile Phone</span>
                 </div>
               )}
 
@@ -463,7 +448,7 @@ export function DoctorConsultationModal({
                     <img src={qrDataUrl} alt="Scan QR to upload card photo" className="mobile-qr-img" />
                     <div className="qr-live-pulse-indicator">
                       <span className="pulse-dot green" />
-                      <span>📡 Waiting for photo from mobile phone…</span>
+                      <span>Waiting for photo from mobile phone…</span>
                     </div>
                   </div>
 
@@ -539,7 +524,7 @@ export function DoctorConsultationModal({
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp"
                     capture="environment"
                     style={{ display: "none" }}
                     onChange={handleFileUpload}

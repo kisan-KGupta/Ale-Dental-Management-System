@@ -1,3 +1,4 @@
+import { addMissingLabTests } from "@/server/lab/branch-price-list";
 import { z } from "zod";
 import { prisma } from "@/server/db/prisma";
 import { AccessError, type AccessContext } from "@/server/access/access";
@@ -21,6 +22,7 @@ export async function saveBranch(access: AccessContext, input: z.infer<typeof br
       if (!result.count) throw new SchedulingError("Branch changed. Refresh before saving.", 409);
     } else if (await tx.branch.findUnique({ where: { code: data.code } })) throw new SchedulingError("Branch code already exists.", 409);
     const branch = id ? await tx.branch.findUniqueOrThrow({ where: { id } }) : await tx.branch.create({ data });
+    if (!id) await addMissingLabTests(tx, branch.id);
     await tx.auditEvent.create({ data: { actorId: access.userId, branchId: branch.id, subject: "branch", subjectId: branch.id, action: id ? "branch.updated" : "branch.created" } });
     return branch;
   });

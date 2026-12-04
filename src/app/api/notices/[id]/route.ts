@@ -1,6 +1,7 @@
+import { errorResponse } from "@/server/http/errors";
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
-import { requireAccess, AccessError } from "@/server/access/access";
+import { requireAccess } from "@/server/access/access";
 import {
   updateNotice,
   deleteNotice,
@@ -27,13 +28,7 @@ export async function PATCH(
     const updated = await updateNotice(access, id, parsed.data);
     return NextResponse.json({ notice: updated });
   } catch (error) {
-    if (error instanceof AccessError) {
-      return NextResponse.json({ error: error.message }, { status: error.status });
-    }
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Internal Server Error" },
-      { status: 500 }
-    );
+    return errorResponse(error);
   }
 }
 
@@ -48,12 +43,6 @@ export async function DELETE(
     const res = await deleteNotice(access, id);
     return NextResponse.json(res);
   } catch (error) {
-    if (error instanceof AccessError) {
-      return NextResponse.json({ error: error.message }, { status: error.status });
-    }
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Internal Server Error" },
-      { status: 500 }
-    );
+    return errorResponse(error);
   }
 }

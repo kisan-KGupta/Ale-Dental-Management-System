@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { type ReactNode } from "react";
 import { Icon } from "@/components/ui/icon";
 
@@ -43,20 +42,15 @@ export function HeroSection({ children }: { children: ReactNode }) {
           <div className="hero-cerec-card">
             <div className="hero-cerec-media">
               <Image
-                src="/brand/cerec-hero.jpg"
-                alt="CEREC digital CAD/CAM restorative dentistry workflow at Ale Dental"
-                width={800}
-                height={520}
+                src="/brand/cerec-equipment.jpg"
+                alt="CEREC Primemill, SpeedFire furnace and digital scanning workstation"
+                width={1600}
+                height={900}
                 sizes="(max-width: 760px) 100vw, 560px"
                 loading="eager"
                 className="hero-cerec-image"
                 draggable={false}
               />
-              <div className="hero-cerec-media-overlay" />
-              <div className="hero-cerec-live-pill">
-                <span className="live-pill-dot" />
-                <span>CEREC CAD/CAM SYSTEM · BUTWAL</span>
-              </div>
             </div>
 
             <div className="hero-cerec-info">

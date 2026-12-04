@@ -1,3 +1,6 @@
+import { cbcNames } from "@/lib/cbc-report";
+import { officialReportTests } from "./official-report-template";
+import { labFlag } from "@/lib/lab-flag";
 import { createHash, randomUUID } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import { z } from "zod";
@@ -27,8 +30,11 @@ export const labResultSchema = z.object({
   method: nullableText(120), notes: nullableText(2000),
 }).strict();
 
-function requirePermission(access: AccessContext, permission: string) {
-  if (!access.permissions.has(permission)) throw new AccessError(403, "This lab action is not permitted.");
+function requirePermission(access: AccessContext, permission: string | string[]) {
+  const list = Array.isArray(permission) ? permission : [permission];
+  if (!list.some((p) => access.permissions.has(p))) {
+    throw new AccessError(403, "This lab action is not permitted.");
+  }
 }
 function requireBranch(access: AccessContext, branchId: string) {
   if (access.branchId && access.branchId !== branchId) throw new AccessError(403, "This branch is outside your access.");
@@ -78,8 +84,8 @@ export async function labOrderOptions(access: AccessContext, branchId: string) {
   const [registrations, doctors, tests, panels] = await Promise.all([
     prisma.branchPatient.findMany({ where: { branchId, patient: { active: true } }, select: { patient: { select: { id: true, name: true, patientNumber: true } }, registerNumber: true }, orderBy: { registeredAt: "desc" }, take: 200 }),
     prisma.staffProfile.findMany({ where: { branchId, active: true, user: { active: true, role: { code: { in: ["DENTIST", "DOCTOR", "SUPER_ADMIN"] } } } }, select: { id: true, user: { select: { name: true } } }, orderBy: { user: { name: "asc" } } }),
-    prisma.labTest.findMany({ where: { branchId, active: true }, select: { id: true, name: true, code: true, department: true, pricePaisa: true }, orderBy: [{ department: "asc" }, { name: "asc" }], take: 500 }),
-    prisma.labPanel.findMany({ where: { branchId, active: true }, include: { tests: { select: { labTestId: true } } }, orderBy: { name: "asc" }, take: 100 }),
+    prisma.labTest.findMany({ where: { branchId, active: true }, select: { id: true, name: true, code: true, department: true, pricePaisa: true }, orderBy: [{ department: "asc" }, { name: "asc" }] }),
+    prisma.labPanel.findMany({ where: { branchId, active: true }, include: { tests: { select: { labTestId: true } } }, orderBy: { name: "asc" } }),
   ]);
   return { branch, patients: registrations.map(row => ({ ...row.patient, registerNumber: row.registerNumber })),
     doctors: doctors.map(row => ({ id: row.id, name: row.user.name })),
@@ -96,6 +102,25 @@ export async function listLabOrders(access: AccessContext, branchId?: string, pa
   return rows.map(serialize);
 }
 
+const printableOrders = {
+  status: { in: ["RESULTS_ENTERED", "VERIFIED", "RELEASED"] },
+  items: { some: {}, every: { results: { some: {} } } },
+} satisfies Prisma.LabOrderWhereInput;
+
+export async function listPrintableOrders(access: AccessContext, branchId: string, search: string, page: number) {
+  requirePermission(access, "lab.read");
+  requireBranch(access, branchId);
+  const contains = { contains: search, mode: "insensitive" as const };
+  return prisma.labOrder.findMany({
+    where: { ...printableOrders, branchId, ...(search && { OR: [
+      { reference: contains }, { registration: { patient: { name: contains } } },
+      { registration: { patient: { patientNumber: contains } } },
+    ] }) },
+    select: { id: true, reference: true, requestedAt: true, registration: { select: { patient: { select: { name: true, patientNumber: true } } } } },
+    orderBy: [{ requestedAt: "desc" }, { id: "desc" }], skip: (page-1)*50, take: 51,
+  });
+}
+
 export async function readLabOrder(access: AccessContext, orderId: string) {
   requirePermission(access, "lab.read");
   const row = await prisma.labOrder.findUnique({ where: { id: orderId }, include: detailInclude });
@@ -107,8 +132,8 @@ export async function readLabOrder(access: AccessContext, orderId: string) {
 export async function resolveLabReportQr(access: AccessContext, token: string) {
   requirePermission(access, "lab.read");
   if (!/^[a-f0-9]{64}$/.test(token)) throw new LabOrderError("Report not found.", 404);
-  const row = await prisma.labOrder.findUnique({ where: { qrToken: token }, select: { id: true, branchId: true, status: true } });
-  if (!row || row.status !== "RELEASED") throw new LabOrderError("Released report not found.", 404);
+  const row = await prisma.labOrder.findFirst({ where: { qrToken: token, ...printableOrders }, select: { id: true, branchId: true, status: true } });
+  if (!row) throw new LabOrderError("Released report not found.", 404);
   requireBranch(access, row.branchId);
   await prisma.auditEvent.create({ data: { actorId: access.userId, branchId: row.branchId, action: "lab.report_qr_opened", subject: "lab-order", subjectId: row.id } });
   return row.id;
@@ -126,24 +151,28 @@ export async function createLabOrder(access: AccessContext, input: z.infer<typeo
   if (new Set(input.testIds).size !== input.testIds.length || new Set(input.panelIds).size !== input.panelIds.length) throw new LabOrderError("Select each test or panel once.");
   try {
     const orderId = await prisma.$transaction(async tx => {
+      const legacyCBC = input.testIds.length ? await tx.labTest.findMany({ where: { id: { in: input.testIds }, branchId: input.branchId, active: true, name: { in: cbcNames, mode: "insensitive" } }, select: { id: true } }) : [];
+      const standaloneIds = input.testIds.filter(id => !legacyCBC.some(test => test.id === id));
       const [branch, registration, doctor, visit, panels] = await Promise.all([
         tx.branch.findFirst({ where: { id: input.branchId, active: true } }),
         tx.branchPatient.findUnique({ where: { branchId_patientId: { branchId: input.branchId, patientId: input.patientId } }, include: { patient: { select: { active: true } } } }),
         tx.staffProfile.findUnique({ where: { id: input.referringDoctorId }, include: { user: { include: { role: true } } } }),
         input.visitId ? tx.visit.findUnique({ where: { id: input.visitId } }) : Promise.resolve(null),
-        tx.labPanel.findMany({ where: { id: { in: input.panelIds }, branchId: input.branchId, active: true }, orderBy: { id: "asc" }, include: { tests: { orderBy: [{ position: "asc" }, { labTestId: "asc" }] } } }),
+        tx.labPanel.findMany({ where: { OR: [{ id: { in: input.panelIds } }, ...(legacyCBC.length ? [{ name: "CBC" }] : [])], branchId: input.branchId, active: true }, orderBy: { id: "asc" }, include: { tests: { orderBy: [{ position: "asc" }, { labTestId: "asc" }] } } }),
       ]);
       if (!branch || !registration?.patient.active) throw new LabOrderError("Choose an active patient registered at this branch.", 404);
       if (!doctor || !doctor.active || !doctor.user.active || !["DENTIST", "DOCTOR", "SUPER_ADMIN"].includes(doctor.user.role.code) || doctor.branchId !== input.branchId) throw new LabOrderError("Choose an active dentist or doctor at this branch.");
       if (input.visitId && (!visit || visit.branchId !== input.branchId || visit.patientId !== input.patientId || visit.doctorId !== doctor.id)) throw new LabOrderError("The visit does not match this patient, branch and dentist.");
-      if (panels.length !== input.panelIds.length || panels.some(panel => !panel.tests.length)) throw new LabOrderError("Choose configured active panels.");
+      if (legacyCBC.length && !panels.some(panel => panel.name === "CBC")) throw new LabOrderError("Install the official CBC panel in System Settings before ordering this test.");
+      if (input.panelIds.some(id => !panels.some(panel => panel.id === id)) || panels.some(panel => !panel.tests.length)) throw new LabOrderError("Choose configured active panels.");
       const sections = new Map<string, { panelHeading: string; subheading: string | null }>();
-      for (const panel of panels) {
+      const cbc = panels.find(panel => panel.name === "CBC");
+      for (const panel of cbc ? [cbc, ...panels.filter(panel => panel !== cbc)] : panels) {
         for (const member of panel.tests) {
           if (!sections.has(member.labTestId)) sections.set(member.labTestId, { panelHeading: panel.name, subheading: member.subheading });
         }
       }
-      const testIds = [...new Set([...sections.keys(), ...input.testIds])];
+      const testIds = [...new Set([...sections.keys(), ...standaloneIds])];
       if (!testIds.length || testIds.length > 50) throw new LabOrderError("Choose between one and fifty tests.");
       const tests = await tx.labTest.findMany({ where: { id: { in: testIds }, branchId: input.branchId, active: true } });
       if (tests.length !== testIds.length) throw new LabOrderError("A selected test is inactive or outside this branch.");
@@ -154,10 +183,16 @@ export async function createLabOrder(access: AccessContext, input: z.infer<typeo
         plannedCollectionDate: input.plannedCollectionDate ? new Date(`${input.plannedCollectionDate}T00:00:00Z`) : null,
         notes: input.notes || null,
       } });
-      await tx.labOrderItem.createMany({ data: tests.map(test => ({ orderId: order.id, branchId: input.branchId, labTestId: test.id,
+      await tx.labOrderItem.createMany({ data: tests.map(test => {
+        const template = sections.get(test.id)?.panelHeading === "CBC" ? officialReportTests.find(item => item.name === test.name) : undefined;
+        const unit = test.unit || template?.unit || null;
+        const range = test.referenceRange || (unit === (template?.unit ?? null) ? template?.referenceRange : null);
+        return { orderId: order.id, branchId: input.branchId, labTestId: test.id,
+        panelBillingRole: sections.get(test.id)?.panelHeading === "CBC" ? (test.id === cbc?.tests[0]?.labTestId ? "CHARGE" : "INCLUDED") : null,
         position: testIds.indexOf(test.id), ...sections.get(test.id),
         testCode: test.code, testName: test.name, department: test.department,
-        sampleType: test.sampleType, unit: test.unit, method: test.method, referenceRange: test.referenceRange })) });
+        sampleType: test.sampleType, unit, method: test.method, referenceRange: range };
+      }) });
       await tx.labOrderEvent.create({ data: { orderId: order.id, branchId: order.branchId, actorId: access.userId, toStatus: "REQUESTED" } });
       await tx.auditEvent.create({ data: { actorId: access.userId, branchId: order.branchId, action: "lab.order_created", subject: "lab-order", subjectId: order.id } });
       return order.id;
@@ -184,7 +219,7 @@ const transitions = {
 } as const;
 
 export async function changeLabStatus(access: AccessContext, orderId: string, input: z.infer<typeof labStatusSchema>) {
-  requirePermission(access, input.status === "VERIFIED" || input.status === "RELEASED" ? "lab.verify" : input.status === "SAMPLE_COLLECTED" ? "lab.collect" : input.status === "CANCELLED" ? "lab.order" : "lab.result");
+  requirePermission(access, input.status === "VERIFIED" ? "lab.verify" : input.status === "RELEASED" ? ["lab.result", "lab.write", "lab.verify"] : input.status === "SAMPLE_COLLECTED" ? "lab.collect" : input.status === "CANCELLED" ? "lab.order" : ["lab.result", "lab.write"]);
   await prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT id FROM "LabOrder" WHERE id = ${orderId} FOR UPDATE`;
     const current = await tx.labOrder.findUnique({ where: { id: orderId }, include: { items: { include: { results: { select: { id: true }, take: 1 }, invoiceLine: { select: { id: true } } } } } });
@@ -192,15 +227,14 @@ export async function changeLabStatus(access: AccessContext, orderId: string, in
     requireBranch(access, current.branchId);
     if (!(transitions[current.status] as readonly string[]).includes(input.status)) throw new LabOrderError("This lab status change is not allowed.", 409);
     if (input.status === "CANCELLED" && current.items.some(item => item.invoiceLine)) throw new LabOrderError("An invoiced order cannot be cancelled without an approved correction and refund process.", 409);
-    if ((input.status === "RESULTS_ENTERED" || input.status === "VERIFIED" || input.status === "RELEASED") && current.items.some(item => !item.results.length)) throw new LabOrderError("Enter a result for every requested test first.", 409);
+    if ((input.status === "RESULTS_ENTERED" || input.status === "VERIFIED" || input.status === "RELEASED") && (!current.items.length || current.items.some(item => !item.results.length))) throw new LabOrderError("Enter a result for every requested test first.", 409);
     const now = new Date();
     const collectedAt = input.status === "SAMPLE_COLLECTED" || (input.status === "IN_PROGRESS" && !current.collectedAt) ? input.collectedAt ? new Date(input.collectedAt) : now : null;
     if (collectedAt && collectedAt > now) throw new LabOrderError("Collection time cannot be in the future.");
-    const needsAutoVerify = (input.status === "RELEASED" && !current.verifiedAt);
     await tx.labOrder.update({ where: { id: orderId }, data: { status: input.status,
       ...(collectedAt ? { collectedAt, collectedById: access.userId, sampleType: input.sampleType || current.sampleType } : {}),
-      ...(input.status === "VERIFIED" || needsAutoVerify ? { verifiedAt: now, verifierId: access.userId, reportNotes: input.reportNotes || null } : {}),
-      ...(input.status === "RELEASED" ? { releasedAt: now } : {}),
+      ...(input.status === "VERIFIED" ? { verifiedAt: now, verifierId: access.userId, reportNotes: input.reportNotes || null } : {}),
+      ...(input.status === "RELEASED" ? { releasedAt: now, ...(input.reportNotes && { reportNotes: input.reportNotes }) } : {}),
     } });
     await tx.labOrderEvent.create({ data: { orderId, branchId: current.branchId, actorId: access.userId, fromStatus: current.status, toStatus: input.status } });
     await tx.auditEvent.create({ data: { actorId: access.userId, branchId: current.branchId, action: `lab.${input.status.toLowerCase()}`, subject: "lab-order", subjectId: orderId } });
@@ -209,7 +243,7 @@ export async function changeLabStatus(access: AccessContext, orderId: string, in
 }
 
 export async function recordLabResult(access: AccessContext, orderId: string, input: z.infer<typeof labResultSchema>) {
-  requirePermission(access, "lab.result");
+  requirePermission(access, ["lab.result", "lab.write"]);
   await prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT id FROM "LabOrder" WHERE id = ${orderId} FOR UPDATE`;
     const order = await tx.labOrder.findUnique({ where: { id: orderId }, select: { branchId: true, status: true } });
@@ -222,9 +256,10 @@ export async function recordLabResult(access: AccessContext, orderId: string, in
     }
     const item = await tx.labOrderItem.findFirst({ where: { id: input.itemId, orderId, branchId: order.branchId }, include: { results: { orderBy: { revision: "desc" }, take: 1 } } });
     if (!item) throw new LabOrderError("Test item not found on this order.", 404);
+    const range = input.referenceRange ?? item.results[0]?.referenceRange ?? item.referenceRange;
     const result = await tx.labResultEntry.create({ data: { itemId: item.id, revision: (item.results[0]?.revision ?? 0) + 1,
-      value: input.value, unit: input.unit || item.unit, referenceRange: input.referenceRange || item.referenceRange,
-      flag: input.flag ?? null, method: input.method || item.method, notes: input.notes || null, enteredById: access.userId } });
+      value: input.value, unit: input.unit || item.unit, referenceRange: range,
+      flag: input.flag ?? labFlag(input.value, range), method: input.method || item.method, notes: input.notes || null, enteredById: access.userId } });
     await tx.auditEvent.create({ data: { actorId: access.userId, branchId: order.branchId, action: "lab.result_entered", subject: "lab-result", subjectId: result.id } });
   });
   return readLabOrder(access, orderId);

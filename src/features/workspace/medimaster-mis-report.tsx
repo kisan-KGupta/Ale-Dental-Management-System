@@ -1,5 +1,7 @@
 "use client";
 
+import { csvCell } from "@/lib/csv";
+
 import React, { useState, useMemo } from "react";
 import {
   FileText,
@@ -272,7 +274,7 @@ export function MediMasterMisReport({
     for (const group of groupedData) {
       for (const cat of group.categories) {
         for (const item of cat.items) {
-          csv += `"${group.partnerName}","${cat.categoryName}","${item.product}",${item.rate.toFixed(2)},${item.testsCount},${item.qty.toFixed(2)},${item.amount.toFixed(2)},${item.discount.toFixed(2)},${item.netAmount.toFixed(2)},${item.receipt.toFixed(2)},"${item.paymentMode}"\n`;
+          csv += `${csvCell(group.partnerName)},${csvCell(cat.categoryName)},${csvCell(item.product)},${item.rate.toFixed(2)},${item.testsCount},${item.qty.toFixed(2)},${item.amount.toFixed(2)},${item.discount.toFixed(2)},${item.netAmount.toFixed(2)},${item.receipt.toFixed(2)},${csvCell(item.paymentMode)}\n`;
         }
       }
     }

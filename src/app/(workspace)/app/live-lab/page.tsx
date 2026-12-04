@@ -67,7 +67,7 @@ export default async function LabPage({
   return (
     <UnifiedWorkspaceShell
       title="Lab"
-      subtitle="Complete dental laboratory management: orders, sample collection, result entry, verification, released reports, and tests catalogue."
+      subtitle="Complete dental laboratory management: orders, sample collection, result entry, lab report printing, and tests catalogue."
       breadcrumb={[{ label: "Diagnostics & Lab", href: "/app/live-lab" }]}
       permissions={[...access.permissions]}
       branches={branches}

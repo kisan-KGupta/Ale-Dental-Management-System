@@ -30,10 +30,32 @@ export interface SendPatientNotificationModalProps {
   branchId?: string;
   defaultChannel?: NotificationChannel;
   defaultTemplate?: NotificationTemplateType;
+  followUpDate?: string | null;
   relatedType?: "appointment" | "visit" | "labOrder" | "invoice" | "prescription" | "general";
   relatedId?: string | null;
   onClose: () => void;
   onSuccess?: () => void;
+}
+
+function notificationTemplate(type: NotificationTemplateType, name: string, followUpDate?: string | null) {
+    const pName = name || "Valued Patient";
+    switch (type) {
+      case "APPOINTMENT_REMINDER":
+        return { subject: "Dental Appointment Reminder — Ale Dental", message: `Namaste ${pName}, this is a reminder for your upcoming appointment at Ale Dental. Please arrive 10 minutes early. For inquiries, call 071-540123.` };
+      case "LAB_READY":
+        return { subject: "Laboratory Test Results Ready — Ale Dental", message: `Namaste ${pName}, your dental laboratory test reports are ready for review at Ale Dental. You may collect your printed report at the reception or discuss with your doctor.` };
+      case "PRESCRIPTION_READY":
+        return { subject: "Prescription & Treatment Update — Ale Dental", message: `Namaste ${pName}, your prescription from your recent dental consultation has been updated. Please adhere to the instructions provided by your dental doctor.` };
+      case "BILL_RECEIPT":
+        return { subject: "Invoice / Receipt Notice — Ale Dental", message: `Namaste ${pName}, your payment invoice for your dental visit at Ale Dental has been settled. Thank you for choosing Ale Dental for your oral healthcare.` };
+      case "FOLLOW_UP":
+        return { subject: "Follow-up Dental Care — Ale Dental", message: followUpDate
+          ? `Namaste ${pName}, this is a reminder for your follow-up at Ale Dental on ${followUpDate}. Please contact the clinic if you need to reschedule.`
+          : `Namaste ${pName}, please contact Ale Dental to arrange your follow-up visit.` };
+      case "GENERAL":
+      default:
+        return { subject: "Notification from Ale Dental", message: `Namaste ${pName}, message from Ale Dental: ` };
+    }
 }
 
 export function SendPatientNotificationModal({
@@ -41,6 +63,7 @@ export function SendPatientNotificationModal({
   branchId = "B1",
   defaultChannel = "SMS",
   defaultTemplate = "GENERAL",
+  followUpDate,
   relatedType = "general",
   relatedId = null,
   onClose,
@@ -48,74 +71,26 @@ export function SendPatientNotificationModal({
 }: SendPatientNotificationModalProps) {
   const [channel, setChannel] = useState<NotificationChannel>(defaultChannel);
   const [templateType, setTemplateType] = useState<NotificationTemplateType>(defaultTemplate);
-  const [recipient, setRecipient] = useState<string>("");
-  const [subject, setSubject] = useState<string>("");
-  const [message, setMessage] = useState<string>("");
+  const [recipient, setRecipient] = useState<string>(defaultChannel === "EMAIL" ? patient.email || "" : patient.phone || "");
+  const [subject, setSubject] = useState(() => notificationTemplate(defaultTemplate, patient.name).subject);
+  const [message, setMessage] = useState(() => notificationTemplate(defaultTemplate, patient.name, followUpDate).message);
   const [simulateFailure, setSimulateFailure] = useState<boolean>(false);
   const [busy, setBusy] = useState<boolean>(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [history, setHistory] = useState<PatientNotificationRecord[]>([]);
   const [loadingHistory, setLoadingHistory] = useState<boolean>(true);
 
-  // Set recipient based on selected channel
-  useEffect(() => {
-    if (channel === "EMAIL") {
-      setRecipient(patient.email || "");
-      if (!subject) setSubject(`Update from Ale Dental: ${templateType.replace("_", " ")}`);
-    } else {
-      setRecipient(patient.phone || "");
-    }
-  }, [channel, patient.email, patient.phone, templateType, subject]);
+  function changeChannel(next: NotificationChannel) {
+    setChannel(next);
+    setRecipient(next === "EMAIL" ? patient.email || "" : patient.phone || "");
+  }
 
-  // Set message templates
-  const applyTemplate = (type: NotificationTemplateType) => {
+  function applyTemplate(type: NotificationTemplateType) {
+    const template = notificationTemplate(type, patient.name, followUpDate);
     setTemplateType(type);
-    const pName = patient.name || "Valued Patient";
-    switch (type) {
-      case "APPOINTMENT_REMINDER":
-        setSubject("Dental Appointment Reminder — Ale Dental");
-        setMessage(
-          `Namaste ${pName}, this is a reminder for your upcoming appointment at Ale Dental. Please arrive 10 minutes early. For inquiries, call 071-540123.`
-        );
-        break;
-      case "LAB_READY":
-        setSubject("Laboratory Test Results Ready — Ale Dental");
-        setMessage(
-          `Namaste ${pName}, your dental laboratory test reports are ready for review at Ale Dental. You may collect your printed report at the reception or discuss with your doctor.`
-        );
-        break;
-      case "PRESCRIPTION_READY":
-        setSubject("Prescription & Treatment Update — Ale Dental");
-        setMessage(
-          `Namaste ${pName}, your prescription from your recent dental consultation has been updated. Please adhere to the instructions provided by your dental doctor.`
-        );
-        break;
-      case "BILL_RECEIPT":
-        setSubject("Invoice / Receipt Notice — Ale Dental");
-        setMessage(
-          `Namaste ${pName}, your payment invoice for your dental visit at Ale Dental has been settled. Thank you for choosing Ale Dental for your oral healthcare.`
-        );
-        break;
-      case "FOLLOW_UP":
-        setSubject("Follow-up Dental Care — Ale Dental");
-        setMessage(
-          `Namaste ${pName}, we hope you are recovering well from your recent dental procedure. Please feel free to reach out to Ale Dental if you have any questions or require a check-up.`
-        );
-        break;
-      case "GENERAL":
-      default:
-        setSubject("Notification from Ale Dental");
-        setMessage(
-          `Namaste ${pName}, message from Ale Dental: `
-        );
-        break;
-    }
-  };
-
-  // Load template on mount
-  useEffect(() => {
-    applyTemplate(defaultTemplate);
-  }, [defaultTemplate]);
+    setSubject(template.subject);
+    setMessage(template.message);
+  }
 
   // Fetch patient notification history
   useEffect(() => {
@@ -180,7 +155,7 @@ export function SendPatientNotificationModal({
       if (sentRecord.status === "SENT") {
         setFeedback({
           type: "success",
-          text: `Notification successfully sent via ${channel} to ${recipient}!`,
+          text: `Simulated ${channel} notification recorded for ${recipient}.`,
         });
         if (onSuccess) onSuccess();
       } else {
@@ -248,7 +223,7 @@ export function SendPatientNotificationModal({
               <button
                 type="button"
                 className={`spn-channel-btn spn-sms ${channel === "SMS" ? "active" : ""}`}
-                onClick={() => setChannel("SMS")}
+                onClick={() => changeChannel("SMS")}
               >
                 <Phone size={20} />
                 <span>SMS</span>
@@ -256,7 +231,7 @@ export function SendPatientNotificationModal({
               <button
                 type="button"
                 className={`spn-channel-btn spn-whatsapp ${channel === "WHATSAPP" ? "active" : ""}`}
-                onClick={() => setChannel("WHATSAPP")}
+                onClick={() => changeChannel("WHATSAPP")}
               >
                 <MessageCircle size={20} />
                 <span>WhatsApp</span>
@@ -264,7 +239,7 @@ export function SendPatientNotificationModal({
               <button
                 type="button"
                 className={`spn-channel-btn spn-email ${channel === "EMAIL" ? "active" : ""}`}
-                onClick={() => setChannel("EMAIL")}
+                onClick={() => changeChannel("EMAIL")}
               >
                 <Mail size={20} />
                 <span>Email</span>
@@ -435,7 +410,7 @@ export function SendPatientNotificationModal({
               </button>
               <button type="submit" className="spn-btn-send" disabled={busy || !recipient.trim() || !message.trim()}>
                 <Send size={16} />
-                {busy ? "Sending..." : `Send ${channel}`}
+                {busy ? "Recording…" : `Simulate ${channel}`}
               </button>
             </div>
           </div>

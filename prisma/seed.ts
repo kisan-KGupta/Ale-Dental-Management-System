@@ -1,3 +1,4 @@
+import { addMissingLabTests } from "../src/server/lab/branch-price-list";
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
@@ -251,6 +252,9 @@ async function main() {
     "Seeded synthetic branches, dentists, patients, roles, and prices.",
   );
   await seedClientFoundation(prisma);
+  for (const branch of await prisma.branch.findMany({ select: { id: true } })) {
+    await addMissingLabTests(prisma, branch.id);
+  }
 }
 
 main()

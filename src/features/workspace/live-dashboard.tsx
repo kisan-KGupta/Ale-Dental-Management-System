@@ -5,6 +5,7 @@ import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import {
   Activity,
+  ArrowRight,
   ArrowUpRight,
   BarChart3,
   Building2,
@@ -12,17 +13,19 @@ import {
   CalendarPlus,
   CheckCircle2,
   ChevronDown,
+  Clock,
   CreditCard,
   FlaskConical,
+  Image as ImageIcon,
+  ImageOff,
+  Pill,
   ReceiptText,
+  RefreshCw,
   Stethoscope,
   UserPlus,
   Users,
   Wallet,
   Zap,
-  Pill,
-  Image as ImageIcon,
-  RefreshCw,
 } from "lucide-react";
 import { adToBs } from "@/lib/bikram-sambat";
 import { AppointmentRequestInbox } from "./appointment-requests";
@@ -670,8 +673,100 @@ export function LiveDashboard({
               </section>
             )}
 
-            {/* OPERATIONS: TODAY'S APPOINTMENTS & WORK ATTENTION */}
-            <div className="dashboard-operations">
+            {/* OPERATIONS: TODAY'S APPOINTMENTS, WORK ATTENTION & PHARMACY QUEUE */}
+            <div className="dashboard-operations-stack">
+              <div className="dashboard-operations">
+                {/* TODAY'S APPOINTMENTS TABLE */}
+                <section className="ws-panel dashboard-appointments-panel" aria-labelledby="today-appointments-title">
+                  <div className="ws-panel-head">
+                    <div>
+                      <h2 id="today-appointments-title">Today&apos;s Appointments</h2>
+                      <p>Up to ten saved appointments for {scopeName.toLowerCase()}.</p>
+                    </div>
+                    {allowed.has("appointments.read") && (
+                      <Link className="text-link" href={scopedHref("/app/live-appointments")}>
+                        Open schedule <ArrowUpRight size={14} />
+                      </Link>
+                    )}
+                  </div>
+                  <div className="ws-table-responsive-wrap dashboard-table-scroll">
+                    <table className="ws-table-responsive dashboard-appointments-table">
+                      <thead>
+                        <tr>
+                          <th>Time</th>
+                          <th>Patient</th>
+                          <th>Dentist &amp; Branch</th>
+                          <th>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {summary.appointments.map((appointment) => (
+                          <tr key={appointment.id}>
+                            <td data-label="Time" className="appt-time-cell">
+                              <strong>{appointment.startTime}&ndash;{appointment.endTime}</strong>
+                              <small>{appointment.serviceName ?? "General consultation"}</small>
+                            </td>
+                            <td data-label="Patient">
+                              <strong>{appointment.patientName}</strong>
+                              <small>{appointment.patientNumber}</small>
+                            </td>
+                            <td data-label="Dentist">
+                              <strong>{appointment.doctorName}</strong>
+                              <small>{appointment.branchName}</small>
+                            </td>
+                            <td data-label="Status">
+                              <Status value={appointment.status} />
+                            </td>
+                          </tr>
+                        ))}
+                        {summary.appointments.length === 0 && (
+                          <tr className="live-dashboard-empty-row">
+                            <td colSpan={4}>
+                              <div className="live-dashboard-empty">
+                                <CalendarDays size={22} />
+                                <strong>No appointments for this date.</strong>
+                                <span>Saved bookings will appear here.</span>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+
+                {/* TASKS NEEDING ATTENTION */}
+                <section className="ws-panel dashboard-tasks" aria-labelledby="dashboard-tasks-heading">
+                  <div className="ws-panel-head">
+                    <div>
+                      <h2 id="dashboard-tasks-heading">Work Needing Attention</h2>
+                      <p>Open the relevant saved clinic workflow.</p>
+                    </div>
+                  </div>
+                  {allowed.has("lab.read") && (
+                    <Link href={scopedHref("/app/live-lab")}>
+                      <FlaskConical size={17} />
+                      <span>{summary.counts.pendingLabOrders} open lab orders</span>
+                      <ArrowUpRight size={15} />
+                    </Link>
+                  )}
+                  {allowed.has("appointments.read") && (
+                    <Link href={scopedHref("/app/live-appointments")}>
+                      <CalendarDays size={17} />
+                      <span>{summary.counts.pendingAppointments} confirmed appointments</span>
+                      <ArrowUpRight size={15} />
+                    </Link>
+                  )}
+                  {summary.finance && (
+                    <Link href={scopedHref("/app/live-billing")}>
+                      <ReceiptText size={17} />
+                      <span>{money(summary.finance.outstandingPaisa)} outstanding</span>
+                      <ArrowUpRight size={15} />
+                    </Link>
+                  )}
+                </section>
+              </div>
+
               {/* MEDICINE DISPENSING & PHARMACY QUEUE (RECEPTION DESK) */}
               <section className="ws-panel dashboard-dispense-panel" aria-labelledby="dispense-queue-title">
                 <div className="ws-panel-head">
@@ -685,13 +780,13 @@ export function LiveDashboard({
                         )}
                       </h2>
                       <p>
-                        Prescriptions submitted by doctors with physical treatment card photos. Review card and hand medicines to patient.
+                        Prescriptions submitted by doctors with physical treatment card photos. Review card and dispense medicines.
                       </p>
                     </div>
                   </div>
                   <button
                     type="button"
-                    className="refresh-dispense-btn"
+                    className="ws-btn ws-btn-secondary refresh-dispense-btn"
                     onClick={refreshDispense}
                     title="Refresh dispensing queue"
                   >
@@ -703,179 +798,177 @@ export function LiveDashboard({
                 {dispenseItems.length === 0 ? (
                   <p className="live-dashboard-empty">No prescriptions issued today.</p>
                 ) : (
-                  <div className="ws-table-wrap">
-                    <table className="ws-table">
-                      <thead>
-                        <tr>
-                          <th>Patient</th>
-                          <th>Prescribing Doctor</th>
-                          <th>Card Photo</th>
-                          <th>Medicines Prescribed</th>
-                          <th>Status</th>
-                          <th style={{ textAlign: "right" }}>Reception Action</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {dispenseItems.map((item) => (
-                          <tr key={item.id}>
-                            <td data-label="Patient">
+                  <>
+                    <div className="ws-table-responsive-wrap dashboard-table-scroll dispense-desktop-table">
+                      <table className="ws-table-responsive dispense-queue-table">
+                        <thead>
+                          <tr>
+                            <th>Patient</th>
+                            <th>Prescribing Doctor</th>
+                            <th>Prescription / Card</th>
+                            <th>Medicines</th>
+                            <th>Status</th>
+                            <th style={{ textAlign: "right" }}>Action</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {dispenseItems.map((item) => (
+                            <tr key={item.id}>
+                              <td data-label="Patient">
+                                <strong>{item.patientName}</strong>
+                                <small>{item.patientNumber}</small>
+                              </td>
+                              <td data-label="Doctor">
+                                <strong>{item.doctorName}</strong>
+                                <small>{new Date(item.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</small>
+                              </td>
+                              <td data-label="Prescription">
+                                {item.cardPhotoUrl ? (
+                                  <button
+                                    type="button"
+                                    className="table-card-photo-btn"
+                                    onClick={() => setActiveDispenseItem(item)}
+                                    title="Open prescription card photo"
+                                  >
+                                    <ImageIcon size={13} />
+                                    <span>Card Photo Available</span>
+                                  </button>
+                                ) : (
+                                  <span className="table-no-photo-label">
+                                    <ImageOff size={13} />
+                                    <span>No Card Photo</span>
+                                  </span>
+                                )}
+                              </td>
+                              <td data-label="Medicines">
+                                <span className="meds-count-chip">
+                                  <Pill size={12} />
+                                  <span>{item.medicines.length} {item.medicines.length === 1 ? "item" : "items"}</span>
+                                </span>
+                                {item.medicines.length > 0 && (
+                                  <small className="meds-preview-text">
+                                    {item.medicines.map((m) => m.name.split(" ")[0]).slice(0, 2).join(", ")}
+                                    {item.medicines.length > 2 ? "…" : ""}
+                                  </small>
+                                )}
+                              </td>
+                              <td data-label="Status">
+                                {item.status === "DISPENSED" ? (
+                                  <span className="status-badge-dispensed">
+                                    <CheckCircle2 size={12} />
+                                    <span>Dispensed ({item.dispensedBy || "Reception"})</span>
+                                  </span>
+                                ) : (
+                                  <span className="status-badge-pending">
+                                    <Clock size={12} />
+                                    <span>Ready to Dispense</span>
+                                  </span>
+                                )}
+                              </td>
+                              <td data-label="Action" style={{ textAlign: "right" }}>
+                                {item.status === "PENDING_DISPENSE" ? (
+                                  <button
+                                    type="button"
+                                    className="btn-dispense-action"
+                                    onClick={() => setActiveDispenseItem(item)}
+                                  >
+                                    <span>Dispense</span>
+                                    <ArrowRight size={13} />
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    className="ws-btn ws-btn-secondary btn-view-dispensed"
+                                    onClick={() => setActiveDispenseItem(item)}
+                                  >
+                                    Open
+                                  </button>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {/* Responsive Card Layout for narrow / tablet screens */}
+                    <div className="dispense-mobile-cards">
+                      {dispenseItems.map((item) => (
+                        <article key={item.id} className="dispense-mobile-card">
+                          <div className="dispense-mobile-card-top">
+                            <div>
                               <strong>{item.patientName}</strong>
-                              <br />
-                              <span className="text-slate">{item.patientNumber}</span>
-                            </td>
-                            <td data-label="Doctor">
-                              <strong>{item.doctorName}</strong>
-                              <br />
-                              <small>{new Date(item.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</small>
-                            </td>
-                            <td data-label="Card Photo">
+                              <small>{item.patientNumber}</small>
+                            </div>
+                            {item.status === "DISPENSED" ? (
+                              <span className="status-badge-dispensed">
+                                <CheckCircle2 size={12} />
+                                <span>Dispensed</span>
+                              </span>
+                            ) : (
+                              <span className="status-badge-pending">
+                                <Clock size={12} />
+                                <span>Ready to Dispense</span>
+                              </span>
+                            )}
+                          </div>
+                          <div className="dispense-mobile-card-grid">
+                            <div>
+                              <span className="dispense-field-label">Doctor</span>
+                              <span>{item.doctorName}</span>
+                            </div>
+                            <div>
+                              <span className="dispense-field-label">Prescription</span>
                               {item.cardPhotoUrl ? (
                                 <button
                                   type="button"
                                   className="table-card-photo-btn"
                                   onClick={() => setActiveDispenseItem(item)}
-                                  title="View physical card photo"
                                 >
                                   <ImageIcon size={13} />
-                                  <span>View Card</span>
+                                  <span>Card Photo Available</span>
                                 </button>
                               ) : (
-                                <span className="text-slate">None</span>
-                              )}
-                            </td>
-                            <td data-label="Medicines">
-                              <span className="meds-count-chip">💊 {item.medicines.length} items</span>
-                              <br />
-                              <small className="text-slate">
-                                {item.medicines.map((m) => m.name.split(" ")[0]).slice(0, 2).join(", ")}
-                                {item.medicines.length > 2 ? "…" : ""}
-                              </small>
-                            </td>
-                            <td data-label="Status">
-                              {item.status === "DISPENSED" ? (
-                                <span className="status-badge-dispensed">
-                                  ✓ Dispensed ({item.dispensedBy || "Reception"})
-                                </span>
-                              ) : (
-                                <span className="status-badge-pending">
-                                  ⏳ Ready to Dispense
+                                <span className="table-no-photo-label">
+                                  <ImageOff size={13} />
+                                  <span>No Card Photo</span>
                                 </span>
                               )}
-                            </td>
-                            <td data-label="Action" style={{ textAlign: "right" }}>
-                              {item.status === "PENDING_DISPENSE" ? (
-                                <button
-                                  type="button"
-                                  className="btn-dispense-action"
-                                  onClick={() => setActiveDispenseItem(item)}
-                                >
-                                  <Pill size={13} />
-                                  <span>Dispense Medicine ➔</span>
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  className="btn-view-dispensed"
-                                  onClick={() => setActiveDispenseItem(item)}
-                                >
-                                  View Details
-                                </button>
-                              )}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </section>
-
-              {/* TODAY'S APPOINTMENTS TABLE */}
-              <section className="ws-panel" aria-labelledby="today-appointments-title">
-                <div className="ws-panel-head">
-                  <div>
-                    <h2 id="today-appointments-title">Today&apos;s Appointments</h2>
-                    <p>Up to ten saved appointments for {scopeName.toLowerCase()}.</p>
-                  </div>
-                  {allowed.has("appointments.read") && (
-                    <Link className="text-link" href={scopedHref("/app/live-appointments")}>
-                      Open schedule <ArrowUpRight size={14} />
-                    </Link>
-                  )}
-                </div>
-                <div className="ws-table-wrap">
-                  <table className="ws-table">
-                    <thead>
-                      <tr>
-                        <th>Time</th>
-                        <th>Patient</th>
-                        <th>Dentist</th>
-                        <th>Branch</th>
-                        <th>Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {summary.appointments.map((appointment) => (
-                        <tr key={appointment.id}>
-                          <td data-label="Time">
-                            <strong>{appointment.startTime}&ndash;{appointment.endTime}</strong>
-                            <small>{appointment.serviceName ?? "No service selected"}</small>
-                          </td>
-                          <td data-label="Patient">
-                            <strong>{appointment.patientName}</strong>
-                            <small>{appointment.patientNumber}</small>
-                          </td>
-                          <td data-label="Dentist">{appointment.doctorName}</td>
-                          <td data-label="Branch">{appointment.branchName}</td>
-                          <td data-label="Status">
-                            <Status value={appointment.status} />
-                          </td>
-                        </tr>
-                      ))}
-                      {summary.appointments.length === 0 && (
-                        <tr className="live-dashboard-empty-row">
-                          <td colSpan={5}>
-                            <div className="live-dashboard-empty">
-                              <CalendarDays size={23} />
-                              <strong>No appointments for this date.</strong>
-                              <span>Saved bookings will appear here.</span>
                             </div>
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-
-              {/* TASKS NEEDING ATTENTION */}
-              <section className="ws-panel dashboard-tasks" aria-labelledby="dashboard-tasks-heading">
-                <div className="ws-panel-head">
-                  <div>
-                    <h2 id="dashboard-tasks-heading">Work Needing Attention</h2>
-                    <p>Open the relevant saved clinic workflow.</p>
-                  </div>
-                </div>
-                {allowed.has("lab.read") && (
-                  <Link href={scopedHref("/app/live-lab")}>
-                    <FlaskConical size={17} />
-                    <span>{summary.counts.pendingLabOrders} open lab orders</span>
-                    <ArrowUpRight size={15} />
-                  </Link>
-                )}
-                {allowed.has("appointments.read") && (
-                  <Link href={scopedHref("/app/live-appointments")}>
-                    <CalendarDays size={17} />
-                    <span>{summary.counts.pendingAppointments} confirmed appointments</span>
-                    <ArrowUpRight size={15} />
-                  </Link>
-                )}
-                {summary.finance && (
-                  <Link href={scopedHref("/app/live-billing")}>
-                    <ReceiptText size={17} />
-                    <span>{money(summary.finance.outstandingPaisa)} outstanding</span>
-                    <ArrowUpRight size={15} />
-                  </Link>
+                            <div>
+                              <span className="dispense-field-label">Medicines</span>
+                              <span>
+                                {item.medicines.length} {item.medicines.length === 1 ? "item" : "items"}
+                                {item.medicines.length > 0
+                                  ? ` · ${item.medicines.map((m) => m.name.split(" ")[0]).slice(0, 2).join(", ")}${item.medicines.length > 2 ? "…" : ""}`
+                                  : ""}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="dispense-mobile-card-actions">
+                            {item.status === "PENDING_DISPENSE" ? (
+                              <button
+                                type="button"
+                                className="btn-dispense-action"
+                                onClick={() => setActiveDispenseItem(item)}
+                              >
+                                <span>Dispense Medicine</span>
+                                <ArrowRight size={13} />
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                className="ws-btn ws-btn-secondary btn-view-dispensed"
+                                onClick={() => setActiveDispenseItem(item)}
+                              >
+                                Open
+                              </button>
+                            )}
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  </>
                 )}
               </section>
             </div>

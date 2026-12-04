@@ -189,17 +189,23 @@ export async function updateVisit(access: AccessContext, id: string, input: Upda
       throw new VisitError("Select a different doctor to transfer this visit to.", 400);
     }
     const targetDoctor = await prisma.staffProfile.findFirst({
-      where: { id: input.targetDoctorId, branchId: visit.branchId, active: true },
+      where: { id: input.targetDoctorId, branchId: visit.branchId, active: true, user: { active: true, role: { active: true, code: { in: ["DOCTOR", "DENTIST", "SUPER_ADMIN"] } } } },
       include: { user: { select: { name: true } } },
     });
     if (!targetDoctor) {
       throw new VisitError("Target doctor is not active at this branch.", 404);
     }
     return prisma.$transaction(async (tx) => {
-      await tx.visit.update({
-        where: { id },
+      const moved = await tx.visit.updateMany({
+        where: { id, doctorId: visit.doctorId, completedAt: null },
         data: { doctorId: targetDoctor.id },
       });
+      if (moved.count !== 1) throw new VisitError("Visit changed. Refresh before transferring.", 409);
+      await tx.clinicalNote.create({ data: {
+        visitId: id, branchId: visit.branchId, patientId: visit.patientId, date: visit.visitDate,
+        doctorId: visit.doctorId, authorId: access.userId, title: "Doctor handover",
+        noteText: ["Transferred to " + targetDoctor.user.name, input.notes].filter(Boolean).join("\n"),
+      } });
       if (visit.appointmentId) {
         await tx.appointment.update({
           where: { id: visit.appointmentId },

@@ -64,7 +64,10 @@
   bottom: 24px;
   right: 24px;
   z-index: 9999;
-  width: 380px;
+  width: min(380px, calc(100vw - 32px));
+  box-sizing: border-box;
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
   background: #ffffff;
   border: 1.5px solid #fdba74;
   border-left: 5px solid #ea580c;
@@ -330,24 +333,29 @@
    DISPENSE FULL MODAL
 ========================================================= */
 
-.dispense-modal-backdrop {
+.dispense-dialog {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.7);
-  backdrop-filter: blur(4px);
-  z-index: 9999;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  overflow-y: auto;
+  margin: auto;
+  width: min(980px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  border: 0;
+  padding: 0;
+  border-radius: 14px;
+  background: white;
+  color: #17233c;
+  overflow: hidden;
 }
+.dispense-dialog::backdrop { background: rgb(15 23 42 / 66%); }
+body:has(.dispense-dialog[open]) { overflow: hidden; }
 
 .dispense-modal-box {
   background: #ffffff;
   border-radius: 16px;
   max-width: 980px;
   width: 100%;
-  max-height: 90vh;
+  max-height: calc(100dvh - 24px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -415,6 +423,8 @@
 }
 
 .dispense-modal-body {
+  min-height: 0;
+  overscroll-behavior: contain;
   padding: 20px 24px;
   overflow-y: auto;
   display: flex;
@@ -503,7 +513,7 @@
 /* Workstation 2-Col Grid */
 .dispense-workstation-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
 }
 
@@ -739,6 +749,9 @@
 
 /* MODAL FOOTER */
 .dispense-modal-footer {
+  flex: none;
+  flex-wrap: wrap;
+  padding: 12px 24px;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -850,4 +863,11 @@
   color: #ffffff;
   font-size: 13px;
   margin-top: 10px;
+}
+
+@media (max-width: 620px) {
+  .dispense-modal-header, .dispense-modal-body, .dispense-modal-footer { padding: 12px; }
+  .dispense-modal-header p { display: none; }
+  .dispense-modal-footer { gap: 6px; }
+  .dispense-modal-footer .btn-confirm-dispense { flex: 1 1 100%; justify-content: center; }
 }

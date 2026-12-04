@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Bell, Calendar, ChevronRight, X, AlertTriangle, ShieldCheck } from "lucide-react";
+import { Calendar, ChevronRight } from "lucide-react";
 import type { NoticeItem } from "@/data/contracts/notices";
+import { NoticePaper } from "./notice-paper";
 import "./public-notice-board.css";
 
 export function PublicNoticeBoard({ branchId }: { branchId?: string }) {
@@ -39,12 +40,7 @@ export function PublicNoticeBoard({ branchId }: { branchId?: string }) {
     <section className="notice-board-section" id="notice-board">
       <div className="notice-board-container">
         <div className="notice-board-header">
-          <div className="notice-badge">
-            <Bell size={15} />
-            <span>Official Announcements</span>
-          </div>
-          <h2>Notice Board &amp; Updates</h2>
-          <p>Important patient advisories, community camps, holiday schedules, and clinic updates.</p>
+          <h2>Notice board</h2>
         </div>
 
         <div className="notice-grid">
@@ -93,62 +89,7 @@ export function PublicNoticeBoard({ branchId }: { branchId?: string }) {
         </div>
       </div>
 
-      {/* DETAIL MODAL */}
-      {selectedNotice && (
-        <div
-          className="notice-modal-overlay"
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setSelectedNotice(null)}
-        >
-          <div
-            className="notice-modal-content"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              className="notice-modal-close"
-              onClick={() => setSelectedNotice(null)}
-              aria-label="Close notice details"
-            >
-              <X size={18} />
-            </button>
-
-            <div className="notice-modal-meta">
-              <span className="notice-pill scope">
-                {selectedNotice.scope === "GLOBAL" ? "All Clinics" : selectedNotice.branchName || "Branch"}
-              </span>
-              {selectedNotice.isImportant && (
-                <span className="notice-pill important">Priority Notice</span>
-              )}
-              <span>
-                Published:{" "}
-                {new Date(selectedNotice.publishedAt).toLocaleDateString("en-NP", {
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric",
-                })}
-              </span>
-            </div>
-
-            <h3 className="notice-modal-title">{selectedNotice.title}</h3>
-
-            <div className="notice-modal-body">{selectedNotice.content}</div>
-
-            <div className="notice-modal-footer">
-              <span>Published by {selectedNotice.authorName || "Ale Dental Administration"}</span>
-              <button
-                type="button"
-                className="button secondary"
-                onClick={() => setSelectedNotice(null)}
-                style={{ padding: "6px 14px", fontSize: "0.85rem" }}
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {selectedNotice && <NoticePaper notice={selectedNotice} onDismiss={() => setSelectedNotice(null)} />}
     </section>
   );
 }

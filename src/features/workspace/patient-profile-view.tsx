@@ -1,5 +1,8 @@
 "use client";
 
+import { maxCardBytes } from "@/lib/card-image";
+
+import { ProfilePdf } from "./profile-pdf";
 import Link from "next/link";
 import Image from "next/image";
 import { useState, useEffect, useRef } from "react";
@@ -25,6 +28,7 @@ import {
   Upload,
   ExternalLink,
   Send,
+  AlertTriangle,
 } from "lucide-react";
 import { SendPatientNotificationModal } from "./send-patient-notification-modal";
 import "./patient-profile-view.css";
@@ -202,6 +206,10 @@ export function PatientProfileView({
   function handleDirectCardUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > maxCardBytes || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setProfileUploadNotice("Choose a JPEG, PNG or WebP photo up to 3 MB.");
+      return;
+    }
     const reader = new FileReader();
     reader.onload = async (event) => {
       const dataUrl = event.target?.result as string;
@@ -266,7 +274,8 @@ export function PatientProfileView({
               <span className="patient-id-badge">{patient.patientNumber}</span>
               {patient.medicalAlerts ? (
                 <span className="profile-alert-badge" title="Medical Alert / Allergy">
-                  ⚠️ {patient.medicalAlerts}
+                  <AlertTriangle size={12} style={{ display: "inline", verticalAlign: "-2px", marginRight: "4px" }} />
+                  {patient.medicalAlerts}
                 </span>
               ) : null}
             </div>
@@ -295,6 +304,13 @@ export function PatientProfileView({
         </div>
 
         <div className="profile-quick-actions no-print">
+          <ProfilePdf title={patient.name} fields={[["Patient number",patient.patientNumber],["Age",patient.age],["Gender",patient.gender],["Branch",primaryBranch],["Phone",patient.phone],["Address",patient.address],["Emergency contact",patient.emergencyContact],["Medical alerts",patient.medicalAlerts],
+              ["Recent appointments",appointments.map(a => [a.date.slice(0,10),a.startTime,a.doctorName,a.status].join(" · ")).join("\n")],
+              ["Recent visits",visits.map(v => [v.visitDate.slice(0,10),v.doctorName,v.status].join(" · ")).join("\n")],
+              ["Treatment plan",treatmentPlans.flatMap(plan => plan.items.map(item => [item.procedure,item.tooth,item.status].filter(Boolean).join(" · "))).join("\n")],
+              ["Prescriptions",prescriptions.flatMap(rx => rx.items.map(item => [item.medicine,item.dosage,item.frequency,item.durationDays,item.instructions].filter(Boolean).join(" · "))).join("\n")],
+              ["Laboratory orders",labOrders.map(order => [order.reference,order.status,order.items.join(", ")].join(" · ")).join("\n")],
+              ["Invoices",invoices.map(inv => [inv.reference,inv.invoiceDate.slice(0,10),npr(inv.totalPaisa),"Due "+npr(inv.outstandingPaisa)].join(" · ")).join("\n")]]} />
           <Link
             href={`/app/live-appointments?patientQuery=${encodeURIComponent(patient.name)}`}
             className="cal-primary-btn profile-primary-action"
@@ -307,7 +323,7 @@ export function PatientProfileView({
             className="cal-btn-secondary"
           >
             <Stethoscope size={15} />
-            <span>Open Clinical History</span>
+            <span>Open Visit</span>
           </Link>
           <button
             type="button"
@@ -347,7 +363,7 @@ export function PatientProfileView({
           <input
             ref={patientProfileInputRef}
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp"
             capture="environment"
             style={{ display: "none" }}
             onChange={handleDirectCardUpload}
@@ -373,7 +389,7 @@ export function PatientProfileView({
       {profileUploadNotice && (
         <div className="mobile-received-banner" style={{ margin: "0 0 16px 0" }}>
           <CheckCircle2 size={16} className="text-emerald" />
-          <span>✅ {profileUploadNotice}</span>
+          <span>{profileUploadNotice}</span>
         </div>
       )}
 

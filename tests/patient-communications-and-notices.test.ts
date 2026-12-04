@@ -1,4 +1,7 @@
-import test from "node:test";
+import test, { before, after } from "node:test";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import assert from "node:assert/strict";
 import type { AccessContext } from "../src/data/contracts/access";
 import { AccessError } from "../src/data/contracts/access";
@@ -13,6 +16,16 @@ import {
   updateNotice,
   deleteNotice,
 } from "../src/server/notices/notice-store";
+
+let storeDir: string;
+before(async () => {
+  storeDir = await mkdtemp(path.join(tmpdir(), "ale-communications-test-"));
+  process.env.ALE_NOTIFICATIONS_PATH = path.join(storeDir, "notifications.json");
+  process.env.ALE_NOTICES_PATH = path.join(storeDir, "notices.json");
+});
+after(async () => {
+  await rm(storeDir, { recursive: true, force: true });
+});
 
 function makeAccess(overrides: Partial<AccessContext> = {}): AccessContext {
   return {

@@ -1,5 +1,7 @@
 # Pilot security review
 
+For the 2 December 2026 findings, dependency scan, test results and release blockers, read the [frontend and backend security audit](security-audit-2026-12-02.md). The figures below describe the earlier pilot review.
+
 This is a development review, not production approval. Only synthetic records may be used until the clinic approves its operating rules, backup/restore plan, hosting, and privacy controls.
 
 ## Dependency audit

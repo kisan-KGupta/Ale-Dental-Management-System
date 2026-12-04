@@ -47,8 +47,6 @@ export function NoticeBoardManager({
 
   async function loadNotices() {
     try {
-      setLoading(true);
-      setError("");
       const url = branchId ? `/api/notices?branchId=${encodeURIComponent(branchId)}` : "/api/notices";
       const res = await fetch(url);
       if (!res.ok) {
@@ -56,6 +54,7 @@ export function NoticeBoardManager({
       }
       const data = await res.json();
       setNotices(data.notices || []);
+      setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error loading notices.");
     } finally {
@@ -64,7 +63,24 @@ export function NoticeBoardManager({
   }
 
   useEffect(() => {
-    loadNotices();
+    const controller = new AbortController();
+    const url = branchId ? "/api/notices?branchId=" + encodeURIComponent(branchId) : "/api/notices";
+    fetch(url, { signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw new Error("Failed to load notices.");
+        return response.json();
+      })
+      .then(data => {
+        setNotices(data.notices || []);
+        setError("");
+        setLoading(false);
+      })
+      .catch(error => {
+        if (controller.signal.aborted) return;
+        setError(error instanceof Error ? error.message : "Error loading notices.");
+        setLoading(false);
+      });
+    return () => controller.abort();
   }, [branchId]);
 
   function openCreateModal() {
@@ -272,7 +288,7 @@ export function NoticeBoardManager({
                   </td>
                   {canManage && (
                     <td>
-                      <div className="nbm-actions">
+                      <div className="nbm-actions" hidden={!isCentral && (n.scope !== "BRANCH" || n.branchId !== branchId)}>
                         <button
                           type="button"
                           className={`nbm-action-btn ${n.status === "PUBLISHED" ? "unpublish" : "publish"}`}
@@ -358,7 +374,7 @@ export function NoticeBoardManager({
                       value={scope}
                       onChange={(e) => setScope(e.target.value as "GLOBAL" | "BRANCH")}
                     >
-                      <option value="GLOBAL">Global (All Ale Dental Clinics)</option>
+                      {isCentral && <option value="GLOBAL">Global (All Ale Dental Clinics)</option>}
                       <option value="BRANCH">Current Branch Only</option>
                     </select>
                   </div>

@@ -629,3 +629,16 @@
   color: #172451;
   margin: 0 0 12px;
 }
+.lab-orders-grid > *, .lims-form-row > *, .lims-tests-section { min-width: 0; }
+.lab-orders-form select { max-width: 100%; width: 100%; }
+.lims-tests-section .lims-test-name { white-space: normal; overflow-wrap: anywhere; }
+.lims-tests-section .lims-tests-legend > span + span { margin-left: .6rem; }
+.lims-tests-section .lims-tests-grid { max-height: min(42vh, 400px); grid-template-columns: repeat(auto-fit,minmax(min(100%,210px),1fr)); }
+dialog.lims-selected-order-panel { position: fixed; inset: 0; margin: auto; width: min(920px,calc(100vw - 24px)); max-height: calc(100dvh - 32px); overflow: auto; overscroll-behavior: contain; color: #18264c; background: white; }
+dialog.lims-selected-order-panel::backdrop { background: rgb(15 23 42 / 58%); }
+.lims-detail-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.lims-detail-header h2 { margin: 0; }
+@media (max-width: 680px) {
+  .lims-selected-order-panel .lims-order-banner { flex-direction: column; align-items: start; }
+  .lims-selected-order-panel .lab-orders-results { min-width: 0; font-size: 12px; overflow-wrap: anywhere; }
+}

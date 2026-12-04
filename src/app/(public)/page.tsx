@@ -3,7 +3,6 @@ import { Icon } from "@/components/ui/icon";
 import { HeroSection } from "@/components/brand/hero-visual";
 import "@/components/brand/hero-visual.css";
 import {
-  BranchCards,
   SectionHeading,
   VisitCTA,
 } from "@/components/ui/public-sections";
@@ -14,6 +13,8 @@ import {
 import { CeRecTechnologySection } from "@/components/public/cerec-technology-section";
 import { PublicNoticeBoard } from "@/components/public/public-notice-board";
 import { PublicNoticePopup } from "@/components/public/public-notice-popup";
+import { ClinicFilm } from "@/components/public/clinic-film";
+import { ClinicDirectory, WelfareServices } from "@/components/public/clinic-directory";
 import { faqs } from "@/data/fixtures/public";
 
 export const dynamic = "force-dynamic";
@@ -82,7 +83,7 @@ export default function HomePage() {
           <Icon name="pin" />
           <div>
             <strong>Find your branch</strong>
-            <small>Explore the preview directory</small>
+            <small>Butwal and Tansen</small>
           </div>
         </div>
         <div className="care-strip-card">
@@ -100,6 +101,8 @@ export default function HomePage() {
           </div>
         </div>
       </div>
+
+      <div className="section container clinic-film-layout"><WelfareServices /><ClinicFilm /></div>
 
       {/* Services Section with Infinite Scrolling Cards */}
       <section className="section container">
@@ -197,7 +200,7 @@ export default function HomePage() {
             Explore branches <Icon name="outward" />
           </Link>
         </div>
-        <BranchCards />
+        <ClinicDirectory />
       </section>
 
       {/* Official Notice Board Section */}

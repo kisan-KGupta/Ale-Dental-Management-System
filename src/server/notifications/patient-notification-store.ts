@@ -10,9 +10,9 @@ import {
   sendPatientNotificationSchema,
 } from "@/data/contracts/notifications";
 
-const NOTIFICATIONS_FILE = path.join(
+const notificationsFile = () => process.env.ALE_NOTIFICATIONS_PATH || path.join(
   process.cwd(),
-  "src/data/patient-notifications.json"
+  "private/patient-notifications.json"
 );
 
 let memoryStore: PatientNotificationRecord[] | null = null;
@@ -20,31 +20,12 @@ let memoryStore: PatientNotificationRecord[] | null = null;
 async function ensureStore(): Promise<PatientNotificationRecord[]> {
   if (memoryStore !== null) return memoryStore;
   try {
-    const raw = await fs.readFile(NOTIFICATIONS_FILE, "utf-8");
+    const raw = await fs.readFile(notificationsFile(), "utf-8");
     memoryStore = JSON.parse(raw);
     return memoryStore!;
-  } catch {
-    memoryStore = [
-      {
-        id: "ntf-init-001",
-        patientId: "cmw1t8c8c00094v97fe631en",
-        patientName: "ramu ale",
-        channel: "SMS",
-        recipient: "9876542412",
-        templateType: "APPOINTMENT_REMINDER",
-        subject: "Appointment Reminder",
-        message: "Dear ramu ale, this is a reminder for your dental consultation at Ale Dental Butwal Head Office.",
-        status: "SENT",
-        sentAt: new Date(Date.now() - 3600000 * 24).toISOString(),
-        relatedType: "appointment",
-        relatedId: "apt-sample-01",
-        branchId: "cmv6dt87z0009s8v9pfsjn9v6",
-        branchName: "Butwal Head Office",
-        senderId: "system",
-        senderName: "Reception Desk",
-      },
-    ];
-    await persist();
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    memoryStore = [];
     return memoryStore;
   }
 }
@@ -52,10 +33,13 @@ async function ensureStore(): Promise<PatientNotificationRecord[]> {
 async function persist(): Promise<void> {
   if (!memoryStore) return;
   try {
-    await fs.mkdir(path.dirname(NOTIFICATIONS_FILE), { recursive: true });
-    await fs.writeFile(NOTIFICATIONS_FILE, JSON.stringify(memoryStore, null, 2), "utf-8");
+    await fs.mkdir(path.dirname(notificationsFile()), { recursive: true });
+    const temporary = notificationsFile() + "." + randomUUID() + ".tmp";
+    await fs.writeFile(temporary, JSON.stringify(memoryStore, null, 2), "utf-8");
+    await fs.rename(temporary, notificationsFile());
   } catch (err) {
-    console.error("Failed to persist patient notifications to disk:", err);
+    memoryStore = null;
+    throw err;
   }
 }
 
@@ -87,9 +71,8 @@ export async function listPatientNotifications(
     result = result.filter((n) => n.patientId === filters.patientId);
   }
 
-  if (filters?.branchId && !access.isCentral) {
-    result = result.filter((n) => n.branchId === filters.branchId || n.branchId === access.branchId);
-  }
+  if (!access.isCentral) result = result.filter((n) => n.branchId === access.branchId);
+  else if (filters?.branchId) result = result.filter((n) => n.branchId === filters.branchId);
 
   // Sort newest first
   return result.sort(
@@ -103,6 +86,7 @@ export async function sendPatientNotification(
 ): Promise<PatientNotificationRecord> {
   checkNotificationPermission(access);
   const data = sendPatientNotificationSchema.parse(input);
+  if (!access.isCentral && access.branchId !== data.branchId) throw new AccessError(403, "This branch is outside your access.");
 
   // Load centralized configuration
   const settings = await loadSystemSettings();

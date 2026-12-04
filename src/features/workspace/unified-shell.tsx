@@ -10,13 +10,17 @@ import {
   ChevronDown,
   ChevronRight,
   ClipboardPlus,
+  Printer,
   Clock,
   Home,
   LayoutDashboard,
   LogOut,
   Menu,
+  Bell,
+  Boxes,
+  ClipboardCheck,
+  ContactRound,
   ReceiptText,
-  ShieldCheck,
   Stethoscope,
   UserCog,
   Users,
@@ -63,13 +67,17 @@ export const WORKSPACE_NAV_GROUPS: NavGroup[] = [
       { name: "Appointments", href: "/app/live-appointments", icon: Clock, permission: "appointments.read" },
       { name: "Calendar", href: "/app/live-calendar", icon: CalendarDays, permission: "appointments.read" },
       { name: "Doctors", href: "/app/live-doctors", icon: Stethoscope, permission: "patients.read" },
+      { name: "Portfolios", href: "/app/live-portfolios", icon: ContactRound, permission: "patients.read" },
       { name: "Visits", href: "/app/live-visits", icon: Stethoscope, permission: "clinical.read" },
+      { name: "Follow-ups", href: "/app/live-follow-ups", icon: CalendarDays, permission: "clinical.read" },
+      { name: "Notify", href: "/app/live-notify", icon: Bell, permission: "patients.write" },
     ],
   },
   {
     id: "diagnostics",
     label: "Laboratory",
     items: [
+      { name: "Lab Report Print", href: "/app/live-lab/reports", icon: Printer, permission: "lab.read" },
       { name: "Lab", href: "/app/live-lab", icon: ClipboardPlus, permission: "lab.read" },
     ],
   },
@@ -87,7 +95,10 @@ export const WORKSPACE_NAV_GROUPS: NavGroup[] = [
       { name: "Reports", href: "/app/live-reports", icon: ChartNoAxesCombined, permission: "reports.read" },
       { name: "System Settings", href: "/app/live-settings", icon: Settings, permission: "settings.manage" },
       { name: "Manage staff", href: "/app/live-staff", icon: UserCog, permission: "staff.manage" },
+      { name: "Attendance", href: "/app/live-attendance", icon: ClipboardCheck, permission: "staff.manage" },
       { name: "Branches", href: "/app/live-branches", icon: Building2, permission: "settings.manage" },
+      { name: "Expenses", href: "/app/live-expenses", icon: ReceiptText, permission: "inventory.super" },
+      { name: "Inventory", href: "/app/live-inventory", icon: Boxes, permission: "inventory.super" },
     ],
   },
 ];
@@ -200,9 +211,10 @@ export function UnifiedWorkspaceShell({
   };
 
   const allowedPermissions = new Set(permissions);
+  const roleName = typeof viewer?.role === "string" ? viewer.role : viewer?.role?.name ?? (isCentral ? "Central Admin" : "Staff");
 
   const filterNavItems = (items: NavItem[]) =>
-    items.filter((item) => !item.permission || allowedPermissions.has(item.permission));
+    items.filter((item) => item.permission === "inventory.super" ? (isCentral && roleName === "Super Admin") : (!item.permission || allowedPermissions.has(item.permission)));
 
   const visibleGroups = WORKSPACE_NAV_GROUPS.map((group) => ({
     ...group,
@@ -211,10 +223,9 @@ export function UnifiedWorkspaceShell({
 
 
   const selectedBranch = branches.find((b) => b.id === currentBranchId);
-  const requiresBranch = ["/app/live-billing", "/app/live-appointments", "/app/live-lab"].includes(pathname);
+  const requiresBranch = ["/app/live-billing", "/app/live-appointments", "/app/live-lab","/app/live-lab/reports"].includes(pathname);
   const networkOnly = pathname === "/app/live-branches" || pathname.startsWith("/app/live-patients/");
   const workspaceTitle = selectedBranch?.name ?? (isCentral ? "All branches" : (branches[0]?.name ?? "Assigned branch"));
-  const roleName = typeof viewer?.role === "string" ? viewer.role : viewer?.role?.name ?? (isCentral ? "Central Admin" : "Staff");
   const userName = viewer?.name ?? "Ale Dental Staff";
   const scopedHref = (href: string) => isCentral && currentBranchId && !href.includes("?")
     ? `${href}?branchId=${encodeURIComponent(currentBranchId)}`
@@ -332,11 +343,9 @@ export function UnifiedWorkspaceShell({
         </nav>
 
         <div className="ws-sidebar-bottom">
-          <div className="ws-sidebar-brand-badge" title="Ale Dental Clinic Quality Promise">
-            <span className="ws-brand-badge-icon-box">
-              <ShieldCheck size={16} />
-            </span>
-            <span className="ws-brand-badge-text">Healthy Smiles. Happier Lives.</span>
+          <div className="ws-sidebar-tagline" title="Ale Dental">
+            <span>Healthy Smiles.</span>
+            <span>Happier Lives.</span>
           </div>
 
           <div className="ws-account">
@@ -434,10 +443,10 @@ export function UnifiedWorkspaceShell({
             )}
 
             {/* Prescription & Medicine Dispense Bell */}
-            <PrescriptionNotificationBell
+            {(isCentral || roleName === "Receptionist") && !pathname.startsWith("/app/live-doctors") && <PrescriptionNotificationBell
               key={`dispense-${currentBranchId ?? "all"}`}
               branchId={currentBranchId ?? undefined}
-            />
+            />}
 
             {/* Language Toggle */}
             <LanguageToggle compact />
@@ -466,11 +475,7 @@ export function UnifiedWorkspaceShell({
           {/* Page Header */}
           {!hidePageHeader && <div className="ws-page-head">
             <div className="ws-page-title-group">
-              <span className="live-dashboard-live-label">
-                <span />
-                PERSISTENT ERP
-              </span>
-              <span className="ws-page-title-badge">{title}</span>
+              <h1 className="ws-page-title-badge">{title}</h1>
               {subtitle && <p className="ws-page-subtitle">{subtitle}</p>}
             </div>
             {actions && <div className="ws-page-actions">{actions}</div>}

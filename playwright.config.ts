@@ -19,7 +19,7 @@ export default defineConfig({
   },
   webServer: {
     command: process.env.PLAYWRIGHT_PRODUCTION === "1" ? `npm run start -- --port ${port}` : `npm run dev -- --webpack --port ${port}`,
-    url: baseURL,
+    url: baseURL + "/login",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
     env: {

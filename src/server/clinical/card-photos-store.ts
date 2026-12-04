@@ -49,22 +49,8 @@ export function saveUploadedPhoto(
   cardPhotoUrl: string,
   cardPhotoName?: string
 ): CardPhotoUploadSession | null {
-  const session = sessionsMap.get(token);
-  if (!session) {
-    // If token wasn't registered in advance, create a session
-    const fallback: CardPhotoUploadSession = {
-      token,
-      patientId: "",
-      patientNumber: "",
-      patientName: "",
-      cardPhotoUrl,
-      cardPhotoName: cardPhotoName || "Mobile_Treatment_Card.jpg",
-      uploadedAt: new Date().toISOString(),
-      createdAt: Date.now(),
-    };
-    sessionsMap.set(token, fallback);
-    return fallback;
-  }
+  const session = getUploadSession(token);
+  if (!session) return null;
 
   session.cardPhotoUrl = cardPhotoUrl;
   session.cardPhotoName = cardPhotoName || `TreatmentCard_${session.patientNumber.replace(/[\/\\#]/g, "-")}.jpg`;

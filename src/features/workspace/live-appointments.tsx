@@ -442,11 +442,11 @@ export function LiveAppointments({
         {/* HEADER BAR */}
         <div className="live-patients-heading">
           <div>
-            <p className="live-patients-kicker">CLINICAL SCHEDULING & QUEUE MANAGEMENT</p>
             <h1>Appointments & Consultations</h1>
-            <p>Coordinate daily patient consultations, dentist rotas, check-ins, and chairside visits.</p>
+
           </div>
           <div className="live-patients-actions-bar">
+            {canWrite && <><a className="apt-shortcut" href="#appointment-booking-form">Book appointment</a><a className="apt-shortcut" href="#website-requests">Website requests</a></>}
             <button
               type="button"
               className="live-appointments-refresh"
@@ -466,34 +466,29 @@ export function LiveAppointments({
         {/* TOP KPI METRICS */}
         <div className="apt-kpi-grid">
           <div className="apt-kpi-card total">
-            <span className="apt-kpi-label">Today&apos;s Appointments</span>
+            <span className="apt-kpi-label">Appointments</span>
             <strong className="apt-kpi-val">{stats.total}</strong>
-            <span className="apt-kpi-sub">Total booked slots</span>
           </div>
           <div className="apt-kpi-card confirmed">
             <span className="apt-kpi-label">Scheduled / Confirmed</span>
             <strong className="apt-kpi-val text-blue">{stats.confirmed}</strong>
-            <span className="apt-kpi-sub">Awaiting arrival</span>
           </div>
           <div className="apt-kpi-card checkedin">
             <span className="apt-kpi-label">Checked In / Waiting</span>
             <strong className="apt-kpi-val text-emerald">{stats.checkedIn}</strong>
-            <span className="apt-kpi-sub">Ready for consultation</span>
           </div>
           <div className="apt-kpi-card in-visit">
             <span className="apt-kpi-label">In Clinical Visit</span>
             <strong className="apt-kpi-val text-purple">{stats.inVisit}</strong>
-            <span className="apt-kpi-sub">Active chairside notes</span>
           </div>
         </div>
 
-        {canWrite && <AppointmentRequestInbox key={branchId} branchId={branchId} onReview={reviewRequest} />}
 
         {/* MAIN WORKBENCH GRID */}
         <div className="apt-workbench-grid">
           {/* LEFT: SCHEDULE LIST & CONTROLS */}
-          <section className="live-patients-card apt-schedule-card">
-            {/* Date & Branch Controls Bar */}
+          <section className="live-patients-card apt-schedule-card" aria-label="Daily schedule">
+            <h2 className="apt-schedule-title">Daily schedule</h2>
             <div className="apt-controls-bar">
               <div className="apt-branch-picker">
                 <label htmlFor="apt-branch-filter-select">Branch:</label>
@@ -1130,6 +1125,7 @@ export function LiveAppointments({
             </section>
           )}
         </div>
+        {canWrite && <AppointmentRequestInbox key={branchId} branchId={branchId} onReview={reviewRequest} />}
       </div>
 
       {notifyPatient && (

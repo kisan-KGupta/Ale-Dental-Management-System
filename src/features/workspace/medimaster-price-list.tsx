@@ -1,5 +1,7 @@
 "use client";
 
+import { csvCell } from "@/lib/csv";
+
 import React, { useState, useMemo } from "react";
 import {
   Search,
@@ -50,7 +52,7 @@ export function MediMasterPriceList({
   function handleExportCsv() {
     let csv = "SN,Product Name,Alt Name,Category,Sample Type,Normal Range,Rate (NPR)\n";
     for (const it of filteredTests) {
-      csv += `${it.sn},"${it.productName}","${it.altName}","${it.category}","${it.sampleType || ""}","${it.normalRange || ""}",${it.rate.toFixed(2)}\n`;
+      csv += `${it.sn},${csvCell(it.productName)},${csvCell(it.altName)},${csvCell(it.category)},${csvCell(it.sampleType || "")},${csvCell(it.normalRange || "")},${it.rate.toFixed(2)}\n`;
     }
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);

@@ -12,7 +12,6 @@ import {
   ChevronRight,
   FolderTree,
   FlaskConical,
-  Sparkles,
   Save,
   X,
   FileSpreadsheet,
@@ -55,6 +54,7 @@ const DEFAULT_HIERARCHICAL_CATALOGUE: TestParameter[] = [
   { id: "p10", name: "MCV", displayName: "Mean Corpuscular Volume (MCV)", department: "Haematology", panelName: "Complete Blood Count (CBC)", subheading: "RBC Indices", resultType: "NUMERIC", unit: "fL", referenceRange: "80 - 100", method: "Calculated", displayOrder: 10, active: true },
   { id: "p11", name: "MCH", displayName: "Mean Corpuscular Haemoglobin", department: "Haematology", panelName: "Complete Blood Count (CBC)", subheading: "RBC Indices", resultType: "NUMERIC", unit: "pg", referenceRange: "27 - 32", method: "Calculated", displayOrder: 11, active: true },
   { id: "p12", name: "MCHC", displayName: "MCHC", department: "Haematology", panelName: "Complete Blood Count (CBC)", subheading: "RBC Indices", resultType: "NUMERIC", unit: "g/dL", referenceRange: "32 - 36", method: "Calculated", displayOrder: 12, active: true },
+  { id: "p32", name: "Total RBC Count", displayName: "Total RBC Count", department: "Haematology", panelName: "Complete Blood Count (CBC)", subheading: "General Blood Picture", resultType: "NUMERIC", unit: "million/cumm", referenceRange: "", method: "", displayOrder: 13, active: true },
 
   // Biochemistry -> Renal Function Test (RFT)
   { id: "p13", name: "Blood Urea", displayName: "Urea", department: "Biochemistry", panelName: "Renal Function Test (RFT)", subheading: "Kidney Profile", resultType: "NUMERIC", unit: "mg/dL", referenceRange: "15 - 45", method: "Urease / GLDH Kinetic", displayOrder: 1, active: true, priceNpr: 300 },
@@ -77,12 +77,39 @@ const DEFAULT_HIERARCHICAL_CATALOGUE: TestParameter[] = [
   { id: "p26", name: "Triglycerides", displayName: "Triglycerides", department: "Biochemistry", panelName: "Lipid Profile", subheading: "Lipid Fractions", resultType: "NUMERIC", unit: "mg/dL", referenceRange: "< 150", method: "GPO-PAP Enzymatic", displayOrder: 2, active: true, priceNpr: 300 },
   { id: "p27", name: "HDL Cholesterol", displayName: "HDL Cholesterol", department: "Biochemistry", panelName: "Lipid Profile", subheading: "Lipid Fractions", resultType: "NUMERIC", unit: "mg/dL", referenceRange: "> 40", method: "Direct Enzymatic Immunoinhibition", displayOrder: 3, active: true, priceNpr: 300 },
   { id: "p28", name: "LDL Cholesterol", displayName: "LDL Cholesterol", department: "Biochemistry", panelName: "Lipid Profile", subheading: "Lipid Fractions", resultType: "NUMERIC", unit: "mg/dL", referenceRange: "< 100", method: "Direct / Friedewald Equation", displayOrder: 4, active: true, priceNpr: 300 },
+  { id: "p33", name: "VLDL", displayName: "VLDL", department: "Biochemistry", panelName: "Lipid Profile", subheading: "Lipid Fractions", resultType: "NUMERIC", unit: "mg/dL", referenceRange: "5 - 40", method: "", displayOrder: 5, active: true },
+  { id: "p34", name: "Fasting Blood Sugar (FBS)", displayName: "Fasting Blood Sugar (FBS)", department: "Biochemistry", panelName: "Blood Sugar", subheading: "", resultType: "NUMERIC", unit: "mg/dL", referenceRange: "60 - 110", method: "GOD-POD", displayOrder: 1, active: true },
 
   // Endocrinology -> Thyroid Function Test (TFT)
   { id: "p29", name: "Free T3 (FT3)", displayName: "Free Triiodothyronine (FT3)", department: "Endocrinology", panelName: "Thyroid Function Test (TFT)", subheading: "Thyroid Hormones", resultType: "NUMERIC", unit: "pg/mL", referenceRange: "2.0 - 4.4", method: "Chemiluminescent Immunoassay (CLIA)", displayOrder: 1, active: true, priceNpr: 600 },
   { id: "p30", name: "Free T4 (FT4)", displayName: "Free Thyroxine (FT4)", department: "Endocrinology", panelName: "Thyroid Function Test (TFT)", subheading: "Thyroid Hormones", resultType: "NUMERIC", unit: "ng/dL", referenceRange: "0.93 - 1.7", method: "Chemiluminescent Immunoassay (CLIA)", displayOrder: 2, active: true, priceNpr: 600 },
   { id: "p31", name: "TSH", displayName: "Thyroid Stimulating Hormone (TSH)", department: "Endocrinology", panelName: "Thyroid Function Test (TFT)", subheading: "Thyroid Hormones", resultType: "NUMERIC", unit: "uIU/mL", referenceRange: "0.27 - 4.2", method: "Chemiluminescent Immunoassay (CLIA)", displayOrder: 3, active: true, priceNpr: 600 },
 ];
+
+const INITIAL_HIERARCHICAL_CATALOGUE: TestParameter[] = (() => {
+  const existingNames = new Set(DEFAULT_HIERARCHICAL_CATALOGUE.map((p) => p.name.toLowerCase()));
+  const merged = [...DEFAULT_HIERARCHICAL_CATALOGUE];
+  OFFICIAL_MEDIMASTER_PRICE_LIST.forEach((item, idx) => {
+    if (!existingNames.has(item.productName.toLowerCase())) {
+      merged.push({
+        id: `medimaster_${item.sn}`,
+        name: item.productName,
+        displayName: item.altName || item.productName,
+        department: item.category || "Biochemistry",
+        panelName: item.category === "Hematology" ? "Hematology Panel" : undefined,
+        subheading: undefined,
+        resultType: "NUMERIC",
+        unit: item.unit || "mg/dL",
+        referenceRange: item.normalRange || "Standard Normal",
+        method: "Automated Clinical Chemistry",
+        displayOrder: 100 + idx,
+        active: true,
+        priceNpr: item.rate,
+      });
+    }
+  });
+  return merged;
+})();
 
 export function HierarchicalLabCatalogueManager({
   canManage = true,
@@ -96,7 +123,7 @@ export function HierarchicalLabCatalogueManager({
         if (saved) return JSON.parse(saved);
       } catch {}
     }
-    return DEFAULT_HIERARCHICAL_CATALOGUE;
+    return INITIAL_HIERARCHICAL_CATALOGUE;
   });
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -179,39 +206,6 @@ export function HierarchicalLabCatalogueManager({
     persistCatalogue(parameters.filter((p) => p.id !== id));
   }
 
-  function handleImportFromMediMaster() {
-    const existingNames = new Set(parameters.map((p) => p.name.toLowerCase()));
-    const newItems: TestParameter[] = [];
-
-    OFFICIAL_MEDIMASTER_PRICE_LIST.forEach((item, idx) => {
-      if (!existingNames.has(item.productName.toLowerCase())) {
-        newItems.push({
-          id: `medimaster_${item.sn}_${Date.now()}`,
-          name: item.productName,
-          displayName: item.altName || item.productName,
-          department: item.category || "Biochemistry",
-          panelName: item.category === "Hematology" ? "Hematology Panel" : undefined,
-          subheading: undefined,
-          resultType: "NUMERIC",
-          unit: item.unit || "mg/dL",
-          referenceRange: item.normalRange || "Standard Normal",
-          method: "Automated Clinical Chemistry",
-          displayOrder: 100 + idx,
-          active: true,
-          priceNpr: item.rate,
-        });
-      }
-    });
-
-    if (newItems.length === 0) {
-      alert("All MediMaster tests are already in your catalogue!");
-      return;
-    }
-
-    persistCatalogue([...parameters, ...newItems]);
-    alert(`Successfully synced ${newItems.length} official tests from MediMaster Price List.`);
-  }
-
   return (
     <div className="hierarchical-catalogue-container">
       {/* HEADER & SUMMARY BAR */}
@@ -229,15 +223,6 @@ export function HierarchicalLabCatalogueManager({
         </div>
 
         <div className="toolbar-actions">
-          <button
-            type="button"
-            className="cal-btn-secondary btn-sync-medimaster"
-            onClick={handleImportFromMediMaster}
-            title="Import official tests from client's MediMaster catalog"
-          >
-            <Sparkles size={14} className="text-amber-500" />
-            <span>Sync MediMaster Catalog</span>
-          </button>
           {canManage && (
             <button
               type="button"

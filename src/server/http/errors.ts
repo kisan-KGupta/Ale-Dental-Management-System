@@ -1,3 +1,4 @@
+import { BodyLimitError } from "./bounded-body";
 import { ZodError } from "zod";
 import { AccessError } from "@/server/access/access";
 import { PatientInputError } from "@/server/patients/register-patient";
@@ -16,6 +17,7 @@ import { BillingError } from "@/server/billing/billing";
 import { LabOrderError } from "@/server/lab/orders";
 
 export function errorResponse(error: unknown): Response {
+  if (error instanceof BodyLimitError) return Response.json({ error: "Request is too large." }, { status: 413 });
   if (error instanceof AccessError) {
     return Response.json({ error: error.message }, { status: error.status });
   }
@@ -70,9 +72,10 @@ export function errorResponse(error: unknown): Response {
   if (error instanceof LabOrderError) {
     return Response.json({ error: error.message }, { status: error.status });
   }
-  console.error("API request failed", error);
+  const incidentId = crypto.randomUUID();
+  console.error("API request failed", { incidentId });
   return Response.json(
-    { error: "The request could not be completed." },
+    { error: "The request could not be completed.", incidentId },
     { status: 500 },
   );
 }

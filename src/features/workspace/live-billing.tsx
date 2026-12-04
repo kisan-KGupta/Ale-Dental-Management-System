@@ -6,6 +6,9 @@ import { paymentMethods } from "@/lib/money";
 import { adToBs } from "@/lib/bikram-sambat";
 import { LivePrintSheet } from "./live-print";
 import { DataExportImportModal } from "./data-export-import-modal";
+import { ToothScopePicker } from "./tooth-scope-picker";
+import { SendPatientNotificationModal } from "./send-patient-notification-modal";
+import { validateToothScope } from "@/lib/tooth-scope";
 import {
   Download,
   Plus,
@@ -36,6 +39,9 @@ import {
   Check,
   Layers,
   TrendingUp,
+  Zap,
+  FlaskConical,
+  Package,
 } from "lucide-react";
 import "./live-patients.css";
 import "./live-billing.css";
@@ -146,48 +152,6 @@ type LineInput = {
   treatmentItemId?: string;
 };
 
-// Dental Tooth Number Options (FDI 2-Digit & Regions)
-const TOOTH_OPTIONS = [
-  "General / Not Specific",
-  "Full Mouth",
-  "Upper Arch",
-  "Lower Arch",
-  "11 (Upper Right Central)",
-  "12 (Upper Right Lateral)",
-  "13 (Upper Right Canine)",
-  "14 (Upper Right 1st Premolar)",
-  "15 (Upper Right 2nd Premolar)",
-  "16 (Upper Right 1st Molar)",
-  "17 (Upper Right 2nd Molar)",
-  "18 (Upper Right Wisdom)",
-  "21 (Upper Left Central)",
-  "22 (Upper Left Lateral)",
-  "23 (Upper Left Canine)",
-  "24 (Upper Left 1st Premolar)",
-  "25 (Upper Left 2nd Premolar)",
-  "26 (Upper Left 1st Molar)",
-  "27 (Upper Left 2nd Molar)",
-  "28 (Upper Left Wisdom)",
-  "31 (Lower Left Central)",
-  "32 (Lower Left Lateral)",
-  "33 (Lower Left Canine)",
-  "34 (Lower Left 1st Premolar)",
-  "35 (Lower Left 2nd Premolar)",
-  "36 (Lower Left 1st Molar)",
-  "37 (Lower Left 2nd Molar)",
-  "38 (Lower Left Wisdom)",
-  "41 (Lower Right Central)",
-  "42 (Lower Right Lateral)",
-  "43 (Lower Right Canine)",
-  "44 (Lower Right 1st Premolar)",
-  "45 (Lower Right 2nd Premolar)",
-  "46 (Lower Right 1st Molar)",
-  "47 (Lower Right 2nd Molar)",
-  "48 (Lower Right Wisdom)",
-];
-
-
-
 export function LiveBilling({
   branches,
   initialBranchId,
@@ -243,7 +207,13 @@ export function LiveBilling({
 
   // Item builder inputs
   const [currentServiceId, setCurrentServiceId] = useState("");
-  const [currentTooth, setCurrentTooth] = useState("General / Not Specific");
+  const [procedureQuery, setProcedureQuery] = useState("");
+  const [isProcDropdownOpen, setIsProcDropdownOpen] = useState(false);
+  const procDropdownRef = useRef<HTMLDivElement>(null);
+
+  const [currentTooth, setCurrentTooth] = useState("");
+  const [toothError, setToothError] = useState<string | null>(null);
+
   const [currentQuantity, setCurrentQuantity] = useState(1);
 
   // Discounts & Tax
@@ -259,6 +229,7 @@ export function LiveBilling({
 
   // Quick Walk-In Registration Modal
   const [showQuickPatientModal, setShowQuickPatientModal] = useState(false);
+  const [followUpRecipient, setFollowUpRecipient] = useState<string | null>(null);
   const [quickName, setQuickName] = useState("");
   const [quickPhone, setQuickPhone] = useState("");
   const [quickAge, setQuickAge] = useState("");
@@ -268,6 +239,8 @@ export function LiveBilling({
 
   // Invoice Register Search & Filters
   const [invoiceSearch, setInvoiceSearch] = useState("");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "UNPAID" | "PAID" | "DENTAL" | "LAB">("ALL");
 
   // Selected Invoice Detail / Receipt Modal
@@ -314,11 +287,14 @@ export function LiveBilling({
     ).slice(0, 10);
   }, [options.patients, patientSearch]);
 
-  // Close patient dropdown when clicking outside
+  // Close patient, procedure, and tooth dropdowns when clicking outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (patientDropdownRef.current && !patientDropdownRef.current.contains(event.target as Node)) {
         setIsPatientDropdownOpen(false);
+      }
+      if (procDropdownRef.current && !procDropdownRef.current.contains(event.target as Node)) {
+        setIsProcDropdownOpen(false);
       }
     }
     document.addEventListener("mousedown", handleClickOutside);
@@ -326,14 +302,14 @@ export function LiveBilling({
   }, []);
 
   // Previous balance for selected patient
-  const [balance, setBalance] = useState<{ key: string; value: string | null } | null>(null);
+  const [balance, setBalance] = useState<{ key: string; value: string | null; nextFollowUpDate?: string | null } | null>(null);
   const balanceKey = branchId + "/" + patientId;
   useEffect(() => {
     if (!patientId) return;
     const controller = new AbortController();
     fetch("/api/billing/statement?" + new URLSearchParams({ branchId, patientId }), { signal: controller.signal, cache: "no-store" })
       .then(async response => { if (!response.ok) throw new Error(); return response.json(); })
-      .then(body => setBalance({ key: balanceKey, value: body.statement.outstandingPaisa }))
+      .then(body => setBalance({ key: balanceKey, value: body.statement.outstandingPaisa, nextFollowUpDate: body.statement.nextFollowUpDate }))
       .catch(() => { if (!controller.signal.aborted) setBalance({ key: balanceKey, value: null }); });
     return () => controller.abort();
   }, [branchId, patientId, balanceKey, invoices]);
@@ -365,6 +341,24 @@ export function LiveBilling({
     }
     return map;
   }, [options.prices]);
+
+  const filteredGroupedPrices = useMemo(() => {
+    const q = procedureQuery.trim().toLowerCase();
+    const map: Record<string, PriceOption[]> = {};
+    for (const [cat, procs] of Object.entries(groupedPrices)) {
+      const matches = q
+        ? procs.filter(
+            (p) =>
+              p.name.toLowerCase().includes(q) ||
+              p.code.toLowerCase().includes(q) ||
+              cat.toLowerCase().includes(q)
+          )
+        : procs;
+      if (matches.length > 0) map[cat] = matches;
+    }
+    return map;
+  }, [groupedPrices, procedureQuery]);
+
 
   // Financial calculations
   const subtotalPaisa = useMemo(() => {
@@ -459,9 +453,25 @@ export function LiveBilling({
     };
   }, [options.dayClose]);
 
+  const [dateRows, setDateRows] = useState<{key: string; rows: typeof invoices} | null>(null);
+  const dateKey = [branchId,fromDate,toDate].join("/");
+  useEffect(() => {
+    if (!branchId || (!fromDate && !toDate)) return;
+    const controller = new AbortController();
+    const query = new URLSearchParams({branchId, from: fromDate, through: toDate});
+    fetch("/api/invoices?" + query, { signal: controller.signal, cache: "no-store" })
+      .then(async response => {
+        const data = await response.json();
+        if (!response.ok) throw Error(data.error || "Could not load the invoice period.");
+        if (!controller.signal.aborted) setDateRows({key:dateKey, rows:data.invoices});
+      }).catch(error => { if (!controller.signal.aborted) setError(error.message); });
+    return () => controller.abort();
+  }, [branchId,fromDate,toDate,dateKey,invoices]);
   // Filtered invoices for Invoice Register table
   const filteredInvoices = useMemo(() => {
-    return invoices.filter((inv) => {
+    const period = fromDate || toDate ? (dateRows?.key === dateKey ? dateRows.rows : []) : invoices;
+    return period.filter((inv) => {
+      if ((fromDate && inv.invoiceDate < fromDate) || (toDate && inv.invoiceDate > toDate)) return false;
       if (statusFilter === "UNPAID" && BigInt(inv.outstandingPaisa) <= BigInt(0)) return false;
       if (statusFilter === "PAID" && BigInt(inv.outstandingPaisa) > BigInt(0)) return false;
       if (statusFilter === "DENTAL" && inv.category === "LAB") return false;
@@ -475,7 +485,7 @@ export function LiveBilling({
         inv.patientNumber.toLowerCase().includes(q)
       );
     });
-  }, [invoices, statusFilter, invoiceSearch]);
+  }, [invoices, statusFilter, invoiceSearch, fromDate, toDate, dateRows, dateKey]);
 
   // Load fresh data
   async function load(targetBranchId = branchId) {
@@ -500,11 +510,23 @@ export function LiveBilling({
   // Quick procedure addition
   function handleAddServiceLine() {
     if (!currentServiceId) return;
-    const existing = lines.find((l) => l.serviceId === currentServiceId && l.toothNumber === currentTooth);
+    const validationErr = validateToothScope(currentTooth);
+    if (validationErr) {
+      setToothError(validationErr);
+      return;
+    }
+    setToothError(null);
+    const trimmedTooth = currentTooth.trim();
+    const normalizedTooth =
+      trimmedTooth && trimmedTooth !== "General / Not Specific" ? trimmedTooth : undefined;
+
+    const existing = lines.find(
+      (l) => l.serviceId === currentServiceId && l.toothNumber === normalizedTooth
+    );
     if (existing) {
       setLines((cur) =>
         cur.map((l) =>
-          l.serviceId === currentServiceId && l.toothNumber === currentTooth
+          l.serviceId === currentServiceId && l.toothNumber === normalizedTooth
             ? { ...l, quantity: l.quantity + currentQuantity }
             : l
         )
@@ -515,32 +537,24 @@ export function LiveBilling({
         {
           serviceId: currentServiceId,
           quantity: currentQuantity,
-          toothNumber: currentTooth !== "General / Not Specific" ? currentTooth : undefined,
+          toothNumber: normalizedTooth,
         },
       ]);
     }
     setCurrentServiceId("");
+    setProcedureQuery("");
+    setCurrentTooth("");
     setCurrentQuantity(1);
   }
 
-  // Instant one-click quick add for popular procedures
+  // Populate the procedure form when clicking a Quick Add Common Treatment chip
   function handleQuickAddProcedure(serviceId: string) {
-    const existing = lines.find((l) => l.serviceId === serviceId && !l.toothNumber);
-    if (existing) {
-      setLines((cur) =>
-        cur.map((l) =>
-          l.serviceId === serviceId && !l.toothNumber ? { ...l, quantity: l.quantity + 1 } : l
-        )
-      );
-    } else {
-      setLines((cur) => [
-        ...cur,
-        {
-          serviceId,
-          quantity: 1,
-        },
-      ]);
+    const proc = options.prices.find((p) => p.serviceId === serviceId);
+    setCurrentServiceId(serviceId);
+    if (proc) {
+      setProcedureQuery(`${proc.name} (${proc.code})`);
     }
+    setIsProcDropdownOpen(false);
   }
 
   // Import from doctor's visit
@@ -652,6 +666,7 @@ export function LiveBilling({
                 serviceId: l.serviceId,
                 quantity: l.quantity,
                 treatmentItemId: l.treatmentItemId,
+                toothScope: l.toothNumber,
               })),
               discountPaisa: Number(discountPaisa),
               discountReason: discountReason || undefined,
@@ -674,6 +689,7 @@ export function LiveBilling({
                 serviceId: l.serviceId,
                 quantity: l.quantity,
                 treatmentItemId: l.treatmentItemId,
+                toothScope: l.toothNumber,
               })),
               labOrderItemIds: labItemIds,
               discountPaisa: Number(discountPaisa),
@@ -1161,6 +1177,13 @@ export function LiveBilling({
           </div>
 
           {/* PARTICULARS & PROCEDURES TABLE */}
+          {selectedPatient && canWrite && options.branch.id === branchId && (
+            <div>
+              <button type="button" className="import-visit-btn" disabled={balance?.key !== balanceKey} onClick={() => setFollowUpRecipient(balanceKey)}>
+                <Calendar size={15} /> Follow-up reminder{balance?.key === balanceKey && balance.nextFollowUpDate ? ` · ${balance.nextFollowUpDate}` : ""}
+              </button>
+            </div>
+          )}
           <div className="counter-procedures-deck">
             <div className="procedures-deck-header">
               <div className="deck-title">
@@ -1187,64 +1210,139 @@ export function LiveBilling({
             {category !== "LAB" && (
               <div className="procedure-quickadd-bar-container">
                 <div className="procedure-quickadd-bar">
-                  <div className="select-proc-col">
-                    <label>
+                  {/* Searchable Procedure Combobox */}
+                  <div className="select-proc-col" ref={procDropdownRef}>
+                    <label htmlFor="billing-procedure-search">
                       <span>Select Dental Procedure / Service</span>
                       {options.prices.length > 0 && (
-                        <span className="available-count"> ({options.prices.length} procedures available)</span>
+                        <span className="available-count"> ({options.prices.length} available)</span>
                       )}
                     </label>
-                    <select
-                      value={currentServiceId}
-                      onChange={(e) => setCurrentServiceId(e.target.value)}
-                      className="procedure-select"
-                    >
-                      <option value="">-- Choose Dental Service / Treatment (e.g. RCT, Scaling, Extraction) --</option>
-                      {Object.keys(groupedPrices).length > 0 ? (
-                        Object.entries(groupedPrices).map(([catName, procs]) => (
-                          <optgroup key={catName} label={`🦷 ${catName}`}>
-                            {procs.map((p) => (
-                              <option key={p.serviceId} value={p.serviceId}>
-                                {p.name} ({p.code}) — {npr(p.amountPaisa)}
-                              </option>
-                            ))}
-                          </optgroup>
-                        ))
+                    <div className="combobox-wrap">
+                      <Search size={15} className="combobox-lead-icon" aria-hidden="true" />
+                      <input
+                        id="billing-procedure-search"
+                        type="text"
+                        role="combobox"
+                        aria-expanded={isProcDropdownOpen}
+                        aria-autocomplete="list"
+                        aria-controls="billing-procedure-listbox"
+                        placeholder="Search procedure (e.g. RCT, Scaling, Extraction)..."
+                        value={procedureQuery}
+                        onFocus={() => setIsProcDropdownOpen(true)}
+                        onChange={(e) => {
+                          setProcedureQuery(e.target.value);
+                          setCurrentServiceId("");
+                          setIsProcDropdownOpen(true);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Escape") {
+                            setIsProcDropdownOpen(false);
+                          } else if (e.key === "Enter" && isProcDropdownOpen) {
+                            const firstCat = Object.values(filteredGroupedPrices)[0];
+                            if (firstCat && firstCat.length > 0) {
+                              e.preventDefault();
+                              const first = firstCat[0];
+                              setCurrentServiceId(first.serviceId);
+                              setProcedureQuery(`${first.name} (${first.code})`);
+                              setIsProcDropdownOpen(false);
+                            }
+                          }
+                        }}
+                        className="ws-control combobox-input"
+                      />
+                      {procedureQuery ? (
+                        <button
+                          type="button"
+                          className="combobox-clear-btn"
+                          aria-label="Clear procedure search"
+                          onClick={() => {
+                            setProcedureQuery("");
+                            setCurrentServiceId("");
+                            setIsProcDropdownOpen(true);
+                          }}
+                        >
+                          <X size={14} />
+                        </button>
                       ) : (
-                        options.prices.map((p) => (
-                          <option key={p.serviceId} value={p.serviceId}>
-                            {p.name} ({p.code}) — {npr(p.amountPaisa)}
-                          </option>
-                        ))
+                        <button
+                          type="button"
+                          className="combobox-toggle-btn"
+                          aria-label="Toggle procedure list"
+                          onClick={() => setIsProcDropdownOpen((o) => !o)}
+                        >
+                          <ChevronDown size={15} />
+                        </button>
                       )}
-                    </select>
-                    {!options.prices.length && <p role="status">Configure service prices for this branch before issuing a dental bill.</p>}
+
+                      {isProcDropdownOpen && (
+                        <div
+                          id="billing-procedure-listbox"
+                          role="listbox"
+                          className="combobox-dropdown"
+                        >
+                          {Object.keys(filteredGroupedPrices).length > 0 ? (
+                            Object.entries(filteredGroupedPrices).map(([catName, procs]) => (
+                              <div key={catName} className="combobox-group">
+                                <div className="combobox-group-label">{catName}</div>
+                                {procs.map((p) => (
+                                  <button
+                                    key={p.serviceId}
+                                    type="button"
+                                    role="option"
+                                    aria-selected={currentServiceId === p.serviceId}
+                                    className={`combobox-option ${currentServiceId === p.serviceId ? "is-selected" : ""}`}
+                                    onClick={() => {
+                                      setCurrentServiceId(p.serviceId);
+                                      setProcedureQuery(`${p.name} (${p.code})`);
+                                      setIsProcDropdownOpen(false);
+                                    }}
+                                  >
+                                    <span className="combobox-opt-main">
+                                      <strong>{p.name}</strong>
+                                      <small>{p.code}</small>
+                                    </span>
+                                    <span className="combobox-opt-price">{npr(p.amountPaisa)}</span>
+                                  </button>
+                                ))}
+                              </div>
+                            ))
+                          ) : (
+                            <div className="combobox-empty">
+                              No matching procedures for &ldquo;{procedureQuery}&rdquo;.
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    {!options.prices.length && (
+                      <p role="status">Configure service prices for this branch before issuing a dental bill.</p>
+                    )}
                   </div>
 
+                  {/* Tooth and mouth area picker */}
                   <div className="tooth-col">
-                    <label>Tooth # (Optional)</label>
-                    <select
+                    <ToothScopePicker
                       value={currentTooth}
-                      onChange={(e) => setCurrentTooth(e.target.value)}
-                      className="tooth-select"
-                    >
-                      {TOOTH_OPTIONS.map((t) => (
-                        <option key={t} value={t}>
-                          {t}
-                        </option>
-                      ))}
-                    </select>
+                      error={toothError}
+                      onChange={(value, validationError) => {
+                        setCurrentTooth(value);
+                        setToothError(validationError);
+                      }}
+                    />
                   </div>
 
+                  {/* Compact Quantity Field */}
                   <div className="qty-col">
-                    <label>Qty</label>
+                    <label htmlFor="billing-qty-input">Qty</label>
                     <input
+                      id="billing-qty-input"
                       type="number"
                       min="1"
                       max="20"
                       value={currentQuantity}
                       onChange={(e) => setCurrentQuantity(Math.max(1, Number(e.target.value)))}
-                      className="qty-input"
+                      className="ws-control qty-input"
                     />
                   </div>
 
@@ -1252,11 +1350,11 @@ export function LiveBilling({
                     <button
                       type="button"
                       className={`add-procedure-btn ${currentServiceId ? "pulse-ready" : ""}`}
-                      disabled={!currentServiceId}
+                      disabled={!currentServiceId || Boolean(toothError)}
                       onClick={handleAddServiceLine}
                     >
-                      <Plus size={16} />
-                      <span>+ Add to Bill</span>
+                      <Plus size={15} />
+                      <span>Add to Bill</span>
                     </button>
                   </div>
                 </div>
@@ -1265,18 +1363,21 @@ export function LiveBilling({
                 {currentServiceId && (
                   <div className="selected-proc-callout">
                     <span>
-                      👉 <strong>{options.prices.find((p) => p.serviceId === currentServiceId)?.name}</strong>: {npr(options.prices.find((p) => p.serviceId === currentServiceId)?.amountPaisa || "0")} (Qty: {currentQuantity})
+                      Selected: <strong>{options.prices.find((p) => p.serviceId === currentServiceId)?.name}</strong> &middot; {npr(options.prices.find((p) => p.serviceId === currentServiceId)?.amountPaisa || "0")} (Qty: {currentQuantity}{currentTooth.trim() ? `, Area: ${currentTooth.trim()}` : ""})
                     </span>
                     <button type="button" onClick={handleAddServiceLine} className="quick-confirm-btn">
-                      Confirm &amp; Add to Table &rarr;
+                      Add to Bill
                     </button>
                   </div>
                 )}
 
-                {/* Quick Add Top Procedures Chips */}
+                {/* Quick Add Common Treatments */}
                 {options.prices.length > 0 && (
                   <div className="quick-service-chips-row">
-                    <span className="chips-label">⚡ Quick Add Common Treatments:</span>
+                    <span className="chips-label">
+                      <Zap size={13} className="text-orange" />
+                      <span>Quick Add:</span>
+                    </span>
                     {options.prices
                       .filter((p) =>
                         ["RCT-03", "CLN-01", "FIL-01", "EXT-01", "OPD-01"].includes(p.code)
@@ -1286,11 +1387,11 @@ export function LiveBilling({
                         <button
                           key={p.serviceId}
                           type="button"
-                          className="quick-service-chip"
+                          className={`quick-service-chip ${currentServiceId === p.serviceId ? "is-active" : ""}`}
                           onClick={() => handleQuickAddProcedure(p.serviceId)}
-                          title={`Click to add ${p.name}`}
+                          title={`Select ${p.name}`}
                         >
-                          + {p.name.replace("Root Canal Treatment - ", "RCT ").replace("Ultrasonic ", "")} ({npr(p.amountPaisa)})
+                          {p.name.replace("Root Canal Treatment - ", "RCT ").replace("Ultrasonic ", "")} ({npr(p.amountPaisa)})
                         </button>
                       ))}
                   </div>
@@ -1302,7 +1403,10 @@ export function LiveBilling({
             {category !== "DENTAL" && (
               <div className="lab-checklist-card">
                 <div className="lab-card-title">
-                  <strong>🧪 Unbilled Lab Tests for this Patient</strong>
+                  <strong style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                    <FlaskConical size={15} />
+                    <span>Unbilled Lab Tests for this Patient</span>
+                  </strong>
                   <small>Select completed pathology or diagnostic tests to bill</small>
                 </div>
                 {options.labItems && options.labItems.filter((i) => i.patientId === patientId).length > 0 ? (
@@ -1348,7 +1452,7 @@ export function LiveBilling({
                   <tr>
                     <th style={{ width: "40px" }}>#</th>
                     <th>Procedure / Particulars</th>
-                    <th style={{ width: "160px" }}>Tooth #</th>
+                    <th style={{ width: "160px" }}>Tooth / Area</th>
                     <th style={{ width: "130px", textAlign: "right" }}>Rate (NPR)</th>
                     <th style={{ width: "90px", textAlign: "center" }}>Qty</th>
                     <th style={{ width: "140px", textAlign: "right" }}>Amount (NPR)</th>
@@ -1714,7 +1818,7 @@ export function LiveBilling({
           ==================================================================== */}
       {activeTab === "invoices" && (
         <div className="billing-register-view">
-          <div className="register-filter-bar">
+          <div className="register-filter-bar"><label>From date <input type="date" value={fromDate} max={toDate || undefined} onChange={e => setFromDate(e.target.value)} /></label><label>Through date <input type="date" value={toDate} min={fromDate || undefined} onChange={e => setToDate(e.target.value)} /></label>
             <div className="register-search-box">
               <Search size={16} />
               <input
@@ -1738,28 +1842,32 @@ export function LiveBilling({
                 className={`reg-pill due ${statusFilter === "UNPAID" ? "active" : ""}`}
                 onClick={() => setStatusFilter("UNPAID")}
               >
-                🔴 Balance Due / Udharo
+                <AlertCircle size={13} />
+                <span>Balance Due / Udharo</span>
               </button>
               <button
                 type="button"
                 className={`reg-pill paid ${statusFilter === "PAID" ? "active" : ""}`}
                 onClick={() => setStatusFilter("PAID")}
               >
-                🟢 Paid in Full
+                <CheckCircle2 size={13} />
+                <span>Paid in Full</span>
               </button>
               <button
                 type="button"
                 className={`reg-pill ${statusFilter === "DENTAL" ? "active" : ""}`}
                 onClick={() => setStatusFilter("DENTAL")}
               >
-                🦷 Dental
+                <Stethoscope size={13} />
+                <span>Dental</span>
               </button>
               <button
                 type="button"
                 className={`reg-pill ${statusFilter === "LAB" ? "active" : ""}`}
                 onClick={() => setStatusFilter("LAB")}
               >
-                🧪 Lab
+                <FlaskConical size={13} />
+                <span>Lab</span>
               </button>
             </div>
           </div>
@@ -1806,10 +1914,10 @@ export function LiveBilling({
                         <td>
                           <span className={`cat-tag ${inv.category?.toLowerCase()}`}>
                             {inv.category === "LAB"
-                              ? "🧪 Lab"
+                              ? "Lab"
                               : inv.category === "COMBINED"
-                              ? "📦 Combined"
-                              : "🦷 Dental"}
+                              ? "Combined"
+                              : "Dental"}
                           </span>
                         </td>
                         <td style={{ textAlign: "right", fontWeight: 700 }}>
@@ -1846,7 +1954,7 @@ export function LiveBilling({
                             <button
                               type="button"
                               className="tbl-btn print"
-                              title="Print A4 documents"
+                              title="Print invoice"
                               onClick={() => {
                                 setSelectedId(inv.id);
                                 router.push(`/app/live-billing/${inv.id}/print`);
@@ -2198,7 +2306,7 @@ export function LiveBilling({
                 onClick={() => router.push(`/app/live-billing/${selected.id}/print`)}
               >
                 <Printer size={16} />
-                <span>Print A4 documents</span>
+                <span>Print invoice</span>
               </button>
             </div>
           </div>
@@ -2228,6 +2336,11 @@ export function LiveBilling({
       )}
 
       {/* 3. QUICK WALK-IN REGISTRATION MODAL */}
+      {selectedPatient && followUpRecipient === balanceKey && (
+        <SendPatientNotificationModal key={balanceKey} patient={selectedPatient} branchId={branchId}
+          defaultTemplate="FOLLOW_UP" followUpDate={balance?.key === balanceKey ? balance.nextFollowUpDate : null}
+          onClose={() => setFollowUpRecipient(null)} />
+      )}
       {showQuickPatientModal && (
         <div className="invoice-detail-modal-backdrop" onClick={() => setShowQuickPatientModal(false)}>
           <div className="quick-patient-modal" onClick={(e) => e.stopPropagation()}>

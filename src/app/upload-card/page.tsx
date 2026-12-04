@@ -1,5 +1,7 @@
 "use client";
 
+import { sampleCardPhoto } from "@/lib/card-image";
+
 import { useState, useRef, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -76,33 +78,8 @@ function MobileUploadCardContent() {
   }
 
   function handleUseSample() {
-    const svg = `
-      <svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420" fill="#f8fafc">
-        <rect width="640" height="420" fill="#ffffff" stroke="#94a3b8" stroke-width="3" rx="10"/>
-        <rect x="0" y="0" width="640" height="60" fill="#24358b"/>
-        <text x="25" y="38" font-family="sans-serif" font-size="18" font-weight="bold" fill="#ffffff">ALE DENTAL CLINIC — TREATMENT CARD (MOBILE)</text>
-        <text x="520" y="38" font-family="sans-serif" font-size="13" font-weight="bold" fill="#f58220">${patientNumber}</text>
-        
-        <text x="25" y="90" font-family="sans-serif" font-size="13" font-weight="bold" fill="#0f172a">Patient: ${patientName}</text>
-        <text x="360" y="90" font-family="sans-serif" font-size="13" fill="#475569">Branch: ${branchName}</text>
-        <line x1="25" y1="120" x2="615" y2="120" stroke="#cbd5e1" stroke-width="1.5"/>
-
-        <text x="25" y="150" font-family="sans-serif" font-size="13" font-weight="bold" fill="#1e293b">Doctor Clinical Findings &amp; Handwritten Notes:</text>
-        <text x="25" y="175" font-family="sans-serif" font-size="12" font-style="italic" fill="#334155">• Tooth #46: Deep disto-occlusal caries. Pulpal exposure (+ve).</text>
-        <text x="25" y="198" font-family="sans-serif" font-size="12" font-style="italic" fill="#334155">• Procedure: Biomechanical prep completed. Formocresol cotton placed. Temp Cavit.</text>
-        
-        <rect x="25" y="225" width="590" height="110" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5" rx="8"/>
-        <text x="38" y="250" font-family="sans-serif" font-size="13" font-weight="bold" fill="#166534">Prescribed Medicines (Rx):</text>
-        <text x="38" y="272" font-family="sans-serif" font-size="12" fill="#14532d">1. Amoxicillin 500mg Cap — 1 TDS x 5 days (After food)</text>
-        <text x="38" y="292" font-family="sans-serif" font-size="12" fill="#14532d">2. Metronidazole 400mg Tab — 1 TDS x 5 days (After food)</text>
-        <text x="38" y="312" font-family="sans-serif" font-size="12" fill="#14532d">3. Ibuprofen + Paracetamol — 1 BD PRN for pain</text>
-        
-        <text x="25" y="375" font-family="sans-serif" font-size="12" fill="#64748b">Date: ${new Date().toISOString().slice(0, 10)}</text>
-        <text x="440" y="375" font-family="sans-serif" font-size="13" font-weight="bold" fill="#24358b">Dr. Attending</text>
-      </svg>
-    `;
-    setCardPhotoUrl("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg));
-    setCardPhotoName(`Mobile_Sample_Card_${patientNumber}.svg`);
+    setCardPhotoUrl(sampleCardPhoto(patientName, patientNumber));
+    setCardPhotoName("sample-treatment-card.jpg");
   }
 
   async function handleSendPhoto() {

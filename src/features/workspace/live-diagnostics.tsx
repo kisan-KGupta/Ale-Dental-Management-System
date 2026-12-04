@@ -5,13 +5,11 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type TestRequest = { id: string; name: string; instructions: string | null; status: "REQUESTED" | "RESULT_PENDING" | "REVIEWED" | "CANCELLED"; requestedAt: string; author: { name: string }; result: { summary: string; recordedAt: string; author: { name: string } } | null };
 type DocumentRecord = { id: string; name: string; type: string; notes: string | null; createdAt: string; author: { name: string }; storageKey: string | null };
-type History = { visits: { id: string; visitDate: string }[]; notes: { id: string; title: string; diagnosis: string | null }[]; plans: { id: string; items: { id: string; procedure: string; status: string }[] }[]; prescriptions: { id: string; medicines: { name: string }[] }[]; followUps: { id: string; reason: string }[]; tests: TestRequest[]; documents: DocumentRecord[] };
 
 export function LiveDiagnostics({ visitId, canWrite }: { visitId: string; canWrite: boolean }) {
   const router = useRouter();
   const [requests, setRequests] = useState<TestRequest[]>([]);
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
-  const [history, setHistory] = useState<History | null>(null);
   const [testName, setTestName] = useState("");
   const [instructions, setInstructions] = useState("");
   const [documentName, setDocumentName] = useState("");
@@ -25,12 +23,12 @@ export function LiveDiagnostics({ visitId, canWrite }: { visitId: string; canWri
 
   const refresh = useCallback(async () => {
     const query = `?visitId=${encodeURIComponent(visitId)}`;
-    const responses = await Promise.all([fetch(`/api/test-requests${query}`, { cache: "no-store" }), fetch(`/api/clinical-documents${query}`, { cache: "no-store" }), fetch(`/api/clinical-history${query}`, { cache: "no-store" })]);
+    const responses = await Promise.all([fetch(`/api/test-requests${query}`, { cache: "no-store" }), fetch(`/api/clinical-documents${query}`, { cache: "no-store" })]);
     if (responses.some((response) => response.status === 401)) { router.replace("/login"); return; }
-    const bodies = await Promise.all(responses.map((response) => response.json())) as [{ requests?: TestRequest[]; error?: string }, { documents?: DocumentRecord[]; error?: string }, History & { error?: string }];
+    const bodies = await Promise.all(responses.map((response) => response.json())) as [{ requests?: TestRequest[]; error?: string }, { documents?: DocumentRecord[]; error?: string }];
     const failed = responses.findIndex((response) => !response.ok);
     if (failed !== -1) throw new Error(bodies[failed].error ?? "Clinical records could not be loaded.");
-    setRequests(bodies[0].requests ?? []); setDocuments(bodies[1].documents ?? []); setHistory(bodies[2]);
+    setRequests(bodies[0].requests ?? []); setDocuments(bodies[1].documents ?? []);
   }, [visitId, router]);
 
   useEffect(() => {
@@ -66,6 +64,5 @@ export function LiveDiagnostics({ visitId, canWrite }: { visitId: string; canWri
       {canWrite && <form onSubmit={saveDocument}><label>Document name<input required maxLength={500} value={documentName} onChange={(event) => setDocumentName(event.target.value)} /></label><label>Document type<input required maxLength={100} value={documentType} onChange={(event) => setDocumentType(event.target.value)} /></label><label>Notes (optional)<textarea maxLength={4000} value={documentNotes} onChange={(event) => setDocumentNotes(event.target.value)} /></label><button type="submit" disabled={saving}>Register document metadata</button></form>}
       {loading ? <p>Loading documents…</p> : documents.length ? documents.map((item) => <article className="live-clinical-note" key={item.id}><p><strong>{item.name}</strong> · {item.type} · Registered by {item.author.name}</p>{item.notes && <p>{item.notes}</p>}<p>File: {item.storageKey ? "Private reference recorded" : "Not uploaded"}</p></article>) : <p>No document metadata for this visit.</p>}
     </section>
-    <section className="live-clinical-workspace" aria-label="Clinical history"><h3>Clinical history at this branch</h3>{loading ? <p>Loading history…</p> : history ? <><p>{history.visits.length} visits · {history.notes.length} notes · {history.plans.length} plans · {history.prescriptions.length} prescriptions · {history.followUps.length} follow-ups · {history.tests.length} tests · {history.documents.length} documents</p><ul className="live-treatment-items">{history.visits.map((item) => <li key={`v-${item.id}`}>Visit · {item.visitDate.slice(0, 10)}</li>)}{history.notes.map((item) => <li key={`n-${item.id}`}>Note · {item.title}{item.diagnosis ? ` · Diagnosis: ${item.diagnosis}` : ""}</li>)}{history.plans.flatMap((plan) => plan.items.map((item) => <li key={`p-${item.id}`}>Procedure · {item.procedure} · {item.status}</li>))}{history.prescriptions.map((item) => <li key={`rx-${item.id}`}>Prescription · {item.medicines.map((medicine) => medicine.name).join(", ")}</li>)}{history.followUps.map((item) => <li key={`f-${item.id}`}>Follow-up · {item.reason}</li>)}{history.tests.map((item) => <li key={`t-${item.id}`}>Test · {item.name} · {item.status}{item.result ? ` · ${item.result.summary}` : ""}</li>)}{history.documents.map((item) => <li key={`d-${item.id}`}>Document metadata · {item.name}</li>)}</ul></> : <p>Clinical history unavailable.</p>}</section>
   </>;
 }

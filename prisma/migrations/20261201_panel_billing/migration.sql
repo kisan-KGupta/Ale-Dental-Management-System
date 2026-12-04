@@ -1,0 +1,1 @@
+ALTER TABLE "LabOrderItem" ADD COLUMN "panelBillingRole" text CHECK ("panelBillingRole" IN ('CHARGE', 'INCLUDED'));

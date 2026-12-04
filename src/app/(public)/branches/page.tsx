@@ -1,3 +1,4 @@
+import { ClinicDirectory } from "@/components/public/clinic-directory";
 import type { Metadata } from "next";
 import {
   BranchCards,
@@ -17,10 +18,7 @@ export default function BranchesPage() {
         A connected clinic experience, with care at the branch you choose.
       </PageIntro>
       <section className="container section-after-intro">
-        <div className="preview-notice">
-          Three branches in Butwal and two in Palpa, coordinated by Butwal Head Branch.
-          Exact addresses, contact numbers and hours are awaiting clinic confirmation. Maps are illustrative.
-        </div>
+        <ClinicDirectory />
         <BranchCards />
       </section>
       <VisitCTA />

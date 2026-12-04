@@ -14,6 +14,8 @@ import { POST as saveLab, GET as listLab } from "../../src/app/api/lab-tests/rou
 import { POST as saveBranch } from "../../src/app/api/branches/route";
 import { createStaff } from "../../src/server/auth/staff-setup";
 import { staffReturnPath } from "../../src/lib/staff-return-path";
+import { POST as importRows } from "../../src/app/api/import/route";
+import { GET as exportRows } from "../../src/app/api/export/route";
 
 const base = process.env.BETTER_AUTH_URL!;
 const users: string[] = [], patients: string[] = [], tests: string[] = [], branches: string[] = [];
@@ -44,6 +46,23 @@ test("client foundation preserves identities, scopes lab and protects QR lookup"
       const patient = await registerPatient(receptionAccess, { name: `Synthetic QR ${randomUUID()} ${index}`, phone:null, confirmPossibleDuplicate:false }); patients.push(patient.id); return prisma.patient.findUniqueOrThrow({ where: { id: patient.id }, include:{registrations:true} });
     }));
     const patient = created[0];
+    await t.test("bulk updates respect registration membership and scoped exports omit other registers", async () => {
+      const form = new FormData();
+      form.set("conflictMode", "update");
+      form.set("file", new File([JSON.stringify([{ patientNumber: patient.patientNumber, name: "Synthetic update" }])], "patients.json"));
+      const imported = await importRows(new Request(base + "/api/import", { method: "POST", headers: other.headers, body: form }));
+      assert.equal(imported.status, 200);
+      assert.equal((await imported.json()).skipped, 1);
+      assert.equal((await prisma.patient.findUniqueOrThrow({ where: { id: patient.id } })).name, patient.name);
+      const secondRegistration = await prisma.branchPatient.create({ data: { branchId: otherBranch.id, patientId: created[1].id } });
+      const exported = await exportRows(request("/api/export?entity=patients&format=json", reception.headers));
+      assert.equal(exported.status, 200);
+      const rows = await exported.json() as Record<string, string>[];
+      const row = rows.find(item => item["Patient ID"] === created[1].patientNumber);
+      assert.ok(row);
+      assert.ok(row["Branch Registers"].includes(created[1].registrations[0].registerNumber));
+      assert.ok(!row["Branch Registers"].includes(secondRegistration.registerNumber));
+    });
     await t.test("concurrent branch numbers and opaque QR tokens are unique", async () => {
       assert.notEqual(created[0].registrations[0].registerNumber,created[1].registrations[0].registerNumber);
       for (const item of created) { assert.match(item.registrations[0].registerNumber,/^ALE-BTL-01-P-\d{6,}$/); assert.match(item.qrToken,/^[a-f0-9]{64}$/); assert.ok(!item.qrToken.includes(item.patientNumber)); }
@@ -96,7 +115,8 @@ test("client foundation preserves identities, scopes lab and protects QR lookup"
       await assert.rejects(()=>createStaff(adminAccess,{name:"Synthetic legacy cashier",email:`${randomUUID()}@example.invalid`,roleCode:"CASHIER",branchId:head.id}));
     });
   } finally {
-    await prisma.auditEvent.deleteMany({where:{actorId:{in:users}}}); await prisma.labTest.deleteMany({where:{id:{in:tests}}});
+    await prisma.auditEvent.deleteMany({where:{actorId:{in:users}}});
+    await prisma.labTest.deleteMany({where:{OR:[{id:{in:tests}},{branchId:{in:branches}}]}});
     await prisma.branchPatient.deleteMany({where:{patientId:{in:patients}}}); await prisma.patient.deleteMany({where:{id:{in:patients}}});
     await prisma.staffSetupToken.deleteMany({where:{userId:{in:users}}}); await prisma.session.deleteMany({where:{userId:{in:users}}}); await prisma.account.deleteMany({where:{userId:{in:users}}}); await prisma.user.deleteMany({where:{id:{in:users}}}); await prisma.branch.deleteMany({where:{id:{in:branches}}}); await prisma.$disconnect();
   }

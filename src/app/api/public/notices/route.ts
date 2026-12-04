@@ -1,3 +1,4 @@
+import { errorResponse } from "@/server/http/errors";
 import { NextResponse } from "next/server";
 import { listPublicNotices } from "@/server/notices/notice-store";
 
@@ -11,9 +12,6 @@ export async function GET(request: Request) {
     const data = await listPublicNotices(branchId);
     return NextResponse.json(data);
   } catch (error) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Failed to load public notices." },
-      { status: 500 }
-    );
+    return errorResponse(error);
   }
 }

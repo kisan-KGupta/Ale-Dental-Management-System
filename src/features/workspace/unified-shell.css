@@ -1,7 +1,174 @@
-/* Unified ERP Shell Styles */
+/* Unified ERP Shell Styles & Global Design Tokens */
 .unified-workspace-shell {
+  --ws-font-sans: var(--font-sans), "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --ws-text-page: 22px;
+  --ws-text-section: 16px;
+  --ws-text-card: 15px;
+  --ws-text-body: 13.5px;
+  --ws-text-sm: 12.5px;
+  --ws-text-label: 12px;
+  --ws-radius-card: 12px;
+  --ws-radius-control: 8px;
+  --ws-border-color: #e2e8f0;
+  --ws-shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04);
+  --ws-control-height: 38px;
   background: #f4f6fa;
   min-height: 100vh;
+  font-family: var(--ws-font-sans);
+  font-size: var(--ws-text-body);
+  line-height: 1.5;
+  color: #0f172a;
+}
+
+.unified-workspace-shell h1 {
+  font-size: var(--ws-text-page);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.unified-workspace-shell h2 {
+  font-size: var(--ws-text-section);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+}
+
+.unified-workspace-shell h3 {
+  font-size: var(--ws-text-card);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+
+/* Global ERP Button Hierarchy */
+.ws-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 14px;
+  border-radius: var(--ws-radius-control);
+  font-family: var(--ws-font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  border: 1px solid transparent;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.ws-btn-primary {
+  background: #24358b;
+  border-color: #24358b;
+  color: #ffffff;
+}
+
+.ws-btn-primary:hover:not(:disabled) {
+  background: #162456;
+  border-color: #162456;
+}
+
+.ws-btn-secondary {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #1e293b;
+}
+
+.ws-btn-secondary:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.ws-btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: #24358b;
+}
+
+.ws-btn-ghost:hover:not(:disabled) {
+  background: #eff6ff;
+}
+
+.ws-btn-danger {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+.ws-btn-danger:hover:not(:disabled) {
+  background: #fee2e2;
+  border-color: #fca5a5;
+}
+
+/* Global ERP Form Control Standard */
+.ws-control {
+  width: 100%;
+  min-height: var(--ws-control-height);
+  padding: 7px 11px;
+  border: 1px solid #cbd5e1;
+  border-radius: var(--ws-radius-control);
+  background: #ffffff;
+  color: #0f172a;
+  font-family: var(--ws-font-sans);
+  font-size: 13.5px;
+  line-height: 1.4;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ws-control:focus {
+  border-color: #24358b;
+  box-shadow: 0 0 0 3px rgba(36, 53, 139, 0.12);
+}
+
+.ws-control::placeholder {
+  color: #94a3b8;
+}
+
+/* Responsive Table Helper — prevents unnecessary horizontal scrollbars */
+.ws-table-responsive-wrap {
+  width: 100%;
+  overflow-x: visible;
+}
+
+.ws-table-responsive {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  white-space: normal;
+  font-size: var(--ws-text-body);
+}
+
+.ws-table-responsive th {
+  padding: 10px 14px;
+  background: #f8fafc;
+  border-block: 1px solid var(--ws-border-color);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: #475569;
+  white-space: nowrap;
+}
+
+.ws-table-responsive td {
+  padding: 11px 14px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #1e293b;
+  font-size: var(--ws-text-body);
+  vertical-align: middle;
+}
+
+.ws-table-responsive tr:hover td {
+  background: #f8fafc;
+}
+
+.ws-table-responsive tr:last-child td {
+  border-bottom: 0;
 }
 
 /* Grouped Navigation in Sidebar */
@@ -114,38 +281,31 @@
   box-shadow: 0 1px 4px rgba(245, 130, 32, 0.35);
 }
 
-/* Sidebar Bottom & Quality Promise Badge */
-.ws-sidebar-brand-badge {
+/* Sidebar Bottom & Subtle Brand Tagline */
+.ws-sidebar-tagline {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  margin: 0 10px 10px;
-  background: linear-gradient(135deg, rgba(245, 130, 32, 0.16) 0%, rgba(36, 53, 139, 0.35) 100%);
-  border: 1px solid rgba(245, 130, 32, 0.3);
-  border-radius: 10px;
-  color: #ffffff;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-}
-
-.ws-brand-badge-icon-box {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: #f58220;
-  color: #ffffff;
-  flex-shrink: 0;
-}
-
-.ws-brand-badge-text {
+  flex-direction: column;
+  gap: 1px;
+  padding: 10px 12px;
+  margin: 0 4px 12px;
+  border-left: 2px solid rgba(245, 130, 32, 0.55);
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 0 8px 8px 0;
+  color: rgba(226, 232, 240, 0.82);
   font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: #ffedd5;
-  white-space: nowrap;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  overflow: hidden;
+}
+
+.ws-sidebar-tagline span {
+  display: block;
+}
+
+.ws-sidebar.is-collapsed .ws-sidebar-tagline,
+.ws-sidebar[data-collapsed="true"] .ws-sidebar-tagline {
+  display: none;
 }
 
 .ws-account-meta {
@@ -347,6 +507,18 @@
   background: #f0fdf4;
   border: 1px solid #bbf7d0;
   color: #166534;
+}
+
+@media (max-width: 1360px) and (min-width: 1025px) {
+  .workspace-shell {
+    grid-template-columns: 236px minmax(0, 1fr);
+  }
+  .ws-content {
+    padding: 22px 24px 40px;
+  }
+  .ws-topbar {
+    padding: 0 22px;
+  }
 }
 
 /* Responsive & Mobile Layout */
@@ -595,3 +767,119 @@
 .ws-topbar.saved-workspace-header { background: linear-gradient(100deg,#e8eaf7,#fff4e8); border-bottom: 3px solid #f58220; }
 .ws-topbar.saved-workspace-header h1 { color: #24358b; }
 
+
+/* Shared screen standards for all saved ERP modules. */
+@media screen {
+  .unified-workspace-shell {
+    --ws-text-body: 14px;
+    --ws-text-label: 13px;
+    --ws-control-height: 40px;
+    --ws-space-section: 24px;
+    --ws-space-field: 16px;
+  }
+  .unified-workspace-shell .ws-page-title-badge {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    color: #162456;
+    line-height: 1.3;
+  }
+  .unified-workspace-shell .ws-page-subtitle {
+    margin: 6px 0 0;
+    font-size: 14px;
+    color: #475569;
+    line-height: 1.5;
+  }
+  .unified-workspace-shell .ws-page-body {
+    min-width: 0;
+  }
+  .unified-workspace-shell .ws-page-body :is(button, input, select, textarea) {
+    font-family: var(--ws-font-sans);
+  }
+  .unified-workspace-shell .ws-page-body button {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: normal;
+    border-radius: var(--ws-radius-control);
+  }
+  .unified-workspace-shell .ws-page-body :is(h2, h3):not(.official-lab-report-sheet *, .official-invoice-sheet *) {
+    font-weight: 600;
+    letter-spacing: normal;
+    line-height: 1.4;
+  }
+  .unified-workspace-shell .ws-page-body h2:not(.official-lab-report-sheet *, .official-invoice-sheet *) { font-size: 18px; }
+  .unified-workspace-shell .ws-page-body h3:not(.official-lab-report-sheet *, .official-invoice-sheet *) { font-size: 16px; }
+  .unified-workspace-shell .ws-page-body label {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  .unified-workspace-shell .ws-page-body :is(input, select, textarea):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]) {
+    min-width: 0;
+    max-width: 100%;
+    min-height: var(--ws-control-height);
+    border-radius: var(--ws-radius-control);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.5;
+  }
+  .unified-workspace-shell :is(button, a, input, select, textarea):focus-visible {
+    outline: 2px solid #24358b;
+    outline-offset: 3px;
+  }
+  .unified-workspace-shell button:disabled {
+    cursor: not-allowed;
+  }
+  .unified-workspace-shell :is(.operations-card, .visits-queue-card, .visits-detail-card, .ws-panel) {
+    border-radius: var(--ws-radius-card);
+    border-color: var(--ws-border-color);
+    box-shadow: var(--ws-shadow-card);
+  }
+  .unified-workspace-shell :is(.operations-stack, .visits-station-layout) {
+    gap: var(--ws-space-section);
+  }
+  .unified-workspace-shell .visits-station-layout {
+    grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+  }
+  .unified-workspace-shell :is(.operations-grid, .portfolio-grid) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  }
+  .unified-workspace-shell .operations-primary,
+  .unified-workspace-shell .ws-btn {
+    min-height: var(--ws-control-height);
+    border-radius: var(--ws-radius-control);
+    padding: 9px 16px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .unified-workspace-shell .operations-card small {
+    font-size: 12px;
+    line-height: 1.5;
+    color: #475569;
+  }
+  @media (max-width: 1024px) {
+    .unified-workspace-shell .visits-station-layout { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .unified-workspace-shell :is(.form-grid-2, .form-grid-3, .form-grid-5) { grid-template-columns: minmax(0, 1fr); }
+    .unified-workspace-shell .operations-stack { padding: 0; gap: 16px; }
+    .unified-workspace-shell .operations-card { padding: 16px; }
+    .unified-workspace-shell .portfolio-card { grid-template-columns: 72px minmax(0, 1fr); }
+    .unified-workspace-shell :is(.portfolio-card img, .portfolio-photo-placeholder) { width: 72px; height: 72px; }
+    .unified-workspace-shell .ws-page-title-badge { font-size: 22px; }
+  }
+}
+
+@media screen {
+  .unified-workspace-shell :is(.ws-content, .operations-stack, .operations-card, .operations-table-wrap, .portfolio-card) {
+    min-width: 0;
+  }
+  .unified-workspace-shell .ws-content { width: 100%; }
+}
+
+@media screen {
+  .unified-workspace-shell .operations-grid { gap: 16px; margin-block: 16px; }
+  .unified-workspace-shell .operations-grid > label { margin: 0; gap: 6px; }
+}

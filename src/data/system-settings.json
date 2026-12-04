@@ -41,7 +41,10 @@
   "laboratory": {
     "defaultTurnaroundHours": 24,
     "autoNotifyReceptionOnResult": true,
-    "specimenLabelTubePrint": true
+    "specimenLabelTubePrint": true,
+    "signatureImage": "",
+    "reportFormat": "OFFICIAL",
+    "printHeaderByDefault": true
   },
   "billing": {
     "taxRatePercent": 0,

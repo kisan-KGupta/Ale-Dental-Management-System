@@ -120,9 +120,6 @@ test("check-in creates a saved visit that a dentist can open, complete, and relo
   await page.getByRole("button", { name: "Start visit" }).click();
   await expect(page.getByRole("region", { name: "Visit details" })).toContainText("IN PROGRESS", { timeout: 15_000 });
   const clinical = page.getByRole("region", { name: "Clinical documentation" });
-  await clinical.getByLabel("Chief complaint").fill("Synthetic tooth pain");
-  await clinical.getByLabel("Clinical findings").fill("Synthetic tenderness on examination");
-  await clinical.getByLabel("Diagnosis").fill("Synthetic dental diagnosis");
   await clinical.getByLabel("Dentist clinical note").fill("Synthetic assessment recorded by dentist");
   await clinical.getByRole("button", { name: "Save clinical note" }).click();
   await expect(clinical.getByRole("status")).toContainText("Clinical note saved");
@@ -182,12 +179,7 @@ test("check-in creates a saved visit that a dentist can open, complete, and relo
   await documents.getByLabel("Document type").fill("Imaging");
   await documents.getByRole("button", { name: "Register document metadata" }).click();
   await expect(documents).toContainText("Synthetic imaging record");
-  const history = page.getByRole("region", { name: "Clinical history" });
-  await expect(history).toContainText("Synthetic imaging request");
-  await expect(history).toContainText("Synthetic imaging record");
-  await expect(history).toContainText("Synthetic dental diagnosis");
-  await expect(history).toContainText("Synthetic medicine A");
-  await expect(history).toContainText("Synthetic review visit");
+  await expect(page.getByRole("region", { name: "Clinical history" })).toHaveCount(0);
   await page.getByRole("button", { name: "Complete visit" }).click();
   await expect(page.getByRole("region", { name: "Visit details" })).toContainText("COMPLETED");
   await page.reload();
@@ -199,7 +191,7 @@ test("check-in creates a saved visit that a dentist can open, complete, and relo
   await expect(page.getByRole("region", { name: "Follow-ups" })).toContainText("Synthetic review visit");
   await expect(page.getByRole("region", { name: "Test requests and results" })).toContainText("Synthetic normal result");
   await expect(page.getByRole("region", { name: "Clinical documents" })).toContainText("Synthetic imaging record");
-  await expect(page.getByRole("region", { name: "Clinical history" })).toContainText("Synthetic imaging request");
+
   for (const width of [820, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(page.getByRole("heading", { name: "Patient visits" })).toBeVisible();

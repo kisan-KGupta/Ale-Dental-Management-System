@@ -1,6 +1,8 @@
+import { prisma } from "@/server/db/prisma";
+import { errorResponse } from "@/server/http/errors";
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
-import { requireAccess, AccessError } from "@/server/access/access";
+import { requireAccess } from "@/server/access/access";
 import {
   listPatientNotifications,
   sendPatientNotification,
@@ -22,13 +24,7 @@ export async function GET(request: Request) {
     const list = await listPatientNotifications(access, { patientId, branchId });
     return NextResponse.json({ notifications: list });
   } catch (error) {
-    if (error instanceof AccessError) {
-      return NextResponse.json({ error: error.message }, { status: error.status });
-    }
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Internal Server Error" },
-      { status: 500 }
-    );
+    return errorResponse(error);
   }
 }
 
@@ -51,15 +47,17 @@ export async function POST(request: Request) {
       );
     }
 
-    const record = await sendPatientNotification(access, parsed.data);
+    if (!access.isCentral && parsed.data.branchId !== access.branchId) {
+      return NextResponse.json({ error: "This branch is outside your access." }, { status: 403 });
+    }
+    const registration = await prisma.branchPatient.findFirst({
+      where: { branchId: parsed.data.branchId, patientId: parsed.data.patientId, branch: { active: true }, patient: { active: true } },
+      select: { patient: { select: { name: true } } },
+    });
+    if (!registration) return NextResponse.json({ error: "Patient unavailable at this branch." }, { status: 404 });
+    const record = await sendPatientNotification(access, { ...parsed.data, patientName: registration.patient.name });
     return NextResponse.json({ notification: record }, { status: 201 });
   } catch (error) {
-    if (error instanceof AccessError) {
-      return NextResponse.json({ error: error.message }, { status: error.status });
-    }
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Internal Server Error" },
-      { status: 500 }
-    );
+    return errorResponse(error);
   }
 }

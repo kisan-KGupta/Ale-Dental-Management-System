@@ -63,7 +63,7 @@ export type CreateDispenseInput = {
 // Read historical file entries until they are updated in the saved ledger.
 async function legacyRecords(): Promise<PrescriptionDispenseItem[]> {
   try {
-    return JSON.parse(await fs.readFile(path.join(process.cwd(), "src/data/prescriptions-dispense.json"), "utf8"));
+    return JSON.parse(await fs.readFile(path.join(process.cwd(), "private/prescriptions-dispense.json"), "utf8"));
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
     throw error;
@@ -106,7 +106,17 @@ export async function createDispenseItem(input: CreateDispenseInput, authorId: s
     status: "PENDING_DISPENSE",
   };
 
-  await prisma.$transaction(async tx => {
+  return prisma.$transaction(async tx => {
+    // Serialize submissions for one visit so a retried photo cannot create two handoffs.
+    await tx.$queryRaw`SELECT id FROM "Visit" WHERE id = ${visitId} FOR UPDATE`;
+    if (input.cardPhotoUrl) {
+      const existing = await tx.dispenseRecord.findMany({
+        where: { branchId: newItem.branchId, data: { path: ["visitId"], equals: visitId } },
+      });
+      const duplicate = existing.map(row => row.data as unknown as PrescriptionDispenseItem)
+        .find(row => row.cardPhotoUrl === input.cardPhotoUrl && (row.clinicalNotes ?? "") === (input.clinicalNotes ?? "") && (input.medicines.length === 0 || JSON.stringify(row.medicines) === JSON.stringify(newItem.medicines)));
+      if (duplicate) return duplicate;
+    }
     if (input.medicines.length) {
       const prescription = await tx.prescription.create({ data: {
         visitId, patientId: input.patientId, branchId: newItem.branchId, doctorId: input.doctorId, authorId,
@@ -116,9 +126,20 @@ export async function createDispenseItem(input: CreateDispenseInput, authorId: s
       newItem.prescriptionId = prescription.id;
     }
     await tx.dispenseRecord.create({ data: { id, branchId: newItem.branchId, data: JSON.parse(JSON.stringify(newItem)) } });
+    const visit = await tx.visit.update({
+      where: { id: visitId }, data: { completedAt: new Date() },
+      select: { appointmentId: true },
+    });
+    if (visit.appointmentId) {
+      await tx.appointment.updateMany({
+        where: { id: visit.appointmentId, status: { in: ["CONFIRMED", "CHECKED_IN", "IN_TREATMENT"] } },
+        data: { status: "COMPLETED" },
+      });
+    }
     await tx.auditEvent.create({data:{actorId:authorId,branchId:newItem.branchId,action:"dispense.submitted",subject:"dispense",subjectId:id}});
+    await tx.auditEvent.create({data:{actorId:authorId,branchId:newItem.branchId,action:"visit.completed",subject:"visit",subjectId:visitId}});
+    return newItem;
   });
-  return newItem;
 }
 
 export async function markItemDispensed(

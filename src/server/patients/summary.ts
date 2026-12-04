@@ -64,10 +64,11 @@ export async function patientFullProfile(access: AccessContext, id: string) {
   const summary = await patientSummary(access, id);
   const { patient, appointments, visits } = summary;
 
+  const where = { patientId: id, branchId: { in: patient.registrations.map((row) => row.branchId) } };
   const [treatmentPlans, prescriptions, invoices, labOrders] = await Promise.all([
     access.permissions.has("clinical.read")
       ? prisma.treatmentPlan.findMany({
-          where: { patientId: id },
+          where,
           include: { items: true },
           orderBy: { createdAt: "desc" },
           take: 10,
@@ -75,15 +76,15 @@ export async function patientFullProfile(access: AccessContext, id: string) {
       : Promise.resolve([]),
     access.permissions.has("clinical.read")
       ? prisma.prescription.findMany({
-          where: { patientId: id },
-          include: { medicines: true, doctor: { include: { user: true } } },
+          where,
+          include: { medicines: true, doctor: { select: { user: { select: { name: true } } } } },
           orderBy: { createdAt: "desc" },
           take: 10,
         })
       : Promise.resolve([]),
     access.permissions.has("billing.read")
       ? prisma.invoice.findMany({
-          where: { patientId: id },
+          where,
           select: {
             id: true,
             reference: true,
@@ -98,13 +99,13 @@ export async function patientFullProfile(access: AccessContext, id: string) {
       : Promise.resolve([]),
     access.permissions.has("lab.read")
       ? prisma.labOrder.findMany({
-          where: { patientId: id },
+          where,
           select: {
             id: true,
             reference: true,
             status: true,
             requestedAt: true,
-            items: { select: { testName: true } },
+            items: { select: { testName: true }, orderBy: [{ position: "asc" }, { testName: "asc" }] },
           },
           orderBy: { requestedAt: "desc" },
           take: 10,
@@ -117,7 +118,7 @@ export async function patientFullProfile(access: AccessContext, id: string) {
     appointments: appointments.map((a) => ({
       id: a.id,
       date: a.date instanceof Date ? a.date.toISOString().slice(0, 10) : String(a.date),
-      startTime: a.startTime,
+      startTime: a.startTime.toISOString().slice(11, 16),
       status: a.status,
       doctorName: a.doctor?.user?.name ?? "Attending Doctor",
     })),

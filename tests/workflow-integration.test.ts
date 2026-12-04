@@ -1,8 +1,11 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { generateCode128Svg, encodeCode128 } from "../src/lib/barcode/code128";
 import { loadSystemSettings, saveSystemSettings, systemSettingsSchema } from "../src/server/settings/settings";
-import { updateVisitSchema, createVisitSchema } from "../src/server/visits/visits-schema";
+import { updateVisitSchema } from "../src/server/visits/visits-schema";
 import { workspaceStore } from "../src/data/adapters/mock/workspace-store";
 import { demoDoctors } from "../src/data/fixtures/workspace";
 
@@ -35,7 +38,14 @@ test("Doctor-to-Doctor Transfer schema validation: validates required fields", (
   assert.equal(invalidParsed.success, false);
 });
 
-test("Centralized System Settings: retrieval, schema validation, and persistence", async () => {
+test("Centralized System Settings: retrieval, schema validation, and persistence", async (t) => {
+  const temp = await mkdtemp(path.join(tmpdir(), "ale-settings-"));
+  const original = process.env.ALE_SETTINGS_PATH;
+  process.env.ALE_SETTINGS_PATH = path.join(temp, "settings.json");
+  t.after(async () => {
+    if (original === undefined) delete process.env.ALE_SETTINGS_PATH; else process.env.ALE_SETTINGS_PATH = original;
+    await rm(temp, { recursive: true, force: true });
+  });
   const initial = await loadSystemSettings();
   assert.ok(initial.clinic.name.includes("Ale Dental"));
   assert.equal(initial.barcode.standard, "CODE_128");
@@ -52,6 +62,7 @@ test("Centralized System Settings: retrieval, schema validation, and persistence
 
   const updated = await saveSystemSettings(adminAccess, {
     ...initial,
+    laboratory: { ...initial.laboratory, signatureImage: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j1uoAAAAASUVORK5CYII=" },
     clinic: {
       ...initial.clinic,
       tagline: "Excellence in Modern Dental Care",
@@ -67,6 +78,8 @@ test("Centralized System Settings: retrieval, schema validation, and persistence
   assert.equal(updated.barcode.stickerWidthMm, 50);
 
   const reloaded = await loadSystemSettings();
+  assert.equal(reloaded.laboratory.signatureImage, updated.laboratory.signatureImage);
+  assert.equal(systemSettingsSchema.safeParse({ ...reloaded, laboratory: { ...reloaded.laboratory, signatureImage: "data:text/html,invalid" } }).success, false);
   assert.equal(reloaded.clinic.tagline, "Excellence in Modern Dental Care");
 });
 

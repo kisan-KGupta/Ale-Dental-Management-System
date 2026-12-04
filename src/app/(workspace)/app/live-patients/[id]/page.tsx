@@ -4,7 +4,7 @@ import { redirect, notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { AccessError, requireAccess } from "@/server/access/access";
 import { SchedulingError } from "@/server/scheduling/appointments";
-import { patientSummary } from "@/server/patients/summary";
+import { patientFullProfile } from "@/server/patients/summary";
 import { prisma } from "@/server/db/prisma";
 import { UnifiedWorkspaceShell } from "@/features/workspace/unified-shell";
 import { PatientProfileView } from "@/features/workspace/patient-profile-view";
@@ -34,61 +34,14 @@ export default async function PatientSummaryPage({
 
   let summary;
   try {
-    summary = await patientSummary(access, id);
+    summary = await patientFullProfile(access, id);
   } catch (error) {
     if (error instanceof SchedulingError && error.status === 404) notFound();
     throw error;
   }
 
-  const { patient, appointments, visits } = summary;
-
-  // Query related clinical and financial history
-  const [treatmentPlans, prescriptions, invoices, labOrders, viewer, branches] = await Promise.all([
-    access.permissions.has("clinical.read")
-      ? prisma.treatmentPlan.findMany({
-          where: { patientId: id },
-          include: { items: true },
-          orderBy: { createdAt: "desc" },
-          take: 10,
-        })
-      : Promise.resolve([]),
-    access.permissions.has("clinical.read")
-      ? prisma.prescription.findMany({
-          where: { patientId: id },
-          include: { medicines: true, doctor: { include: { user: true } } },
-          orderBy: { createdAt: "desc" },
-          take: 10,
-        })
-      : Promise.resolve([]),
-    access.permissions.has("billing.read")
-      ? prisma.invoice.findMany({
-          where: { patientId: id },
-          select: {
-            id: true,
-            reference: true,
-            invoiceDate: true,
-            status: true,
-            totalPaisa: true,
-            allocations: { select: { amountPaisa: true } },
-          },
-          orderBy: { invoiceDate: "desc" },
-          take: 10,
-        })
-      : Promise.resolve([]),
-    access.permissions.has("lab.read")
-      ? prisma.labOrder.findMany({
-          where: { patientId: id },
-          select: {
-            id: true,
-            reference: true,
-            status: true,
-            requestedAt: true,
-            items: { select: { testName: true } },
-          },
-          orderBy: { requestedAt: "desc" },
-          take: 10,
-        })
-      : Promise.resolve([]),
+  const { patient } = summary;
+  const [viewer, branches] = await Promise.all([
     prisma.user.findUniqueOrThrow({
       where: { id: access.userId },
       select: { name: true, role: { select: { name: true } } },
@@ -111,66 +64,7 @@ export default async function PatientSummaryPage({
     : null;
 
   const profileData = {
-    patient,
-    appointments: appointments.map((a) => ({
-      id: a.id,
-      date: a.date.toISOString().slice(0, 10),
-      startTime: a.startTime.toISOString().slice(11, 16),
-      status: a.status,
-      doctorName: a.doctor.user.name,
-    })),
-    visits: visits.map((v) => ({
-      id: v.id,
-      branchId: v.branchId,
-      visitDate: v.visitDate.toISOString().slice(0, 10),
-      doctorName: v.doctor.user.name,
-      status: v.completedAt ? "Completed" : v.startedAt ? "In treatment" : "Waiting",
-    })),
-    treatmentPlans: treatmentPlans.map((tp) => ({
-      id: tp.id,
-      status: tp.status,
-      createdAt: tp.createdAt.toISOString(),
-      items: tp.items.map((it) => ({
-        id: it.id,
-        procedure: it.procedure,
-        tooth: it.toothNumber,
-        estimatedPaisa: it.estimatedCostPaisa.toString(),
-        status: it.status,
-      })),
-    })),
-    prescriptions: prescriptions.map((p) => ({
-      id: p.id,
-      createdAt: p.createdAt.toISOString(),
-      doctorName: p.doctor.user.name,
-      items: p.medicines.map((m) => ({
-        id: m.id,
-        medicine: m.name,
-        dosage: m.dosage,
-        frequency: m.frequency,
-        durationDays: m.duration,
-        instructions: m.instructions ?? "",
-      })),
-    })),
-    invoices: invoices.map((inv) => {
-      const paid = inv.allocations.reduce((sum, a) => sum + a.amountPaisa, BigInt(0));
-      const outstanding = inv.totalPaisa > paid ? inv.totalPaisa - paid : BigInt(0);
-      return {
-        id: inv.id,
-        reference: inv.reference,
-        invoiceDate: inv.invoiceDate.toISOString().slice(0, 10),
-        status: inv.status,
-        totalPaisa: inv.totalPaisa.toString(),
-        paidPaisa: paid.toString(),
-        outstandingPaisa: outstanding.toString(),
-      };
-    }),
-    labOrders: labOrders.map((lo) => ({
-      id: lo.id,
-      reference: lo.reference,
-      status: lo.status,
-      requestedAt: lo.requestedAt.toISOString(),
-      items: lo.items.map((i) => i.testName),
-    })),
+    ...summary,
     qrSvgDataUri: svg ? `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}` : null,
     scanPath,
     permissions: [...access.permissions],

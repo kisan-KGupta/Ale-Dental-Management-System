@@ -1,3 +1,5 @@
+import { isCardImage } from "@/lib/card-image";
+import { boundedBody } from "@/server/http/bounded-body";
 import { requireAccess } from "@/server/access/access";
 import { prisma } from "@/server/db/prisma";
 import {
@@ -41,25 +43,30 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const { token, cardPhotoUrl, cardPhotoName, patientId, patientNumber, patientName, branchId, action } = body;
+    await requireAccess(request.headers, "clinical.write");
+    const body = JSON.parse(await (await boundedBody(request, 4 * 1024 * 1024 + 4096)).text());
+    const { token, cardPhotoUrl, cardPhotoName, patientId, branchId, action } = body;
 
     const access = await requireAccess(request.headers, "clinical.write", branchId);
+    if (typeof token !== "string" || !/^[\da-f-]{36}$/i.test(token)) return Response.json({ error: "Invalid session token." }, { status: 400 });
     if (action === "register") {
-      if (!access.branchId || !await prisma.branchPatient.findUnique({ where: { branchId_patientId: { branchId: access.branchId, patientId } } })) return Response.json({ error: "Select a registered patient and branch." }, { status: 400 });
+      const registration = access.branchId && typeof patientId === "string" && await prisma.branchPatient.findUnique({
+        where: { branchId_patientId: { branchId: access.branchId, patientId } },
+        select: { patient: { select: { name: true, patientNumber: true } } },
+      });
+      if (!registration) return Response.json({ error: "Select a registered patient and branch." }, { status: 400 });
       if (getUploadSession(token)) return Response.json({ error: "Session already registered." }, { status: 409 });
-      if (!token) return Response.json({ error: "Token is required." }, { status: 400 });
       const session = registerUploadSession({
         token,
-        patientId: patientId || "",
-        patientNumber: patientNumber || "",
-        patientName: patientName || "",
+        patientId,
+        patientNumber: registration.patient.patientNumber,
+        patientName: registration.patient.name,
         branchId: access.branchId,
       });
       return Response.json({ ok: true, session }, { headers: { "Cache-Control": "no-store" } });
     }
 
-    if (!token || !cardPhotoUrl) {
+    if (!isCardImage(cardPhotoUrl) || (cardPhotoName != null && (typeof cardPhotoName !== "string" || cardPhotoName.length > 255))) {
       return Response.json(
         { error: "Session token and card photo image are required." },
         { status: 400 }

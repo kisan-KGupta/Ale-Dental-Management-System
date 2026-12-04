@@ -1,11 +1,12 @@
 "use client";
 
+import { labFlag } from "@/lib/lab-flag";
+import Link from "next/link";
 import { useState } from "react";
 import {
   X,
   TestTube,
   FlaskConical,
-  ShieldCheck,
   Printer,
   CheckCircle2,
   Clock,
@@ -31,8 +32,6 @@ interface LabOrderDetailModalProps {
   onPrintLabel: (data: SpecimenLabelData) => void;
   canCollect: boolean;
   canResult: boolean;
-  canVerify: boolean;
-  canRelease: boolean;
   busy: boolean;
 }
 
@@ -40,8 +39,7 @@ const LIFECYCLE_STEPS = [
   { key: "REQUESTED", label: "1. Order Received", icon: Clock },
   { key: "SAMPLE_COLLECTED", label: "2. Sample Collected", icon: TestTube },
   { key: "IN_PROGRESS", label: "3. Result Entry", icon: FlaskConical },
-  { key: "VERIFIED", label: "4. Verification", icon: ShieldCheck },
-  { key: "RELEASED", label: "5. Report Released", icon: CheckCircle2 },
+  { key: "RELEASED", label: "4. Report Ready", icon: CheckCircle2 },
 ];
 
 export function LabOrderDetailModal({
@@ -52,8 +50,6 @@ export function LabOrderDetailModal({
   onPrintLabel,
   canCollect,
   canResult,
-  canVerify,
-  canRelease,
   busy,
 }: LabOrderDetailModalProps) {
   const [selectedItemId, setSelectedItemId] = useState<string>(order.items[0]?.id ?? "");
@@ -76,7 +72,7 @@ export function LabOrderDetailModal({
       case "VERIFIED":
         return 3;
       case "RELEASED":
-        return 4;
+        return 3;
       default:
         return 0;
     }
@@ -246,7 +242,7 @@ export function LabOrderDetailModal({
                       <tr
                         key={it.id}
                         className={isSelected ? "selected-row" : ""}
-                        onClick={() => setSelectedItemId(it.id)}
+                        onClick={() => { setSelectedItemId(it.id); setResultVal(""); setResultFlag(""); }}
                         style={{ cursor: "pointer" }}
                       >
                         <td>
@@ -266,7 +262,7 @@ export function LabOrderDetailModal({
                               {it.latestResult.flag}
                             </span>
                           ) : it.latestResult ? (
-                            <span className="flag-badge normal">NORMAL</span>
+                            <span className="flag-badge">Unflagged</span>
                           ) : (
                             "—"
                           )}
@@ -294,14 +290,14 @@ export function LabOrderDetailModal({
                       required
                       placeholder="e.g. 14.2 g/dL, Reactive, Negative, 120 mg/dL"
                       value={resultVal}
-                      onChange={(e) => setResultVal(e.target.value)}
+                      onChange={(e) => { setResultVal(e.target.value); setResultFlag(labFlag(e.target.value, selectedItem?.latestResult?.referenceRange || selectedItem?.referenceRange) || ""); }}
                     />
                   </div>
 
                   <div className="field-group flex-1">
                     <label>Clinical Flag</label>
                     <select value={resultFlag} onChange={(e) => setResultFlag(e.target.value)}>
-                      <option value="">Normal / Unflagged</option>
+                      <option value="">Unflagged</option><option value="NORMAL">NORMAL</option>
                       <option value="HIGH">HIGH (H)</option>
                       <option value="LOW">LOW (L)</option>
                       <option value="ABNORMAL">ABNORMAL (A)</option>
@@ -379,41 +375,10 @@ export function LabOrderDetailModal({
               </button>
             )}
 
-            {/* Step 4: Verification Sign-off */}
-            {["RESULTS_ENTERED", "IN_PROGRESS"].includes(order.status) && canVerify && (
-              <button
-                type="button"
-                disabled={busy}
-                className="button button-primary"
-                style={{ background: "#059669" }}
-                onClick={() => onStatusChange(order.id, "VERIFIED")}
-              >
-                <ShieldCheck size={16} /> Authorize & Sign-Off Results
-              </button>
-            )}
-
-            {/* Step 5: Release Report */}
-            {order.status === "VERIFIED" && canRelease && (
-              <button
-                type="button"
-                disabled={busy}
-                className="button button-primary"
-                style={{ background: "#047857" }}
-                onClick={() => onStatusChange(order.id, "RELEASED")}
-              >
-                <CheckCircle2 size={16} /> Release Official Diagnostic Report
-              </button>
-            )}
-
-            {/* Official Report Print if Released */}
-            {order.status === "RELEASED" && (
-              <button
-                type="button"
-                className="button button-primary"
-                onClick={() => window.print()}
-              >
-                <Printer size={16} /> Print Official Lab Report
-              </button>
+            {["RESULTS_ENTERED", "VERIFIED", "RELEASED"].includes(order.status) && (
+              <Link href={"/app/live-lab/reports/" + order.id} className="button button-primary">
+                <Printer size={16} /> Print Lab Report
+              </Link>
             )}
 
             {["RESULTS_ENTERED", "VERIFIED", "RELEASED"].includes(order.status) && (

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import { useEffect, useRef, useState, useCallback } from "react";
 import {
   Pill,
@@ -20,6 +21,10 @@ import {
   Trash2,
   FlaskConical,
   ReceiptText,
+  Stethoscope,
+  Phone,
+  FileText,
+  Send,
 } from "lucide-react";
 import "./prescription-dispense-notifications.css";
 
@@ -79,6 +84,7 @@ export function usePrescriptionDispense(branchId?: string) {
   const [error, setError] = useState("");
   const [announcement, setAnnouncement] = useState<PrescriptionDispenseItem | null>(null);
   const seenIds = useRef<Set<string>>(new Set());
+  const initialized = useRef(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -93,13 +99,14 @@ export function usePrescriptionDispense(branchId?: string) {
       const pending = fetchedItems.filter((it) => it.status === "PENDING_DISPENSE");
 
       // Check if a new pending item arrived that wasn't seen before
-      if (seenIds.current.size > 0) {
+      if (initialized.current) {
         const newlyArrived = pending.find((it) => !seenIds.current.has(it.id));
         if (newlyArrived) {
           setAnnouncement(newlyArrived);
         }
       }
 
+      initialized.current = true;
       seenIds.current = new Set(fetchedItems.map((it) => it.id));
       setItems(fetchedItems);
       setPendingCount(pending.length);
@@ -183,18 +190,18 @@ export function PrescriptionNotificationBell({ branchId }: { branchId?: string }
         </button>
 
         {/* Floating Real-time Alert Toast when a doctor submits */}
-        {!popoverOpen && announcement && (
+        {!popoverOpen && announcement && createPortal(
           <div className="dispense-toast-alert" role="alert">
             <div className="toast-icon">
               <Pill size={18} />
             </div>
             <div className="toast-body">
-              <strong>🔔 New Prescription Ready to Dispense!</strong>
+              <strong>Prescription photo received</strong>
               <p>
                 <strong>{announcement.patientName}</strong> ({announcement.patientNumber}) · Dr. {announcement.doctorName}
               </p>
               <div className="toast-meta">
-                <span>📸 Card Photo Attached</span>
+                <span><ImageIcon size={12} style={{ display: "inline", verticalAlign: "-2px" }} /> Card Photo Available</span>
                 <span>· {announcement.medicines.length} Medicines</span>
               </div>
             </div>
@@ -207,7 +214,7 @@ export function PrescriptionNotificationBell({ branchId }: { branchId?: string }
                   dismissAnnouncement();
                 }}
               >
-                Dispense Now
+                Review prescription
               </button>
               <button
                 type="button"
@@ -218,7 +225,7 @@ export function PrescriptionNotificationBell({ branchId }: { branchId?: string }
                 <X size={15} />
               </button>
             </div>
-          </div>
+          </div>, document.body
         )}
 
         {/* Popover list of pending prescriptions */}
@@ -271,8 +278,8 @@ export function PrescriptionNotificationBell({ branchId }: { branchId?: string }
                         <span className="popover-id-pill">{item.patientNumber}</span>
                       </div>
                       <div className="popover-item-meta">
-                        <span>🩺 {item.doctorName}</span>
-                        <span>· 💊 {item.medicines.length} medicines</span>
+                        <span>{item.doctorName}</span>
+                        <span>· {item.medicines.length} medicines</span>
                       </div>
                       {item.cardPhotoUrl && (
                         <span className="popover-card-attached-chip">
@@ -328,6 +335,12 @@ export function PrescriptionDispenseModal({
 }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
   const [dispensingStaff, setDispensingStaff] = useState("Receptionist");
   const [dispensingNotes, setDispensingNotes] = useState("");
   const [checkedMeds, setCheckedMeds] = useState<Record<number, boolean>>(() => Object.fromEntries(item.medicines.map((_, index) => [index, true])));
@@ -468,8 +481,13 @@ export function PrescriptionDispenseModal({
     }
   }
 
-  return (
-    <div className="dispense-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="dispense-title">
+  return createPortal(
+    <dialog ref={dialogRef} className="dispense-dialog" aria-labelledby="dispense-title"
+      onCancel={event => {
+        event.preventDefault();
+        if (lightboxOpen) setLightboxOpen(false);
+        else onClose();
+      }}>
       <div className="dispense-modal-box">
         {/* MODAL HEADER */}
         <div className="dispense-modal-header">
@@ -499,6 +517,7 @@ export function PrescriptionDispenseModal({
             </p>
           </div>
         ) : (
+          <>
           <div className="dispense-modal-body">
             {error && (
               <div className="dispense-modal-error" role="alert">
@@ -519,12 +538,12 @@ export function PrescriptionDispenseModal({
                   <span className="banner-branch-tag">{item.branchName}</span>
                 </div>
                 <div className="banner-sub-info">
-                  {item.phone && <span>📞 {item.phone}</span>}
+                  {item.phone && <span><Phone size={12} style={{ display: "inline", verticalAlign: "-2px" }} /> {item.phone}</span>}
                   {(item.age || item.gender) && (
                     <span>· {[item.age ? `${item.age} Yrs` : null, item.gender === "M" ? "Male" : item.gender === "F" ? "Female" : item.gender].filter(Boolean).join(", ")}</span>
                   )}
-                  <span>· 🩺 Prescribed by <strong>{item.doctorName}</strong></span>
-                  <span>· 🕒 {new Date(item.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                  <span>· <Stethoscope size={12} style={{ display: "inline", verticalAlign: "-2px" }} /> Prescribed by <strong>{item.doctorName}</strong></span>
+                  <span>· <Clock size={12} style={{ display: "inline", verticalAlign: "-2px" }} /> {new Date(item.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
                 </div>
               </div>
             </div>
@@ -581,13 +600,13 @@ export function PrescriptionDispenseModal({
 
                 {item.cardPhotoCaption && (
                   <small className="card-photo-caption">
-                    📝 <em>{item.cardPhotoCaption}</em>
+                    <FileText size={12} style={{ display: "inline", verticalAlign: "-2px" }} /> <em>{item.cardPhotoCaption}</em>
                   </small>
                 )}
 
                 {item.clinicalNotes && (
                   <div className="dispense-clinical-notes-box">
-                    <strong>👨‍⚕️ Doctor&apos;s Advice &amp; Instructions:</strong>
+                    <strong>Doctor&apos;s Advice &amp; Instructions:</strong>
                     <p>{item.clinicalNotes}</p>
                   </div>
                 )}
@@ -814,9 +833,11 @@ export function PrescriptionDispenseModal({
                         type="button"
                         onClick={() => void handleCreateLabOrder()}
                         disabled={labOrderSubmitting}
-                        style={{ marginTop: "10px", width: "100%", padding: "7px 12px", background: "#059669", color: "#ffffff", border: "none", borderRadius: "5px", fontWeight: 700, fontSize: "12px", cursor: "pointer" }}
+                        className="ws-btn ws-btn-primary"
+                        style={{ marginTop: "10px", width: "100%", fontSize: "12px" }}
                       >
-                        {labOrderSubmitting ? "Sending to Lab…" : "🚀 Send Request to Lab Technician"}
+                        <Send size={13} />
+                        <span>{labOrderSubmitting ? "Sending to Lab…" : "Send Request to Lab Technician"}</span>
                       </button>
                     </div>
                   )}
@@ -847,6 +868,7 @@ export function PrescriptionDispenseModal({
               </div>
             </div>
 
+          </div>
             {/* MODAL FOOTER */}
             <div className="dispense-modal-footer">
               <button type="button" className="btn-cancel" onClick={onClose} disabled={isSubmitting}>
@@ -889,7 +911,7 @@ export function PrescriptionDispenseModal({
                 )}
               </button>
             </div>
-          </div>
+          </>
         )}
       </div>
 
@@ -913,6 +935,6 @@ export function PrescriptionDispenseModal({
           </div>
         </div>
       )}
-    </div>
+    </dialog>, document.body
   );
 }

@@ -1,15 +1,15 @@
 "use client";
 
+import { labFlag } from "@/lib/lab-flag";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useMemo, type FormEvent } from "react";
+import { useState, useMemo, useEffect, useRef, type FormEvent } from "react";
 import {
   CheckCircle2,
   FlaskConical,
   Microscope,
   Printer,
   RefreshCw,
-  ShieldCheck,
   TestTube,
 } from "lucide-react";
 import "./live-lab-orders.css";
@@ -34,7 +34,8 @@ type Order = {
     testName: string;
     department: string;
     billed: boolean;
-    latestResult: { value: string; flag: string | null; revision: number } | null;
+    referenceRange?: string | null;
+    latestResult: { referenceRange?: string | null; value: string; flag: string | null; revision: number } | null;
   }[];
 };
 
@@ -43,14 +44,6 @@ type Branch = { id: string; name: string };
 const npr = (value: string | null) =>
   value === null ? "Price not set" : `NPR ${(Number(value) / 100).toFixed(2)}`;
 
-const DEPARTMENTS = [
-  "All",
-  "Haematology",
-  "Biochemistry",
-  "Radiology/Imaging",
-  "Dental Lab Work",
-  "Other",
-];
 
 export function LiveLabOrders({
   branches,
@@ -89,6 +82,14 @@ export function LiveLabOrders({
   const [testSearch, setTestSearch] = useState("");
   const [activeDept, setActiveDept] = useState("All");
 
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog || !selectedId) return;
+    dialog.showModal();
+    return () => dialog.close();
+  }, [selectedId]);
+  const departments = ["All", ...new Set(options.tests.map(test => test.department).sort())];
   const selected = orders.find((order) => order.id === selectedId);
   const can = (permission: string) => permissions.includes(permission);
 
@@ -151,7 +152,6 @@ export function LiveLabOrders({
           referringDoctorId: doctorId,
           testIds,
           panelIds,
-          sampleType: sampleType || undefined,
           ...(collectionDate ? { plannedCollectionDate: collectionDate } : {}),
           notes: notes || undefined,
           idempotencyKey: crypto.randomUUID(),
@@ -220,7 +220,7 @@ export function LiveLabOrders({
       );
       setResultValue("");
       setResultFlag("");
-      setMessage("Result revision saved. Verification is a separate authorized step.");
+      setMessage("Result revision saved.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not save result.");
     } finally {
@@ -236,7 +236,7 @@ export function LiveLabOrders({
     return options.tests.filter((item) => {
       if (activeDept !== "All" && item.department !== activeDept) return false;
       if (testSearch.trim()) {
-        const q = testSearch.toLowerCase();
+        const q = testSearch.trim().toLowerCase();
         const matchesName = item.name.toLowerCase().includes(q);
         const matchesDept = item.department.toLowerCase().includes(q);
         if (!matchesName && !matchesDept) return false;
@@ -266,10 +266,12 @@ export function LiveLabOrders({
             <label className="ws-module-branch-control">
               Branch
               <select
+                disabled={busy}
                 value={branchId}
                 onChange={(event) => {
                   const next = event.target.value;
                   setBranchId(next);
+                  setTestIds([]); setPanelIds([]); setPatientId(""); setDoctorId(""); setActiveDept("All");
                   void load(next);
                 }}
               >
@@ -296,8 +298,7 @@ export function LiveLabOrders({
           <span className="lims-stage-badge">1. Request</span> &rarr;
           <span className="lims-stage-badge">2. Collection</span> &rarr;
           <span className="lims-stage-badge">3. Bench Results</span> &rarr;
-          <span className="lims-stage-badge">4. Verification</span> &rarr;
-          <span className="lims-stage-badge">5. Released Report</span>
+          <span className="lims-stage-badge">4. Lab Report Print</span>
           <span style={{ marginLeft: "auto", color: "#64748b" }}>
             A released report cannot be silently changed.
           </span>
@@ -364,6 +365,11 @@ export function LiveLabOrders({
                             type="button"
                             className="lims-btn-inspect"
                             onClick={() => {
+                              setError("");
+                              setMessage("");
+                              setResultValue("");
+                              setResultFlag("");
+                              setSampleType("");
                               setSelectedId(order.id);
                               setResultItemId(order.items[0]?.id ?? "");
                             }}
@@ -430,7 +436,7 @@ export function LiveLabOrders({
                 <legend className="lims-tests-legend">
                   <span>Individual tests</span>
                   <span style={{ fontSize: "11.5px", color: "#64748b" }}>
-                    {testIds.length} selected
+                    {options.tests.length} available · {testIds.length} selected
                   </span>
                 </legend>
 
@@ -445,7 +451,7 @@ export function LiveLabOrders({
                   />
 
                   <div className="lims-test-filters">
-                    {DEPARTMENTS.map((dept) => (
+                    {departments.map((dept) => (
                       <button
                         type="button"
                         key={dept}
@@ -530,16 +536,6 @@ export function LiveLabOrders({
               {/* Sample type & Date */}
               <div className="lims-form-row">
                 <label>
-                  Sample type, if applicable
-                  <input
-                    value={sampleType}
-                    onChange={(event) => setSampleType(event.target.value)}
-                    placeholder="e.g. EDTA Blood, Serum, Swab"
-                    maxLength={100}
-                  />
-                </label>
-
-                <label>
                   Planned collection date
                   <input
                     type="date"
@@ -583,7 +579,10 @@ export function LiveLabOrders({
 
       {/* Selected Order Lifecycle & Results Workbench */}
       {selected && (
-        <section className="lims-card lims-selected-order-panel">
+        <dialog ref={dialogRef} className="lims-card lims-selected-order-panel" aria-labelledby="open-lab-order-title" onCancel={event => { event.preventDefault(); setSelectedId(""); }}>
+          <header className="lims-detail-header"><h2 id="open-lab-order-title">Order details</h2><button type="button" className="lims-btn-inspect" onClick={() => setSelectedId("")}>Close</button></header>
+          {error && <p role="alert">{error}</p>}
+          {message && <p role="status">{message}</p>}
           <div className="lims-order-banner">
             <div>
               <h3>
@@ -622,39 +621,7 @@ export function LiveLabOrders({
                   <span>Start processing</span>
                 </button>
               )}
-              {selected.status === "IN_PROGRESS" && can("lab.result") && (
-                <button
-                  type="button"
-                  className="lims-btn-submit-verify"
-                  disabled={busy}
-                  onClick={() => void changeStatus("RESULTS_ENTERED")}
-                >
-                  <ShieldCheck size={15} />
-                  <span>Submit results for verification</span>
-                </button>
-              )}
-              {selected.status === "RESULTS_ENTERED" && can("lab.verify") && (
-                <button
-                  type="button"
-                  className="lims-btn-verify"
-                  disabled={busy}
-                  onClick={() => void changeStatus("VERIFIED")}
-                >
-                  <ShieldCheck size={15} />
-                  <span>Verify results</span>
-                </button>
-              )}
-              {selected.status === "VERIFIED" && can("lab.verify") && (
-                <button
-                  type="button"
-                  className="lims-btn-release"
-                  disabled={busy}
-                  onClick={() => void changeStatus("RELEASED")}
-                >
-                  <CheckCircle2 size={15} />
-                  <span>Release report</span>
-                </button>
-              )}
+              {["IN_PROGRESS","RESULTS_ENTERED","VERIFIED"].includes(selected.status) && can("lab.result") && <button type="button" disabled={busy} className="lims-btn-release" onClick={() => void changeStatus("RELEASED")}>Finalize lab report</button>}
               {["REQUESTED", "SAMPLE_COLLECTED", "IN_PROGRESS"].includes(selected.status) &&
                 can("lab.order") && (
                   <button
@@ -666,7 +633,7 @@ export function LiveLabOrders({
                     Cancel order
                   </button>
                 )}
-              {selected.status === "RELEASED" && (
+              {["RESULTS_ENTERED","VERIFIED","RELEASED"].includes(selected.status) && (
                 <Link
                   href={`/app/live-lab/reports/${selected.id}`}
                   className="lims-btn-print"
@@ -732,7 +699,7 @@ export function LiveLabOrders({
                     Test
                     <select
                       value={resultItemId}
-                      onChange={(event) => setResultItemId(event.target.value)}
+                      onChange={(event) => {setResultItemId(event.target.value); setResultValue(""); setResultFlag("");}}
                     >
                       {selected.items.map((item) => (
                         <option key={item.id} value={item.id}>
@@ -747,7 +714,7 @@ export function LiveLabOrders({
                     <input
                       required
                       value={resultValue}
-                      onChange={(event) => setResultValue(event.target.value)}
+                      onChange={(event) => { const item = selected.items.find(row => row.id === resultItemId); setResultValue(event.target.value); setResultFlag(labFlag(event.target.value, item?.latestResult?.referenceRange || item?.referenceRange) || ""); }}
                       placeholder="e.g. 14.5 gm/dL, Normal, 98 mg/dL"
                       maxLength={500}
                     />
@@ -778,7 +745,7 @@ export function LiveLabOrders({
               </form>
             </div>
           )}
-        </section>
+        </dialog>
       )}
     </div>
   );

@@ -4,7 +4,7 @@ import { AccessError, type AccessContext } from "@/server/access/access";
 import { SchedulingError } from "@/server/scheduling/appointments";
 import { LabOrderError } from "@/server/lab/orders";
 
-export const labDepartments = ["Haematology", "Biochemistry", "Radiology/Imaging", "Dental Lab Work", "Other"] as const;
+export const labDepartments = ["Haematology", "Biochemistry", "Clinical Pathology", "Endocrinology", "Immunology", "Microbiology", "Radiology/Imaging", "Dental Lab Work", "Other"] as const;
 export const labTestSchema = z.object({ id: z.string().optional(), branchId: z.string().min(1).max(100), name: z.string().trim().min(2).max(120), code: z.string().trim().max(40).default(""), department: z.enum(labDepartments), sampleType: z.string().trim().max(100).default(""), unit: z.string().trim().max(60), referenceRange: z.string().trim().max(160), method: z.string().trim().max(120), price: z.string().regex(/^(?:\d{1,8}(?:\.\d{1,2})?)?$/, "Enter a non-negative NPR amount with up to two decimal places."), active: z.boolean(), expectedUpdatedAt: z.iso.datetime().optional() }).strict();
 export const labPanelSchema = z.object({ id: z.string().optional(), branchId: z.string().min(1).max(100), name: z.string().trim().min(2).max(120), code: z.string().trim().max(40), testIds: z.array(z.string().min(1)).min(1).max(50), subheadings: z.record(z.string(), z.string().trim().max(100)).optional(), active: z.boolean(), expectedUpdatedAt: z.iso.datetime().optional() }).strict();
 export async function listLabTests(access: AccessContext) {

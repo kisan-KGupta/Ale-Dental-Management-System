@@ -1,4 +1,6 @@
 "use client";
+
+import { csvCell } from "@/lib/csv";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -314,7 +316,7 @@ export function Workspace({
     ];
     const csv = rows
       .map((row) =>
-        row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(","),
+        row.map(csvCell).join(","),
       )
       .join("\r\n");
     const url = URL.createObjectURL(

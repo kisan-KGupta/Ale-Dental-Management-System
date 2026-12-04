@@ -1,4 +1,4 @@
-import { headers } from "next/headers";
+import { csvCell } from "@/lib/csv";
 import { requireAccess } from "@/server/access/access";
 import { errorResponse } from "@/server/http/errors";
 import { prisma } from "@/server/db/prisma";
@@ -13,13 +13,15 @@ export async function GET(request: Request) {
     const branchId = url.searchParams.get("branchId") ?? undefined;
 
     // Check read access
-    const reqHeaders = await headers();
+    if (!["patients", "appointments", "billing", "lab", "catalogue"].includes(entity)) {
+      return Response.json({ error: "Unknown export entity." }, { status: 400 });
+    }
     let permission = "patients.read";
     if (entity === "appointments") permission = "appointments.read";
     else if (entity === "billing") permission = "billing.read";
     else if (entity === "lab" || entity === "catalogue") permission = "lab.read";
 
-    const access = await requireAccess(reqHeaders, permission, branchId);
+    const access = await requireAccess(request.headers, permission, branchId);
 
     let rows: Record<string, unknown>[] = [];
 
@@ -33,6 +35,7 @@ export async function GET(request: Request) {
           gender: true,
           createdAt: true,
           registrations: {
+            where: { branchId: access.branchId ?? undefined, branch: { active: true } },
             select: {
               registerNumber: true,
               branch: { select: { name: true, code: true } },
@@ -149,10 +152,14 @@ export async function GET(request: Request) {
       }));
     }
 
+    await prisma.auditEvent.create({
+      data: { actorId: access.userId, branchId: access.branchId, action: "data.exported", subject: entity, subjectId: crypto.randomUUID() },
+    });
     if (format === "json") {
       return new Response(JSON.stringify(rows, null, 2), {
         headers: {
           "Content-Type": "application/json",
+          "Cache-Control": "private, no-store",
           "Content-Disposition": `attachment; filename="ale-dental-${entity}.json"`,
         },
       });
@@ -161,21 +168,15 @@ export async function GET(request: Request) {
     // Default CSV
     const headersList = rows.length > 0 ? Object.keys(rows[0]) : [];
     const csvLines = [
-      headersList.map((h) => `"${h.replace(/"/g, '""')}"`).join(","),
-      ...rows.map((row) =>
-        headersList
-          .map((h) => {
-            const val = String(row[h] ?? "");
-            return `"${val.replace(/"/g, '""')}"`;
-          })
-          .join(","),
-      ),
+      headersList.map(csvCell).join(","),
+      ...rows.map((row) => headersList.map((key) => csvCell(row[key])).join(",")),
     ];
 
     return new Response(csvLines.join("\r\n"), {
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
-        "Content-Disposition": `attachment; filename="ale-dental-${entity}.csv"`,
+        "Cache-Control": "private, no-store",
+          "Content-Disposition": `attachment; filename="ale-dental-${entity}.csv"`,
       },
     });
   } catch (err) {

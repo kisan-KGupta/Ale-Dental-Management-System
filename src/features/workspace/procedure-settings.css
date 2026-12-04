@@ -1,0 +1,22 @@
+.procedure-settings { margin-top: 24px; padding-top: 20px; border-top: 1px solid #e2e7f0; color: #172451; }
+.procedure-settings-heading { display: flex; justify-content: space-between; gap: 12px; align-items: start; flex-wrap: wrap; }
+.procedure-settings-heading h3 { margin: 0 0 5px; font-size: 18px; }
+.procedure-settings-heading p { margin: 0 0 14px; color: #61708a; font-size: 13px; }
+.procedure-settings-grid { display: grid; grid-template-columns: minmax(220px, .9fr) minmax(280px, 1.1fr); gap: 16px; }
+.procedure-settings-list,.procedure-settings-edit { border: 1px solid #e2e7f0; border-radius: 10px; padding: 14px; background: #fff; }
+.procedure-settings :is(label) { display: grid; gap: 5px; font-size: 12px; font-weight: 700; margin-bottom: 10px; }
+.procedure-settings :is(input,select) { min-width: 0; width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px; color: #172451; background: #fff; font: inherit; }
+.procedure-settings :is(input,select):focus-visible,.procedure-settings button:focus-visible { outline: 2px solid #24358b; outline-offset: 2px; }
+.procedure-settings button { cursor: pointer; border-radius: 6px; border: 1px solid #24358b; background: #24358b; color: #fff; padding: 8px 11px; font-weight: 700; }
+.procedure-settings button:disabled { opacity: .5; cursor: not-allowed; }
+.procedure-settings-scroll { max-height: 360px; overflow: auto; }
+.procedure-settings-scroll button { width: 100%; display: flex; justify-content: space-between; text-align: left; gap: 8px; border: 0; border-bottom: 1px solid #e2e7f0; border-radius: 0; background: #fff; color: #172451; }
+.procedure-settings-scroll button.selected { background: #eef2ff; }
+.procedure-settings-scroll small { display: block; color: #61708a; margin-top: 3px; }
+.procedure-settings-scroll b { white-space: nowrap; font-size: 11px; color: #24358b; }
+.procedure-settings-edit form + form { margin-top: 18px; padding-top: 14px; border-top: 1px solid #e2e7f0; }
+.procedure-settings-edit h4 { margin: 0 0 12px; }
+.procedure-settings-check { display: flex !important; align-items: center; }
+.procedure-settings-check input { width: auto; }
+.procedure-settings-feedback { font-size: 13px; }
+@media(max-width:720px) { .procedure-settings-grid { grid-template-columns: 1fr; } }

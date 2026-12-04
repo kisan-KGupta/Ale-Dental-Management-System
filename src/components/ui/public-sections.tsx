@@ -55,30 +55,18 @@ export function ServiceCards({ full = false }: { full?: boolean }) {
 
 export async function BranchCards() {
   let branches;
-  try { branches = await prisma.branch.findMany({ where: { active: true, publicListed: true }, select: { id: true, name: true, district: true, address: true, phone: true, isHead: true }, orderBy: { code: "asc" } }); }
-  catch { return <p role="status">The branch directory is temporarily unavailable. Please try again later.</p>; }
+  try { branches = await prisma.branch.findMany({ where: { active: true, publicListed: true }, select: { id: true, name: true, district: true, isHead: true }, orderBy: { code: "asc" } }); }
+  catch { return <p role="status">Online branch booking is temporarily unavailable. Please call your clinic to arrange a visit.</p>; }
   return (
     <div className="branch-grid">
       {branches.map((branch) => (
         <article className="branch-card" key={branch.id}>
-          <div className="branch-map" aria-hidden="true">
-            <div className="map-road road-one" />
-            <div className="map-road road-two" />
-            <div className="map-road road-three" />
-            <div className="map-river" />
-            <span className="map-marker">
-              <Icon name="pin" size={24} />
-            </span>
-            <span className="map-label">{branch.name.toUpperCase()}</span>
-            <span className="map-illustration-label">ILLUSTRATIVE MAP</span>
-          </div>
           <div className="branch-content">
             <div>
               <span className="overline">
                 {branch.district}{branch.isHead ? " · HEAD BRANCH" : ""}
               </span>
               <h3>{branch.name}</h3>
-              <p>{branch.address || "Address and visiting hours to be confirmed."}</p>{branch.phone && <p>{branch.phone}</p>}
             </div>
             <Link
               href={`/book?branch=${branch.id}`}

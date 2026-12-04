@@ -1,6 +1,77 @@
 # Ale Dental — project brain
 
-Last updated: 2026-11-24 (Asia/Kathmandu)
+Last updated: 2026-12-03 (Asia/Kathmandu)
+
+## 3 December 2026 VPS deployment configuration
+
+Added production VPS deployment templates and documentation: `.env.production.example`, `.dockerignore`, `Dockerfile`, `compose.prod.yaml`, `deploy/ecosystem.config.cjs` (single-instance PM2), `deploy/nginx.conf` (reverse proxy, 15 MB upload limit, login/booking rate limits), and `docs/VPS_DEPLOYMENT.md`. No application source files in `src/` were modified.
+
+## 3 December 2026 central branch inventory
+
+Inventory opens on searchable all-branch balances. The central Super Admin can receive purchases, transfer stock between active branches and record supplies used from a balance row. The stock ledger combines receipts, transfers and use with branch and item filters. Supplier payments remain in the supplier ledger. Stock writes check available quantity within the operations store write queue and reuse a submission ID on retries. Old operations files default to an empty usage list.
+
+TypeScript and 65 local tests passed. A headless Edge check using synthetic records and isolated access, branch and storage dependencies covered transfers, consumption, branch-filtered history, insufficient stock, duplicate submissions and rejection of non-central or non-Super Admin access. Live account and database acceptance remain pending. Inventory uses the existing single-process JSON store.
+
+## 3 December 2026 staff attendance
+
+Attendance opens on the Nepal calendar day. Staff managers can mark a roster member present, absent or on leave, mark the remaining visible staff present in one action, or open monthly counts for active staff. Bulk writes validate the branch and staff, and preserve previously recorded days, times and remarks on retries. The existing detailed attendance form still supports corrections. Monthly counts summarize recorded attendance only. Salary calculation and leave requests are outside this implementation.
+
+TypeScript and all 65 local tests passed. A synthetic Edge check exercised the workspace and PATCH handler with isolated access, staff and storage dependencies, covering individual leave, bulk marking, retries, invalid staff and monthly totals. Attendance continues to use the single-process synthetic operations store.
+
+## 3 December 2026 billing POS follow-up reminders
+
+After patient selection and before procedures, staff with billing write access can open a follow-up reminder. The branch-scoped billing statement supplies the earliest scheduled follow-up from today onward in Nepal. The editable message includes that date when available or invites the patient to arrange a visit. The existing communications service records simulated delivery separately from invoicing and printing.
+
+TypeScript and all 65 local tests passed. A headless Edge check with synthetic data and mocked API responses verified patient selection, the dated reminder and a simulated SMS submission with zero invoice writes. The new date lookup was not exercised against a running database.
+
+## 2 December 2026 security audit
+
+Reviewed the active frontend and backend against the OWASP Top 10:2025. Fixed patient history, export, import and notice branch scope. Added browser-origin checks, spreadsheet text encoding, bounded uploads, bulk-transfer audit events and safer error handling. Moved the patient import, communications and historical dispensing files to ignored private storage. Earlier Git history still needs owner review.
+
+The full and production npm audits returned zero known vulnerabilities. All 65 local tests and 16 database-backed security integration checks passed. The production build, TypeScript and a headless Edge sign-in/export/logout check passed. ESLint reported 66 warnings and zero errors. Database checks used disposable PGlite with all 21 migrations and synthetic data. Docker remained paused. See [the security audit](docs/security-audit-2026-12-02.md) for findings and outstanding rollout checks.
+
+## Current status — 30 November 2026: Official lab report and new operations screens
+
+- **Official lab report:** Removed sample type from lab order creation and catalogue edit forms. The released report now has a separate flag column alongside result, unit, range, and method. System Settings saves official or compact report format and the default clinic header choice; the print screen allows either format and with or without header for each print. The source report is a two-page A4 investigation report with CBC, RFT, LFT, lipid and fasting sugar groups. A Super Admin action installs 30 test definitions and five ordered panels across active branches without overwriting existing test definitions or members. The install action has been implemented but not run against the database. Clinicians must review reference ranges and methods before using the installed template for patient care.
+- **Patient communications:** Added a Notify sidebar page for bulk SMS, WhatsApp, and email template messages. Recipients are validated against the selected branch. Email addresses are entered per selected patient because the Patient table currently has no email field. Individual notification from the patient profile remains available. Delivery remains simulated; no live messaging gateway was verified.
+- **Portfolios:** Added branch and doctor portfolio cards with descriptions, services, and JPEG/PNG/WebP photo upload (700 KB limit). Branch editors require `settings.manage`; doctors may edit their linked directory profile; central staff with `staff.manage` may edit doctor profiles.
+- **Inventory:** Added Super Admin only suppliers, purchase/payment ledger, stock by branch, and branch transfers. Transfers reject quantities above stock on hand. This new module uses a JSON-backed synthetic store (`src/data/operations.json`) during the current phase, so it is not a production accounting or multi-worker transaction system.
+- **Attendance and follow-ups:** Added attendance records by branch, doctor and date in the synthetic operations store. Existing database follow-ups now have a branch/doctor/status board; status changes use the existing protected API.
+- **Verification:** `npm run typecheck` and 54/54 local tests passed. Focused ESLint on new files passed. Full lint remains blocked by pre-existing errors in other files. Production `npm run build` passed outside the sandbox after sandboxed webpack writes to `.next` failed with `EPERM`. Local PostgreSQL on port 5433 was unavailable, so the official test installer and signed-in browser checks could not run. Clinical review of the supplied report ranges remains outstanding.
+
+---
+
+## Current status — 25 November 2026: Master UI Consistency & Workflow UI Refinement
+
+- **1. Global ERP Design Tokens, Typography & Control Standards (`src/features/workspace/unified-shell.css`, `workspace.css`):**
+  - Standardized one primary UI font stack (`--ws-font-sans`) and unified typography scale (`--ws-text-page`, `--ws-text-section`, `--ws-text-card`, `--ws-text-body`, `--ws-text-sm`, `--ws-text-label`) across the ERP workspace.
+  - Added shared button hierarchy (`.ws-btn`, `.ws-btn-primary`, `.ws-btn-secondary`, `.ws-btn-ghost`, `.ws-btn-danger`), form control standard (`.ws-control`), and responsive table helpers (`.ws-table-responsive-wrap`, `.ws-table-responsive`).
+  - Removed cursive font override on `.hero-script-badge` in `live-dashboard.css` and replaced raw Unicode emojis in core workspace UI controls (`live-dashboard.tsx`, `live-billing.tsx`, `prescription-dispense-notifications.tsx`, `patient-profile-view.tsx`, `doctor-consultation-modal.tsx`) with `lucide-react` icons.
+
+- **2. Sidebar Tagline & Responsiveness (`src/features/workspace/unified-shell.tsx`, `unified-shell.css`):**
+  - Redesigned `"Healthy Smiles. / Happier Lives."` into `.ws-sidebar-tagline` with subtle two-line secondary brand styling, proper line height, and automatic hiding when collapsed.
+  - Added `1025px–1360px` laptop breakpoint (`236px` sidebar width) to prevent main-content squeezing.
+
+- **3. Dashboard, Today's Appointments & Pharmacy Queue (`src/features/workspace/live-dashboard.tsx`, `live-dashboard.css`):**
+  - Restructured `.dashboard-operations-stack` so `Today's Appointments` pairs cleanly with `Work Needing Attention` and `Pharmacy & Medicine Dispensing Queue` spans full width below, eliminating horizontal scrollbars.
+  - Consolidated `Today's Appointments` into 4 responsive columns (`Time`, `Patient`, `Dentist & Branch`, `Status`) with vertical scroll and mobile card stacking below `680px`.
+  - Redesigned `Pharmacy & Medicine Dispensing Queue` with responsive desktop table + `< 1024px` card layout, and replaced `"None"` / `"View Card"` with explicit **`Card Photo Available`** and **`No Card Photo`** indicators.
+
+- **4. Billing Procedure Search & Hybrid Tooth Input (`src/features/workspace/live-billing.tsx`, `live-billing.css`):**
+  - Replaced the plain procedure `<select>` with a searchable, category-grouped procedure combobox (`filteredGroupedPrices`) with keyboard support.
+  - Replaced the tooth `<select>` with a hybrid select + manual input combobox (`TOOTH_OPTIONS`) with `validateToothInput` validation for FDI (11–48, 51–85), Universal (1–32), and region notations.
+  - Refined `Quick Add` treatment chips to populate the procedure form cleanly alongside compact `Qty` and `Add to Bill` controls.
+
+- **5. Lab Result Entry Submit Fix & Queue/Worksheet Toggle (`src/features/workspace/live-lab-workspace.tsx`, `live-lab-workspace.css`, `src/server/lab/orders.ts`, `src/app/api/lab/orders/[id]/results/route.ts`):**
+  - Fixed disabled/non-working result entry & submit buttons caused by `SUPER_ADMIN` / `ADMIN_ASSISTANT` / `BRANCH_ADMIN` having `lab.write` without `lab.result`; permitted `["lab.result", "lab.write"]` on result entry and `IN_PROGRESS`/`RESULTS_ENTERED` transitions while keeping `RECEPTIONIST` and `DENTIST` blocked.
+  - Added pre-submit completeness validation and inline `worksheetError` feedback directly above the action buttons.
+  - Converted Result Entry into a clean toggle (`Processing Queue` | `Investigation Worksheet`) with one-click order selection and `← Back to Queue`, giving the multi-test worksheet full width without horizontal cutoff.
+
+- **6. Verification:**
+  - `npm run typecheck` (`tsc --noEmit`): passed with 0 errors.
+  - `npm test` (`tsx --test tests/*.test.ts`): passed 52/52 tests.
+
+---
 
 ## Current status — 24 November 2026: UI & Workflow Refinement (CEREC Hero, Clean Patient Profile, Simplified Doctor Modal, Hierarchical Lab Catalogue)
 
@@ -1216,3 +1287,63 @@ Final acceptance: production build passed. Both synthetic browser journeys passe
 ## 2026-11-23 · Reception, laboratory and billing
 
 Website request review now suggests a registered patient only on a unique name and phone match. Reception verifies the selected record before booking. Billing has one workflow navigation row and an invoice-type selector. The A4 printing route reads the saved invoice and any linked released orders within branch and role scope. The CBC panel editor stores ordered test memberships and subheadings, and new orders snapshot this structure for the worksheet and released report. The reference PDF supplied the layout and example heading names. Patient details and result values from the PDF were excluded. Migration 20261123_lab_report_sections was applied to the local Docker database.
+
+## 2026-11-30 · Billing procedure catalogue and tooth scope
+
+System Settings > Billing now includes a central-manager procedure editor backed by the existing Service and BranchPrice records. Staff can add, edit, activate or deactivate procedures and set each branch's price; the billing POS reads those saved prices on refresh. Existing invoices retain their price snapshot. The editor and API validate input and audit procedure and price changes.
+
+The billing POS now offers an FDI permanent-tooth chart, upper/lower arch and quadrant choices, full mouth, and manual FDI or Universal tooth entry (including primary teeth). The chosen area is validated on both client and server and saved in the invoice line description so it appears on saved and printed invoices; no database migration was required. The region choices follow the ADA guide to reporting oral-cavity areas, and the number entry follows ADA Universal and ISO/FDI conventions.
+
+Verification: 56 unit tests, TypeScript, focused ESLint (0 errors, existing unused-import warnings), and the Webpack production build passed. The first sandboxed build hit Windows EPERM while creating `.next/server/app/api`; the same build passed with workspace permission escalation. Signed-in database/browser acceptance of this new editor remains to be run against an available local PostgreSQL instance.
+
+## 2026-11-30 · Dashboard navigation runtime fix
+
+Moved `roleName` initialization before the navigation filtering that checks the Inventory item's Super Admin visibility. This fixes the reported `Cannot access 'roleName' before initialization` render error in `unified-shell.tsx` while keeping the inventory permission rule. Removed the now-unused `ShieldCheck` icon import. `git diff --check` passed; the first focused ESLint run reported 0 errors and one unused-import warning (removed). Follow-up TypeScript and ESLint commands remained pending in the local shell, so a completed post-fix build or browser run is not claimed.
+
+## 1 December 2026 — Expenses, CBC reporting and staff workflows
+
+The Super Admin Expenses sidebar uses the PostgreSQL Expense table. Entries record branch, expense date, category, description, payer and integer paisa. Creation and edits write audit records. Branch and month filters recalculate the register total. Categories follow the ADA practice expense guidance for payroll, laboratory, supplies, occupancy and equipment (https://www.ada.org/resources/careers/career-planning/how-to-purchase-with-confidence).
+
+The local database received migrations 20261201_cbc_panel and 20261201_panel_billing. New CBC orders expand to 13 results and carry one CBC charge. The first result anchors the invoice link. Results are ordered from total leukocytes through platelets, including Total RBC Count and the RBC Indices subsection. Range comparison supports numeric intervals, grouped counts and one-sided thresholds. Qualitative or ambiguous ranges require staff interpretation. Report printing uses the original letterhead and watermark artwork from the supplied PDF with the current patient's identifiers and saved findings. Billing offers three issuer choices in print preview and a separate linked released report. Invoice date searches run against the branch database before display filtering.
+
+System Settings accepts a PNG signature for later use. Patient, doctor and branch profile actions download PDFs. The follow-up board preselects the patient and reminder in Notify. Gateway delivery follows the existing provider configuration. Doctors can transfer an open visit with a saved handover note. The visit documentation form now takes a single note and preserves existing records.
+
+Verification began with 57 passing unit tests, TypeScript and a signed-in synthetic expense, CBC order, clinical note and patient PDF journey. The first full print check exposed excessive report pagination and a reminder navigation timing issue. Final print and browser verification follows below.
+
+Final local verification used synthetic records on PostgreSQL and the production build. Super Admin created and edited an expense, and reception's expense write was rejected. A verifier released a 13-result CBC. Billing offered one CBC charge and printed the selected Bhupusainik issuer. Laboratory and Billing each generated a separate single-page A4 investigation report. Both were rendered and compared with the supplied PDF. The invoice was independently rendered and contained no test findings. The same journey verified the single-field clinical note, handover, patient PDF download, recipient and template preselection, signature preview and removal, and date filtering. The signature persistence and input validation checks used a temporary settings file. Production settings saves now go to private/system-settings.json with the original configuration as fallback. Back up this private file with the deployment. Staff, doctor and branch profiles have download actions. Remote message delivery remains dependent on the clinic's gateway configuration.
+
+## 1 December 2026 — Independent laboratory report printing
+
+Lab Report Print is now a sidebar destination for staff with lab.read, including laboratory and receptionist logins. The Lab header and workflow shortcuts open the same searchable, branch-scoped register. It shows complete submitted, historically verified, and released orders without requiring an invoice. Drafts stay in Result Entry. The worksheet finalizes all saved findings and opens the patient report directly. The laboratory Verification tab and its queue actions were removed. New finalization records the acting staff member in the release event without creating a separate verification signature. The billing print route now reads and renders only the invoice. Historical lab signatures and order records remain available.
+Verification: 57 unit tests passed. The focused Playwright role test passed with a synthetic unbilled Total RBC Count order. Reception opened the clinical report and could not finalize it. Laboratory staff finalized and opened the report with technician attribution and no verifier. The broader workflow test timed out in its expense step before reaching lab.
+
+## CBC components on historical investigation reports
+
+The saved report view now lists the 13 CBC members in the clinic template order for historical single-row CBC entries. Individual saved findings appear with their own values. Missing findings say “Not recorded” and the original unassigned CBC value is shown separately. New orders recognize the full catalogue names Complete Blood Count, Complete Blood Count (CBC) and CBC (Complete Blood Count) as aliases for the branch CBC panel. All 58 unit tests passed, including a synthetic mixed historical order with one recorded RBC component.
+Doctor consultation handoff: photo submission now creates the appointment visit automatically for an eligible assigned appointment, with an audit entry. Reception notification detection now handles the first arrival into an empty queue. Existing reception photo, medicine and laboratory forms remain the handoff destination. Browser acceptance remains unverified.
+Transfer dialog repair: reused the opaque shared modal surface, added responsive height and footer layout, blue/orange styling, visible focus and disabled controls, and transfer errors inside the modal. Isolated Playwright layout checks passed at 1366px and 390px. Full signed-in transfer workflow was not exercised.
+Consultation simplification: removed separate chairside confirmation from the doctor queue. Photo submission uses the existing automatic visit creation and now completes its linked appointment. Reception/admin alerts are excluded from the doctor workspace, rendered through a body portal, constrained to the viewport, and labelled Review prescription. Full signed-in acceptance remains pending.
+Verification follow-up: TypeScript passed after regenerating Next route types. Walk-ins now open Consult & Prescribe directly. Added a synthetic appointment-to-reception regression test. Browser execution was blocked by local server startup remaining on compilation of the home page, and the stalled test was stopped. End-to-end handoff and popup visual acceptance remain unverified.
+ERP consistency audit implementation loop: compared Open Dental appointment/treatment navigation and W3C form labeling guidance. Shared screen styles now normalize heading/body/control typography, button/control radii, card surfaces, focus rings, mobile form grids, portfolio cards and visit-column sizing. Replaced internal persistent-ERP banner with page heading. Fixed lab state changes inside useMemo, notification recipient being reset while editing the subject, and consultation action visibility. Prescription handoff and completion now commit in one transaction, with duplicate photo retries serialized by visit. Baseline unit suite passed 58 tests. Verification continues.
+Audit verification: full lint now has 0 errors and 72 warnings (baseline 7 errors and 74 warnings). All 58 unit tests pass. Synthetic shared-layout browser checks at 1440, 768, 390 and 320 pixels pass with no page overflow, consistent 14px controls and 600-weight section headings; desktop and mobile screenshots inspected. A production build passed and a final build is running after the last CSS adjustment. Saved-workflow browser tests are blocked by manually paused Docker Desktop / PostgreSQL on port 5433; user explicitly requested keeping Docker paused. The test harness now checks /login for server readiness. No database acceptance or full module-by-module visual acceptance is claimed. Research references: https://www.opendental.com/manual/aptedit.html and https://www.w3.org/WAI/tutorials/forms/labels/.
+Final audit build completed successfully after the last responsive spacing changes. Docker remains paused at the user request. The database-backed browser regression remains pending.
+
+## 2 December 2026 — Public clinic website
+
+The homepage and full notice board now share a large white paper notice with red headings. The hero uses the supplied CEREC equipment photograph. A 28-second clinic film plays muted when at least half visible and pauses offscreen, with native controls and manual playback for reduced-motion visitors. British Welfare coordination, Nepal Army coordination and ECHS dental services appear on the homepage and services page. Butwal and Tansen contacts and Google maps appear on the homepage, branches and contact pages. The Tansen pin comes from the supplied coordinates. The Butwal embed searches by clinic name and poster address. The written Tansen Bhupu Sainik number takes precedence over the poster.
+
+Verification: TypeScript passed. Edge at 1440px and 390px loaded the hero photo, dismissed the initial notice with Escape, opened a full board notice, played the film on scroll and paused it offscreen. Both widths had six phone links, two map frames and no horizontal overflow. The contact, branches and services pages returned HTTP 200. Both external map frames navigated to Google Maps embed URLs.
+
+## 2 December 2026 — Appointment layout and reception dispensing
+
+The daily schedule and booking form precede the website request inbox. Reception can jump directly to booking or requests. Compact schedule totals and responsive filters leave more room for appointments. The prescription notification now opens a native modal at the document body. The prescription scrolls inside the window while the heading and dispensing actions stay visible.
+
+TypeScript passed. The signed-in synthetic Playwright handoff test passed using doctor submission, duplicate retry, saved visit completion and a receptionist opening Dispense from the notification queue. The heading and confirmation button were fully within the viewport at 1440×800 and 390×700. The test also closed the window with Escape and followed the mobile appointment booking shortcut.
+
+## 2 December 2026 — Complete lab order catalogue and print register
+
+The local branch catalogues now include all 177 products in the existing MediMaster price list. The additive synchronizer in scripts/sync-lab-price-list.ts preserves existing test IDs, prices and activation settings. New branches and seed runs use the same insert logic. The order picker reads all active tests and panels for the branch and derives its department filters from the available tests. Saved order Open now displays a modal with results and lifecycle actions. The report register combines patient name and number, provides compact search and print controls, and adapts its rows for smaller screens.
+
+Verified active coverage of 177/177 at all seven local branch records. TypeScript and two signed-in synthetic Playwright journeys passed. The first opened the patient report from the reception register and checked the lab print/PDF action. The second selected Immunoglobulin M from Immunology, saved the order, closed it and reopened the matching saved order.
+
+Lab report header spacing: Added a 3 mm gap between the letterhead divider and patient details, and raised the barcode clear of the divider. The signed-in synthetic report test passed its geometry checks in screen and print modes.

@@ -12,9 +12,9 @@ const field = z.string().trim().min(1, "This field is required.").max(4000);
 export const readClinicalNotesSchema = z.object({ visitId: id });
 export const createClinicalNoteSchema = z.object({
   visitId: id,
-  chiefComplaint: field,
-  clinicalFindings: field,
-  diagnosis: field,
+  chiefComplaint: field.optional(),
+  clinicalFindings: field.optional(),
+  diagnosis: field.optional(),
   noteText: field,
 }).strict();
 

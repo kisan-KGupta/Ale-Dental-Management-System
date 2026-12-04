@@ -1,3 +1,4 @@
+import { WelfareServices } from "@/components/public/clinic-directory";
 import type { Metadata } from "next";
 import {
   PageIntro,
@@ -14,10 +15,7 @@ export default function ServicesPage() {
         help you understand the next step.
       </PageIntro>
       <section className="container section-after-intro">
-        <div className="preview-notice">
-          Draft service catalogue. Services and branch availability need clinic
-          confirmation before launch.
-        </div>
+        <WelfareServices />
         <ServiceCards full />
       </section>
       <VisitCTA />

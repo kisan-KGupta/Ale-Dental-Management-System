@@ -14,7 +14,7 @@ export default async function LiveSettingsPage({
   searchParams,
 }: {
   searchParams?: Promise<{ branchId?: string }>;
-} = {}) {
+}) {
   const query = searchParams ? await searchParams : {};
   let access;
   try {
@@ -55,7 +55,9 @@ export default async function LiveSettingsPage({
       <LiveSettings
         initialSettings={settings}
         isCentral={access.isCentral}
-        canManage={access.permissions.has("settings.manage")}
+        canManage={access.isCentral && access.permissions.has("settings.manage")}
+        canInstallReportTemplate={access.roleCode === "SUPER_ADMIN"}
+        canManageProcedures={access.isCentral && access.permissions.has("settings.manage")}
       />
     </UnifiedWorkspaceShell>
   );

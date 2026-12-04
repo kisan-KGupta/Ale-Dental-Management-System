@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   Building2,
@@ -13,16 +14,15 @@ import {
   CheckCircle2,
   AlertCircle,
   Save,
-  ShieldCheck,
   RotateCcw,
   Send,
   Bell,
-  MessageSquare,
 } from "lucide-react";
 import type { SystemSettings } from "@/data/contracts/settings";
 import { DEFAULT_SYSTEM_SETTINGS } from "@/data/contracts/settings";
 import { NoticeBoardManager } from "./notice-board-manager";
 import { HierarchicalLabCatalogueManager } from "./hierarchical-lab-catalogue";
+import { ProcedureSettings } from "./procedure-settings";
 import "./live-settings.css";
 
 type SettingsTab =
@@ -41,16 +41,21 @@ export function LiveSettings({
   initialSettings,
   isCentral,
   canManage,
+  canInstallReportTemplate,
+  canManageProcedures,
 }: {
   initialSettings: SystemSettings;
   isCentral: boolean;
   canManage: boolean;
+  canInstallReportTemplate?: boolean;
+  canManageProcedures?: boolean;
 }) {
   const [activeTab, setActiveTab] = useState<SettingsTab>("clinic");
   const [settings, setSettings] = useState<SystemSettings>(initialSettings);
   const [saving, setSaving] = useState(false);
   const [successNotice, setSuccessNotice] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  const [installingReportTemplate, setInstallingReportTemplate] = useState(false);
 
   const updateSection = <K extends keyof SystemSettings>(
     section: K,
@@ -580,6 +585,33 @@ export function LiveSettings({
           </div>
           <div className="settings-form-grid">
             <div className="settings-field-group">
+              <label htmlFor="lab-signature">Report signature image (PNG, up to 250 KB)</label>
+              <input id="lab-signature" type="file" accept="image/png" disabled={!canManage} onChange={async event => {
+                const file = event.target.files?.[0];
+                if (!file) return;
+                if (file.type !== "image/png" || file.size > 250000) { setErrorMessage("Choose a PNG up to 250 KB."); return; }
+                const reader = new FileReader();
+                reader.onload = () => { updateSection("laboratory", "signatureImage", String(reader.result)); setErrorMessage(""); };
+                reader.onerror = () => setErrorMessage("Could not read this signature file.");
+                reader.readAsDataURL(file);
+              }} />
+              {settings.laboratory.signatureImage && <><Image unoptimized width={180} height={72} src={settings.laboratory.signatureImage} alt="Saved report signature" style={{objectFit:"contain",maxWidth:180,maxHeight:72}} /><button type="button" disabled={!canManage} onClick={()=>updateSection("laboratory","signatureImage","")}>Remove signature</button></>}
+            </div>
+            <div className="settings-field-group">
+              <label htmlFor="lab-report-format">Report format</label>
+              <select id="lab-report-format" value={settings.laboratory.reportFormat} onChange={(e) => updateSection("laboratory", "reportFormat", e.target.value)} disabled={!canManage}>
+                <option value="OFFICIAL">Official investigation report</option>
+                <option value="COMPACT">Compact clinical report</option>
+              </select>
+              <small>The official format follows the supplied A4 report with departments, panels and subcategories.</small>
+            </div>
+            <div className="settings-field-group full-width">
+              <label className="settings-checkbox-card">
+                <input type="checkbox" checked={settings.laboratory.printHeaderByDefault} onChange={(e) => updateSection("laboratory", "printHeaderByDefault", e.target.checked)} disabled={!canManage} />
+                <div><strong>Print clinic header by default</strong><small>Staff can change this for each print, including on preprinted letterhead.</small></div>
+              </label>
+            </div>
+            <div className="settings-field-group">
               <label>Standard Turnaround Time (Hours)</label>
               <input
                 type="number"
@@ -619,6 +651,20 @@ export function LiveSettings({
           </div>
 
           <div style={{ marginTop: "28px", borderTop: "1px solid #e2e8f0", paddingTop: "20px" }}>
+            {canInstallReportTemplate && <div className="settings-field-group" style={{ marginBottom: 18 }}>
+              <h3>Official report test groups</h3>
+              <p>Install the tests and CBC, RFT, LFT, lipid and blood sugar panels from the supplied report for every active branch. Existing test definitions and panel members are kept.</p>
+              <button type="button" disabled={installingReportTemplate} onClick={async () => {
+                setInstallingReportTemplate(true); setErrorMessage(""); setSuccessNotice("");
+                try {
+                  const response = await fetch("/api/lab/report-template", { method: "POST" });
+                  const data = await response.json();
+                  if (!response.ok) throw new Error(data.error || "Could not install report test groups.");
+                  setSuccessNotice(`Report template installed across ${data.branches} branches: ${data.tests} tests and ${data.panels} panels. Refresh the lab order form to use them.`);
+                } catch (error) { setErrorMessage(error instanceof Error ? error.message : "Could not install report test groups."); }
+                finally { setInstallingReportTemplate(false); }
+              }}>{installingReportTemplate ? "Installing…" : "Install official report test groups"}</button>
+            </div>}
             <HierarchicalLabCatalogueManager canManage={canManage} />
           </div>
         </div>
@@ -652,6 +698,7 @@ export function LiveSettings({
               />
             </div>
           </div>
+          <ProcedureSettings canManage={Boolean(canManageProcedures)} />
         </div>
       )}
 

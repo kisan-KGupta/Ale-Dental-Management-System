@@ -1,3 +1,5 @@
+import { boundedBody } from "@/server/http/bounded-body";
+import { isCardImage } from "@/lib/card-image";
 import { requireAccess } from "@/server/access/access";
 import { prisma } from "@/server/db/prisma";
 import { listDispenseItems, createDispenseItem, markItemDispensed, updateDispenseMedicines } from "@/server/clinical/dispense-store";
@@ -31,7 +33,8 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
+    const body = JSON.parse(await (await boundedBody(request, 4 * 1024 * 1024 + 65536)).text());
+    if (body.cardPhotoUrl && !isCardImage(body.cardPhotoUrl)) return Response.json({ error: "Choose a JPEG, PNG or WebP card photo up to 3 MB." }, { status: 400 });
     if (!body.patientId || !body.patientName) {
       return Response.json(
         { error: "Patient details are required to submit a prescription." },
@@ -41,9 +44,38 @@ export async function POST(request: Request) {
 
     const access = await requireAccess(request.headers, "prescriptions.write", body.branchId);
     if (!access.branchId || !await prisma.branchPatient.findUnique({ where: { branchId_patientId: { branchId: access.branchId, patientId: body.patientId } } })) return Response.json({ error: "Select a registered patient and branch." }, { status: 400 });
+    if ((!body.cardPhotoUrl || typeof body.cardPhotoUrl !== "string") && !body.medicines?.length) {
+      return Response.json({ error: "Upload the prescription photo before submitting." }, { status: 400 });
+    }
+    if (!body.visitId && typeof body.appointmentId === "string") {
+      body.visitId = await prisma.$transaction(async tx => {
+        const appointment = await tx.appointment.findFirst({
+          where: { id: body.appointmentId, branchId: access.branchId!, patientId: body.patientId,
+            ...(access.roleCode === "DENTIST" ? { doctor: { userId: access.userId } } : {}) },
+        });
+        if (!appointment) throw new Error("Appointment unavailable for this doctor.");
+        const existing = await tx.visit.findUnique({ where: { appointmentId: appointment.id } });
+        if (existing) return existing.id;
+        if (!["CONFIRMED", "CHECKED_IN"].includes(appointment.status)) {
+          throw new Error("This appointment cannot receive a consultation.");
+        }
+        const changed = await tx.appointment.updateMany({
+          where: { id: appointment.id, status: appointment.status }, data: { status: "IN_TREATMENT" },
+        });
+        if (!changed.count) throw new Error("Appointment changed. Please retry.");
+        const created = await tx.visit.create({ data: {
+          appointmentId: appointment.id, branchId: appointment.branchId,
+          patientId: appointment.patientId, doctorId: appointment.doctorId,
+          visitDate: appointment.date, startedAt: new Date(),
+        } });
+        await tx.auditEvent.create({ data: { actorId: access.userId, branchId: appointment.branchId,
+          action: "visit.started_from_consultation", subject: "visit", subjectId: created.id } });
+        return created.id;
+      });
+    }
     const visit = typeof body.visitId === "string" && await prisma.visit.findFirst({
       where: { id: body.visitId, branchId: access.branchId, patientId: body.patientId, ...(access.roleCode === "DENTIST" ? { doctor: { userId: access.userId } } : {}) },
-      select: { id: true, doctorId: true, branch: { select: { name: true } }, registration: { select: { patient: { select: { patientNumber: true, name: true, phone: true, age: true, gender: true } } } }, doctor: { select: { user: { select: { name: true } } } } },
+      select: { id: true, appointmentId: true, doctorId: true, branch: { select: { name: true } }, registration: { select: { patient: { select: { patientNumber: true, name: true, phone: true, age: true, gender: true } } } }, doctor: { select: { user: { select: { name: true } } } } },
     });
     if (!visit) return Response.json({ error: "Choose the matching saved visit." }, { status: 400 });
     const item = await createDispenseItem({
@@ -64,21 +96,6 @@ export async function POST(request: Request) {
       medicines: Array.isArray(body.medicines) ? body.medicines : [],
       clinicalNotes: body.clinicalNotes,
     }, access.userId);
-
-    // Mark doctor-side visit completed and audit it
-    await prisma.visit.updateMany({
-      where: { id: visit.id, completedAt: null },
-      data: { completedAt: new Date() },
-    });
-    await prisma.auditEvent.create({
-      data: {
-        actorId: access.userId,
-        branchId: access.branchId,
-        action: "visit.completed",
-        subject: "visit",
-        subjectId: visit.id,
-      },
-    });
 
     return Response.json(
       {

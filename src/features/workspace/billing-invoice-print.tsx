@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { Printer, X, CheckCircle, ShieldCheck } from "lucide-react";
 import { adToBs } from "@/lib/bikram-sambat";
@@ -41,8 +41,6 @@ interface ProfessionalInvoiceProps {
     receipts?: ReceiptItem[];
   };
   onClose?: () => void;
-  reports?: ReactNode;
-  reportCount?: number;
   branchId?: string;
 }
 
@@ -53,7 +51,9 @@ const formatNpr = (paisa: string | bigint | number) => {
   return `NPR ${Number(rupees).toLocaleString("en-IN")}.${cents.toString().padStart(2, "0")}`;
 };
 
-export function ProfessionalInvoicePrint({ invoice, reports, reportCount = 0, branchId, onClose }: ProfessionalInvoiceProps) {
+export function ProfessionalInvoicePrint({ invoice, branchId, onClose }: ProfessionalInvoiceProps) {
+  const issuers = ["Ale Dental Hospital Pvt. Ltd.", "Bhupusainik Dental Pvt. Ltd.", "Ale Medical Hall"];
+  const [issuer, setIssuer] = useState(issuers[0]);
   const bsDate = adToBs(invoice.invoiceDate);
   const isPaid = BigInt(invoice.outstandingPaisa) === BigInt(0);
   const total = BigInt(invoice.totalPaisa);
@@ -61,26 +61,18 @@ export function ProfessionalInvoicePrint({ invoice, reports, reportCount = 0, br
   const due = BigInt(invoice.outstandingPaisa);
   const discount = invoice.discountPaisa ? BigInt(invoice.discountPaisa) : BigInt(0);
   const subtotal = invoice.subtotalPaisa ? BigInt(invoice.subtotalPaisa) : total + discount;
-  const [documents, setDocuments] = useState("invoice");
   const invoiceLabel = invoice.category === "LAB" ? "Laboratory invoice" : invoice.category === "COMBINED" ? "Dental and laboratory invoice" : "Dental invoice";
 
   return (
     <div className="invoice-print-overlay">
       <div className="invoice-print-actions-bar no-print">
         <div className="actions-info">
-          <label className="print-document-choice">A4 documents
-            <select value={documents} onChange={event => setDocuments(event.target.value)}>
-              <option value="invoice">{invoiceLabel} only</option>
-              {reportCount > 0 && <option value="reports">Released lab reports only ({reportCount})</option>}
-              {reportCount > 0 && <option value="both">Invoice and released lab reports</option>}
-            </select>
-          </label>
-          {!reportCount && invoice.category !== "DENTAL" && <span>No released lab report available for this invoice and login.</span>}
+          <label className="print-document-choice">Invoice header<select value={issuer} onChange={event => setIssuer(event.target.value)}>{issuers.map(name => <option key={name}>{name}</option>)}</select></label>
         </div>
         <div className="actions-buttons">
           <button type="button" className="btn-print-action" onClick={() => window.print()}>
             <Printer size={16} />
-            <span>Print A4</span>
+            <span>Print / Save PDF</span>
           </button>
           {onClose ? <button type="button" onClick={onClose} className="btn-close-action"><X size={16} />Close preview</button> : <Link className="btn-close-action" href={`/app/live-billing?branchId=${encodeURIComponent(branchId ?? "")}`}>
             <X size={16} />
@@ -89,11 +81,11 @@ export function ProfessionalInvoicePrint({ invoice, reports, reportCount = 0, br
         </div>
       </div>
 
-      {documents !== "reports" && <article className="official-invoice-sheet" id="official-invoice-document">
+      <article className="official-invoice-sheet" id="official-invoice-document">
         {/* CLINIC HEADER */}
         <header className="invoice-header">
           <div className="clinic-brand-info">
-            <h1>ALE DENTAL CARE PVT. LTD.</h1>
+            <h1>{issuer}</h1>
             <p className="clinic-subhead">Multi-Specialty Dental Clinic & Oral Diagnostic Laboratory</p>
             <p className="clinic-details">
               <strong>{invoice.branchName}</strong>
@@ -219,15 +211,14 @@ export function ProfessionalInvoicePrint({ invoice, reports, reportCount = 0, br
           <div className="qr-stamp-box">
             <ShieldCheck size={36} className="security-icon" />
             <span>Official Computer Generated Invoice</span>
-            <small>Ale Dental Care Pvt. Ltd.</small>
+            <small>{issuer}</small>
           </div>
           <div className="signature-box">
             <div className="sign-line" />
             <p>Authorized Signatory & Seal</p>
           </div>
         </footer>
-      </article>}
-      {documents !== "invoice" && reports}
+      </article>
     </div>
   );
 }

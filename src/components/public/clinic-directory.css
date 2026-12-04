@@ -1,0 +1,104 @@
+.clinic-directory {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.clinic-directory article {
+  background: white;
+  border: 1px solid #d5dbe2;
+  overflow: hidden;
+}
+.clinic-map iframe {
+  display: block;
+  width: 100%;
+  height: clamp(220px, 26vw, 320px);
+  border: 0;
+}
+.clinic-map {
+  border-bottom: 3px solid #ccd1da;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .clinic-directory article {
+    transition:
+      box-shadow 0.25s,
+      transform 0.25s;
+  }
+  .clinic-directory article:hover,
+  .clinic-directory article:focus-within {
+    transform: translateY(-3px);
+    box-shadow: 0 9px 24px #1523451c;
+  }
+}
+.clinic-address {
+  padding: clamp(18px, 3vw, 32px);
+}
+.clinic-address h3 {
+  font-size: 28px;
+  margin: 0;
+}
+.clinic-address p {
+  margin: 4px 0 12px;
+}
+.clinic-address dl {
+  margin: 20px 0 0;
+}
+.clinic-address dl div {
+  border-top: 1px solid #e0e2e5;
+  padding: 10px 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 18px;
+}
+.clinic-address dd {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.clinic-address dd a,
+.welfare-services a {
+  color: #24358b;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.welfare-services h2 {
+  font:
+    bold clamp(28px, 4vw, 44px)/1.15 Georgia,
+    serif;
+  color: #18295c;
+  margin: 0 0 16px;
+}
+.welfare-services p {
+  line-height: 1.65;
+}
+.welfare-services div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+.clinic-film-layout {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: clamp(24px, 4vw, 64px);
+  align-items: center;
+}
+.clinic-film-layout figure {
+  margin: 0;
+}
+.clinic-film-layout video {
+  width: 100%;
+  aspect-ratio: 16/9;
+  display: block;
+  background: #141414;
+}
+.clinic-film-layout figcaption {
+  margin-top: 10px;
+  text-align: right;
+}
+@media (max-width: 760px) {
+  .clinic-directory,
+  .clinic-film-layout {
+    grid-template-columns: 1fr;
+  }
+}

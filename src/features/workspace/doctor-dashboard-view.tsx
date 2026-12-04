@@ -107,7 +107,6 @@ export function DoctorDashboardView({
   const router = useRouter();
   const [filterTab, setFilterTab] = useState<"ALL" | "WAITING" | "IN_CHAIR" | "SCHEDULED" | "COMPLETED">("ALL");
   const [searchQuery, setSearchQuery] = useState("");
-  const [callingPatientId, setCallingPatientId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
   const [actionNotice, setActionNotice] = useState("");
 
@@ -185,7 +184,7 @@ export function DoctorDashboardView({
           body: JSON.stringify({
             branchId: transferTargetItem.branchId,
             patientId: transferTargetItem.patientId,
-            doctorId: data.activeDoctor.id,
+            doctorId: data.selectedDoctorId ?? data.activeDoctor.id,
             appointmentId: transferTargetItem.isWalkIn ? undefined : transferTargetItem.id,
           }),
         });
@@ -243,51 +242,6 @@ export function DoctorDashboardView({
     });
   }, [data.queue, filterTab, searchQuery]);
 
-  async function callToChair(item: DoctorQueueItem) {
-    setCallingPatientId(item.id);
-    setActionError("");
-    setActionNotice("");
-    try {
-      let visitId = item.visitId;
-      if (!visitId) {
-        // Create visit if not existing
-        const response = await fetch("/api/visits", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            branchId: item.branchId,
-            patientId: item.patientId,
-            doctorId: data.activeDoctor.id,
-            appointmentId: item.isWalkIn ? undefined : item.id,
-          }),
-        });
-        const resBody = (await response.json()) as { visit?: { id: string }; error?: string };
-        if (!response.ok) throw new Error(resBody.error ?? "Could not initiate visit.");
-        visitId = resBody.visit?.id ?? null;
-      }
-
-      if (visitId) {
-        // Mark visit as started
-        const started = await fetch(`/api/visits/${visitId}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "start" }),
-        });
-
-        if (!started.ok) throw new Error((await started.json()).error || "Could not start this visit.");
-
-        // Navigate directly to chairside visit
-        router.push(
-          `/app/live-visits?branchId=${encodeURIComponent(item.branchId)}&patientId=${encodeURIComponent(
-            item.patientId
-          )}&visitId=${encodeURIComponent(visitId)}`
-        );
-      }
-    } catch (cause) {
-      setActionError(cause instanceof Error ? cause.message : "Failed to call patient to chair.");
-      setCallingPatientId(null);
-    }
-  }
 
   async function searchWalkInPatients(query: string) {
     setWalkInQuery(query);
@@ -334,11 +288,21 @@ export function DoctorDashboardView({
       const visitId = resBody.visit?.id;
       if (visitId) {
         setWalkInModalOpen(false);
-        router.push(
-          `/app/live-visits?branchId=${encodeURIComponent(branchParam || "")}&patientId=${encodeURIComponent(
-            walkInSelectedPatient.id
-          )}&visitId=${encodeURIComponent(visitId)}`
-        );
+        openConsultation({
+          id: visitId, visitId, isWalkIn: true,
+          patientId: walkInSelectedPatient.id,
+          patientNumber: walkInSelectedPatient.patientNumber,
+          patientName: walkInSelectedPatient.name,
+          phone: walkInSelectedPatient.phone ?? null,
+          age: walkInSelectedPatient.age ?? null,
+          gender: walkInSelectedPatient.gender ?? null,
+          medicalAlerts: walkInSelectedPatient.medicalAlerts ?? null,
+          branchId: branchParam!, branchName: data.activeDoctor.branchName,
+          serviceName: null, startTime: "", endTime: "",
+          status: "CHECKED_IN", visitStatus: "CHECKED_IN",
+          startedAt: null, completedAt: null,
+        });
+        setWalkInSubmitting(false);
       }
     } catch (cause) {
       setActionError(cause instanceof Error ? cause.message : "Could not start walk-in consultation.");
@@ -540,7 +504,7 @@ export function DoctorDashboardView({
       <section className="live-patients-card doc-queue-card" aria-label="Today's patient consultation queue">
         <div className="doc-queue-header">
           <div>
-            <h2>Today&apos;s Chairside Consultation Queue</h2>
+            <h2>Today&apos;s Appointments</h2>
             <p>Patients booked, waiting in lobby, or in treatment for {data.activeDoctor.name}</p>
           </div>
 
@@ -722,20 +686,8 @@ export function DoctorDashboardView({
                       {/* Action buttons */}
                       <td data-label="Action" style={{ textAlign: "right" }}>
                         <div className="doc-row-actions">
-                          {isWaiting && canWriteVisits && (
-                            <button
-                              type="button"
-                              disabled={callingPatientId === item.id}
-                              onClick={() => void callToChair(item)}
-                              className="doc-btn-call"
-                              title="Confirm chairside visit: patient is now being attended"
-                            >
-                              <UserCheck size={13} />
-                              <span>{callingPatientId === item.id ? "Attending…" : "Confirm Chairside Visit"}</span>
-                            </button>
-                          )}
 
-                          <button
+                          {canPrescribe && !isDone && <button
                             type="button"
                             onClick={() => openConsultation(item)}
                             className="doc-btn-consult-rx"
@@ -743,7 +695,7 @@ export function DoctorDashboardView({
                           >
                             <Camera size={13} />
                             <span>Consult &amp; Prescribe</span>
-                          </button>
+                          </button>}
 
                           <button
                             type="button"
@@ -755,13 +707,12 @@ export function DoctorDashboardView({
                             <span>Profile</span>
                           </button>
 
-                          {!isDone && (
+                          {canWriteVisits && !isDone && (
                             <button
                               type="button"
                               onClick={() => {
                                 setTransferTargetItem(item);
-                                const otherDoctor = data.doctors.find((d) => d.id !== (data.selectedDoctorId ?? data.activeDoctor.id));
-                                setTransferDoctorId(otherDoctor?.id ?? "");
+                                setTransferDoctorId("");
                                 setTransferNotes("");
                                 setTransferModalOpen(true);
                               }}
@@ -769,7 +720,7 @@ export function DoctorDashboardView({
                               title="Transfer this patient/visit to another attending doctor"
                             >
                               <ArrowRightLeft size={13} />
-                              <span>Transfer</span>
+                              <span>Transfer / refer</span>
                             </button>
                           )}
 
@@ -781,9 +732,9 @@ export function DoctorDashboardView({
                                 item.visitId || ""
                               )}`}
                               className="doc-btn-visit"
-                              title="Open chairside SOAP notes, dental chart, and treatment plans"
+                              title="View saved consultation records"
                             >
-                              <span>Notes</span>
+                              <span>Visit records</span>
                               <ChevronRight size={13} />
                             </Link>
                           )}
@@ -928,7 +879,7 @@ export function DoctorDashboardView({
                 onClick={() => void submitFastWalkIn()}
                 className="doc-modal-submit-btn"
               >
-                {walkInSubmitting ? "Starting Visit…" : "Launch Chairside Visit ➔"}
+                {walkInSubmitting ? "Starting Visit…" : "Consult & Prescribe"}
               </button>
             </div>
           </div>
@@ -957,7 +908,7 @@ export function DoctorDashboardView({
       {/* 7. DOCTOR-TO-DOCTOR TRANSFER MODAL */}
       {transferModalOpen && transferTargetItem && (
         <div className="doc-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="transfer-title">
-          <div className="doc-modal-card">
+          <div className="doc-modal-content doctor-transfer-dialog">
             <div className="doc-modal-header">
               <div className="doc-modal-title">
                 <ArrowRightLeft size={18} className="text-blue" />
@@ -965,7 +916,7 @@ export function DoctorDashboardView({
               </div>
               <button
                 type="button"
-                className="doc-modal-close"
+                className="doc-modal-close-btn"
                 onClick={() => {
                   setTransferModalOpen(false);
                   setTransferTargetItem(null);
@@ -977,6 +928,7 @@ export function DoctorDashboardView({
             </div>
 
             <div className="doc-modal-body">
+              {actionError && <p role="alert" className="doctor-transfer-error">{actionError}</p>}
               <p style={{ margin: "0 0 14px", fontSize: "13px", color: "#64748b" }}>
                 Transfer active visit for <strong>{transferTargetItem.patientName}</strong> ({transferTargetItem.patientNumber}) to a colleague at this clinic.
               </p>
@@ -991,7 +943,7 @@ export function DoctorDashboardView({
                 >
                   <option value="">— Choose receiving doctor —</option>
                   {data.doctors
-                    .filter((d) => d.id !== (data.selectedDoctorId ?? data.activeDoctor.id))
+                    .filter((d) => d.branchId === transferTargetItem.branchId && d.id !== (data.selectedDoctorId ?? data.activeDoctor.id))
                     .map((d) => (
                       <option key={d.id} value={d.id}>
                         {d.name} {d.specialty ? `(${d.specialty})` : ""}

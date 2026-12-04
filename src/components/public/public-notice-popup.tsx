@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { X, Bell, Sparkles } from "lucide-react";
+import { NoticePaper } from "./notice-paper";
 import type { NoticeItem } from "@/data/contracts/notices";
-import "./public-notice-popup.css";
+
 
 export function PublicNoticePopup({ branchId }: { branchId?: string }) {
   const [popupNotice, setPopupNotice] = useState<NoticeItem | null>(null);
@@ -49,36 +49,5 @@ export function PublicNoticePopup({ branchId }: { branchId?: string }) {
     return null;
   }
 
-  return (
-    <div className="notice-popup-overlay" role="dialog" aria-modal="true" onClick={handleDismiss}>
-      <div className="notice-popup-card" onClick={(e) => e.stopPropagation()}>
-        <div className="notice-popup-header">
-          <div className="notice-popup-badge-group">
-            <span className="notice-popup-badge">Notice</span>
-            <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>Ale Dental Announcement</span>
-          </div>
-          <button
-            type="button"
-            className="notice-popup-close-btn"
-            onClick={handleDismiss}
-            aria-label="Close notice"
-          >
-            <X size={20} />
-          </button>
-        </div>
-
-        <div className="notice-popup-body">
-          <h3 className="notice-popup-title">{popupNotice.title}</h3>
-          <p className="notice-popup-text">{popupNotice.content}</p>
-        </div>
-
-        <div className="notice-popup-footer">
-          <span>{popupNotice.scope === "GLOBAL" ? "All Clinics" : popupNotice.branchName || "Branch Notice"}</span>
-          <button type="button" className="notice-popup-dismiss-btn" onClick={handleDismiss}>
-            Close &amp; Continue
-          </button>
-        </div>
-      </div>
-    </div>
-  );
+  return <NoticePaper notice={popupNotice} onDismiss={handleDismiss} />;
 }

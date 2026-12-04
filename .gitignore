@@ -8,6 +8,7 @@ playwright-report/
 *.tsbuildinfo
 .env*
 !.env.example
+!.env.production.example
 npm-debug.log*
 
 # Keep local patient imports, credentials, and generated verification artifacts off GitHub.
@@ -20,3 +21,9 @@ npm-debug.log*
 docs/screenshots/
 tmp/
 backups/
+
+/private/
+/src/data/fixtures/real-patients.json
+/src/data/patient-notifications.json
+/src/data/prescriptions-dispense.json
+/src/data/operations.json

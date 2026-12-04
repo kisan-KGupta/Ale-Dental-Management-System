@@ -1173,3 +1173,31 @@
 .apt-form #apt-match-verified-checkbox { width: 1.15rem; height: 1.15rem; min-height: 0; flex: none; margin: 0; accent-color: #24358b; }
 .apt-form .apt-time-input-wrap input { padding-inline-start: .75rem; }
 .apt-selection-hint { margin: 0; color: #475569; font-size: .875rem; }
+
+.live-appointments-page .live-patients-content { container-type: inline-size; }
+.apt-shortcut { display: inline-flex; align-items: center; min-height: 36px; padding: 6px 12px; border: 1px solid #cad3e3; border-radius: 6px; color: #24358b; background: white; text-decoration: none; font-weight: 600; }
+.apt-shortcut:hover { background: #f2f5fc; }
+.live-appointments-page .apt-kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+.live-appointments-page .apt-kpi-card { padding: 10px 14px; }
+.live-appointments-page .apt-workbench-grid { grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr); gap: 16px; }
+.apt-schedule-title { margin: 0 0 14px; font-size: 20px; color: #182958; }
+.apt-schedule-card { container-type: inline-size; }
+.live-appointments-page .apt-filter-strip { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr)); }
+.apt-dropdown-filters { display: contents; }
+.live-appointments-page .apt-search-box { min-width: 0; padding: 0 8px; background: white; }
+.live-appointments-page .apt-search-box input { border: 0; padding-inline: 2px; background: transparent; box-shadow: none; }
+.live-appointments-page .apt-date-display { background: transparent; padding: 0; border: 0; flex-wrap: wrap; }
+.live-appointments-page .apt-date-input { width: auto; }
+.live-appointments-page .apt-search-input-wrap input { padding-inline: 36px; }
+.live-appointments-page .apt-booking-card, .live-appointments-page .request-inbox { scroll-margin-top: 90px; }
+.live-appointments-page .request-inbox { margin-top: 18px; }
+.apt-workbench-grid:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
+@container (max-width: 880px) {
+  .live-appointments-page .apt-workbench-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 530px) {
+  .live-appointments-page .apt-filter-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .apt-search-box { grid-column: 1 / -1; }
+  .live-appointments-page .apt-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .apt-controls-bar { gap: 8px; }
+}

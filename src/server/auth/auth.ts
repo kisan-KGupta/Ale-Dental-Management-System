@@ -1,4 +1,4 @@
-import { prismaAdapter } from "@better-auth/prisma-adapter";
+import { prismaAdapter } from "better-auth/adapters/prisma";
 import { betterAuth } from "better-auth/minimal";
 import { APIError } from "better-auth/api";
 import { prisma } from "@/server/db/prisma";

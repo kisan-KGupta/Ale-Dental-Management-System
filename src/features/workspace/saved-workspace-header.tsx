@@ -14,6 +14,7 @@ const links = [
   { label: "Doctors", href: "/app/live-doctors", permission: "patients.read" },
   { label: "Appointments", href: "/app/live-appointments", permission: "appointments.read" },
   { label: "Calendar", href: "/app/live-calendar", permission: "appointments.read" },
+  { label: "Lab Report Print", href: "/app/live-lab/reports", permission: "lab.read" },
   { label: "Lab", href: "/app/live-lab", permission: "lab.read" },
   { label: "Visits", href: "/app/live-visits", permission: "clinical.read" },
   { label: "Billing", href: "/app/live-billing", permission: "billing.read" },

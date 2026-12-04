@@ -160,12 +160,12 @@
 }
 
 .hero-script-badge {
-  margin-top: 2px;
-  font-family: "Caveat", "Brush Script MT", "Segoe Print", cursive, serif;
-  font-size: 17px;
-  font-weight: 700;
-  color: #f58220;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  margin-top: 4px;
+  font-family: var(--ws-font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #fed7aa;
   white-space: nowrap;
 }
 
@@ -711,12 +711,44 @@
   color: #475569;
 }
 
+.dashboard-operations-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-bottom: 22px;
+}
+
 .dashboard-operations {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(260px, 0.9fr);
+  grid-template-columns: minmax(0, 1fr) 300px;
   gap: 20px;
   align-items: start;
-  margin-bottom: 22px;
+}
+
+.dashboard-table-scroll {
+  max-height: 440px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.dashboard-appointments-table td > strong,
+.dispense-queue-table td > strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.dashboard-appointments-table td > small,
+.dispense-queue-table td > small {
+  display: block;
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.appt-time-cell strong {
+  white-space: nowrap;
 }
 
 .dashboard-tasks {
@@ -899,7 +931,7 @@
 /* Medicine Dispensing Panel in Dashboard */
 .dashboard-dispense-panel {
   border-top: 3px solid #ea580c;
-  margin-bottom: 24px;
+  margin-bottom: 0;
 }
 
 .dispense-panel-title-wrap {
@@ -910,11 +942,12 @@
 
 .dispense-panel-title-wrap h2 {
   font-size: 16px;
-  font-weight: 750;
+  font-weight: 600;
   color: #0f172a;
   margin: 0;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -922,56 +955,56 @@
   background: #ea580c;
   color: #ffffff;
   font-size: 11px;
-  font-weight: 750;
-  padding: 2px 7px;
+  font-weight: 700;
+  padding: 2px 8px;
   border-radius: 999px;
-}
-
-.refresh-dispense-btn {
-  background: #f8fafc;
-  border: 1px solid #cbd5e1;
-  color: #334155;
-  padding: 5px 10px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.refresh-dispense-btn:hover {
-  background: #e2e8f0;
-  color: #0f172a;
 }
 
 .table-card-photo-btn {
   background: #eff6ff;
   border: 1px solid #bfdbfe;
-  color: #2563eb;
-  padding: 3px 8px;
-  border-radius: 5px;
-  font-size: 11px;
-  font-weight: 700;
+  color: #1d4ed8;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   cursor: pointer;
+  transition: background 0.15s ease;
 }
 
 .table-card-photo-btn:hover {
   background: #dbeafe;
 }
 
+.table-no-photo-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 500;
+}
+
 .meds-count-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   background: #f1f5f9;
   color: #334155;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 2px 6px;
-  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.meds-preview-text {
+  display: block;
+  font-size: 11.5px;
+  color: #64748b;
+  margin-top: 3px;
 }
 
 .status-badge-pending {
@@ -979,11 +1012,12 @@
   color: #c2410c;
   border: 1px solid #fed7aa;
   font-size: 11.5px;
-  font-weight: 700;
-  padding: 3px 8px;
+  font-weight: 600;
+  padding: 3px 9px;
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
+  gap: 5px;
 }
 
 .status-badge-dispensed {
@@ -991,46 +1025,134 @@
   color: #166534;
   border: 1px solid #bbf7d0;
   font-size: 11.5px;
-  font-weight: 700;
-  padding: 3px 8px;
+  font-weight: 600;
+  padding: 3px 9px;
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
+  gap: 5px;
 }
 
 .btn-dispense-action {
-  background: #059669;
+  background: #24358b;
   color: #ffffff;
   border: none;
-  border-radius: 6px;
-  padding: 6px 12px;
+  border-radius: 7px;
+  padding: 7px 12px;
   font-size: 12px;
-  font-weight: 750;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background 0.15s ease;
 }
 
 .btn-dispense-action:hover {
-  background: #047857;
-  transform: translateY(-1px);
+  background: #162456;
 }
 
 .btn-view-dispensed {
-  background: #f1f5f9;
-  border: 1px solid #cbd5e1;
-  color: #475569;
-  border-radius: 6px;
-  padding: 5px 10px;
-  font-size: 11.5px;
-  font-weight: 600;
-  cursor: pointer;
+  padding: 6px 12px;
+  font-size: 12px;
 }
 
-.btn-view-dispensed:hover {
-  background: #e2e8f0;
+/* Responsive Card Layout for Pharmacy Queue on < 1024px */
+.dispense-mobile-cards {
+  display: none;
+  padding: 14px;
+  gap: 12px;
+}
+
+.dispense-mobile-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dispense-mobile-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dispense-mobile-card-top strong {
+  display: block;
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.dispense-mobile-card-top small {
+  display: block;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.dispense-mobile-card-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  font-size: 12.5px;
+  color: #1e293b;
+}
+
+.dispense-field-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  margin-bottom: 3px;
+}
+
+.dispense-mobile-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 8px;
+  border-top: 1px solid #f1f5f9;
+}
+
+@media (max-width: 1024px) {
+  .dispense-desktop-table {
+    display: none;
+  }
+  .dispense-mobile-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .dispense-mobile-cards {
+    grid-template-columns: 1fr;
+  }
+  .dispense-mobile-card-grid {
+    grid-template-columns: 1fr;
+  }
+  .dashboard-appointments-table thead {
+    display: none;
+  }
+  .dashboard-appointments-table,
+  .dashboard-appointments-table tbody,
+  .dashboard-appointments-table tr,
+  .dashboard-appointments-table td {
+    display: block;
+    width: 100%;
+  }
+  .dashboard-appointments-table tr {
+    padding: 12px 14px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .dashboard-appointments-table td {
+    padding: 3px 0;
+    border: 0;
+  }
 }
 
 @media (max-width: 520px) {

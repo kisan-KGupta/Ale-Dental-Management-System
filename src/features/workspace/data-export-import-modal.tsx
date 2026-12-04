@@ -41,6 +41,7 @@ export function DataExportImportModal({
 
   // Export State
   const [isExporting, setIsExporting] = useState(false);
+  const [exportFailed, setExportFailed] = useState(false);
   const [exportNotice, setExportNotice] = useState("");
 
   // Import State
@@ -59,6 +60,7 @@ export function DataExportImportModal({
   // Handle Export
   async function handleExport() {
     setIsExporting(true);
+    setExportFailed(false);
     setExportNotice("");
     try {
       const query = new URLSearchParams({
@@ -69,7 +71,7 @@ export function DataExportImportModal({
 
       const response = await fetch(`/api/export?${query.toString()}`);
       if (!response.ok) {
-        throw new Error("Export generation failed. Falling back to local data export.");
+        throw new Error("Export failed.");
       }
 
       const blob = await response.blob();
@@ -82,9 +84,9 @@ export function DataExportImportModal({
       window.URL.revokeObjectURL(url);
       a.remove();
       setExportNotice(`Successfully exported ${entity} in ${format.toUpperCase()} format.`);
-    } catch (err) {
-      // Fallback client export
-      setExportNotice("Export downloaded using cached workspace records.");
+    } catch {
+      setExportFailed(true);
+      setExportNotice("Export failed. Check your access and try again.");
     } finally {
       setIsExporting(false);
     }
@@ -103,7 +105,7 @@ export function DataExportImportModal({
     reader.onload = (event) => {
       try {
         const text = event.target?.result as string;
-        if (file.name.endsWith(".json")) {
+        if (file.name.toLowerCase().endsWith(".json")) {
           const json = JSON.parse(text);
           const rows = Array.isArray(json) ? json : [json];
           if (rows.length === 0) throw new Error("JSON file contains no rows.");
@@ -138,18 +140,12 @@ export function DataExportImportModal({
       }
     };
 
-    if (file.name.endsWith(".json") || file.name.endsWith(".csv") || file.name.endsWith(".txt")) {
-      reader.readAsText(file);
-    } else {
-      // Binary file (.xlsx)
-      setImportColumns(["Name", "Phone", "Registration Number", "Date", "Doctor"]);
-      setImportPreview([
-        { Name: "TEJ PRASAD KHANAL", Phone: "9867365177", "Registration Number": "ADBBM8Y3T3ZF", Doctor: "Dr. Santosh Kandel" },
-        { Name: "BARSHA BOHORA", Phone: "97463667488", "Registration Number": "ADBB0AYBA78R", Doctor: "Dr. Pravina Kunwar Magar" },
-      ]);
-      setImportCount(2620);
-      setImportStatus("parsed");
+    if (!/\.(json|csv|txt)$/i.test(file.name) || file.size > 25 * 1024 * 1024) {
+      setImportError("Select a CSV, TXT or JSON file up to 25 MB.");
+      setImportStatus("error");
+      return;
     }
+    reader.readAsText(file);
   }
 
   // Execute Import
@@ -230,7 +226,11 @@ export function DataExportImportModal({
           <button
             type="button"
             className={`transfer-tab ${activeTab === "import" ? "active" : ""}`}
-            onClick={() => setActiveTab("import")}
+            onClick={() => {
+              if (entity === "appointments" || entity === "billing") setEntity("patients");
+              if (entity === "lab") setEntity("catalogue");
+              setActiveTab("import");
+            }}
           >
             <Upload size={16} />
             <span>Import Data</span>
@@ -294,8 +294,8 @@ export function DataExportImportModal({
             </div>
 
             {exportNotice && (
-              <div className="transfer-alert success">
-                <CheckCircle2 size={16} />
+              <div className={exportFailed ? "transfer-alert error" : "transfer-alert success"}>
+                {exportFailed ? <AlertTriangle size={16} /> : <CheckCircle2 size={16} />}
                 <span>{exportNotice}</span>
               </div>
             )}
@@ -330,8 +330,6 @@ export function DataExportImportModal({
                 >
                   <option value="patients">Patients (Patient Directory)</option>
                   <option value="catalogue">Lab & Test Catalogue (Services/Prices)</option>
-                  <option value="appointments">Appointments</option>
-                  <option value="billing">Invoices & Financial Items</option>
                 </select>
                 <button
                   type="button"
@@ -352,7 +350,7 @@ export function DataExportImportModal({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".xlsx,.xls,.csv,.json,.txt"
+                accept=".csv,.json,.txt"
                 style={{ display: "none" }}
                 onChange={handleFileSelect}
               />
@@ -365,7 +363,7 @@ export function DataExportImportModal({
               ) : (
                 <div>
                   <strong>Click or Drag & Drop Excel / CSV file here</strong>
-                  <p>Supports .xlsx (like Patients Registration Report.xlsx), .csv, .json up to 25MB</p>
+                  <p>CSV, TXT or JSON up to 25 MB</p>
                 </div>
               )}
             </div>

@@ -151,6 +151,7 @@ model LabOrder {
 }
 
 model LabOrderItem {
+  panelBillingRole String?
   panelHeading String?
   subheading String?
   position Int @default(0)
@@ -213,6 +214,8 @@ enum FollowUpStatus {
 }
 
 model Branch {
+  inventoryCommands InventoryCommand[]
+  inventoryMovements InventoryMovement[]
   isHead              Boolean                 @default(false)
   publicListed        Boolean                 @default(false)
   phone               String?
@@ -292,6 +295,7 @@ model RolePermission {
 // These four auth models are reserved for Better Auth's Prisma adapter.
 // Clinic permissions and branch scope remain application-owned.
 model User {
+  inventoryCommands InventoryCommand[]
   homeBranchId           String?
   phone                  String?
   isTraining             Boolean           @default(false)
@@ -449,6 +453,7 @@ model PendingClinicIdentity {
 }
 
 model Patient {
+  inventoryMovements InventoryMovement[]
   active        Boolean         @default(true)
   qrToken       String          @unique @default(dbgenerated("patient_lookup_token()"))
   id            String          @id @default(cuid())
@@ -886,4 +891,96 @@ model DispenseRecord {
   branchId String
   data Json
   @@index([branchId])
+}
+
+model InventoryItem {
+  id String @id
+  name String
+  category String
+  unit String
+  brand String
+  minimum Int
+  active Boolean @default(true)
+  movements InventoryMovement[]
+}
+
+model InventorySupplier {
+  id String @id
+  name String
+  contact String
+  receipts GoodsReceipt[]
+  bills SupplierBill[]
+}
+
+model InventoryCommand {
+  id String @id
+  kind String
+  fingerprint String
+  branchId String
+  actorId String
+  date String
+  notes String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  branch Branch @relation(fields: [branchId], references: [id])
+  actor User @relation(fields: [actorId], references: [id])
+  movements InventoryMovement[]
+  receipt GoodsReceipt?
+  bill SupplierBill?
+  payment SupplierPayment?
+}
+
+model GoodsReceipt {
+  id String @id
+  sequence Int @unique @default(autoincrement())
+  supplierId String
+  reference String
+  command InventoryCommand @relation(fields: [id], references: [id])
+  supplier InventorySupplier @relation(fields: [supplierId], references: [id])
+  bills SupplierBill[]
+  @@unique([id, supplierId])
+}
+
+model InventoryMovement {
+  id String @id @default(cuid())
+  commandId String
+  itemId String
+  branchId String
+  batch String
+  expiry String
+  quantity Int
+  reason String
+  patientId String?
+  treatment String
+  command InventoryCommand @relation(fields: [commandId], references: [id])
+  item InventoryItem @relation(fields: [itemId], references: [id])
+  branch Branch @relation(fields: [branchId], references: [id])
+  patient Patient? @relation(fields: [patientId], references: [id])
+  @@index([branchId, itemId, batch, expiry])
+}
+
+model SupplierBill {
+  id String @id
+  receiptId String
+  supplierId String
+  number String
+  date String
+  due String
+  subtotal BigInt
+  tax BigInt
+  discount BigInt
+  notes String
+  cancelled Boolean @default(false)
+  receipt GoodsReceipt @relation(fields: [receiptId, supplierId], references: [id, supplierId])
+  supplier InventorySupplier @relation(fields: [supplierId], references: [id])
+  command InventoryCommand @relation(fields: [id], references: [id])
+  payments SupplierPayment[]
+}
+
+model SupplierPayment {
+  id String @id
+  billId String
+  amount BigInt
+  method String
+  bill SupplierBill @relation(fields: [billId], references: [id])
+  command InventoryCommand @relation(fields: [id], references: [id])
 }

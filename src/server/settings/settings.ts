@@ -1,4 +1,5 @@
 import { promises as fs } from "node:fs";
+import { randomUUID } from "node:crypto";
 import path from "node:path";
 import type { AccessContext } from "@/server/access/access";
 import {
@@ -9,11 +10,15 @@ import {
 
 export { systemSettingsSchema, DEFAULT_SYSTEM_SETTINGS, type SystemSettings };
 
-const SETTINGS_FILE_PATH = path.join(process.cwd(), "src/data/system-settings.json");
+const legacySettings = path.join(process.cwd(), "src/data/system-settings.json");
+const privateSettings = () => process.env.ALE_SETTINGS_PATH || path.join(process.cwd(), "private", "system-settings.json");
 
 export async function loadSystemSettings(): Promise<SystemSettings> {
   try {
-    const raw = await fs.readFile(SETTINGS_FILE_PATH, "utf8");
+    const raw = await fs.readFile(privateSettings(), "utf8").catch(error => {
+      if (error.code !== "ENOENT") throw error;
+      return fs.readFile(legacySettings, "utf8");
+    });
     const parsed = JSON.parse(raw);
     return systemSettingsSchema.parse(parsed);
   } catch {
@@ -30,8 +35,15 @@ export async function saveSystemSettings(
   }
   const validated = systemSettingsSchema.parse(settingsInput);
 
-  await fs.mkdir(path.dirname(SETTINGS_FILE_PATH), { recursive: true });
-  await fs.writeFile(SETTINGS_FILE_PATH, JSON.stringify(validated, null, 2), "utf8");
+  const destination = privateSettings();
+  await fs.mkdir(path.dirname(destination), { recursive: true });
+  const temporary = destination + "." + randomUUID() + ".tmp";
+  try {
+    await fs.writeFile(temporary, JSON.stringify(validated, null, 2), { mode: 0o600 });
+    await fs.rename(temporary, destination);
+  } finally {
+    await fs.rm(temporary, { force: true });
+  }
 
   if (process.env.DATABASE_URL) {
     try {

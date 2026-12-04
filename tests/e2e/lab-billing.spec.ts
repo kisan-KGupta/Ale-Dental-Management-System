@@ -49,6 +49,9 @@ test.beforeEach(async () => {
 
 test.afterEach(async () => {
   const userIds = Object.values(ids);
+  await db.query('DELETE FROM "ClinicalNote" WHERE "visitId"=$1', [visitId]);
+  await db.query('DELETE FROM "FollowUp" WHERE "visitId"=$1', [visitId]);
+  await db.query('DELETE FROM "Expense" WHERE description=$1', ["Synthetic supplies "+patientId]);
   const invoices = (await db.query('SELECT id FROM "Invoice" WHERE "patientId"=$1', [patientId])).rows.map(row => row.id);
   const payments = (await db.query('SELECT id FROM "Payment" WHERE "patientId"=$1', [patientId])).rows.map(row => row.id);
   await db.query('DELETE FROM "AuditEvent" WHERE "actorId"=ANY($1::text[])', [userIds]);
@@ -118,19 +121,7 @@ test("lab order to released report and branch-safe dental/lab billing", async ({
   await expect(page.locator(".worksheet-table .panel-heading")).toHaveText(panelName);
   await expect(page.locator(".worksheet-table .panel-subheading")).toHaveText("RBC Indices");
   await page.getByPlaceholder(/Type finding/).fill("Synthetic textual result");
-  await page.getByRole("button", {name:/Save & Submit All/}).click();
-  await expect(page.getByRole("status")).toContainText("submitted", {timeout:30000});
-  const illegalVerify = await context.request.patch(`/api/lab/orders/${orderId}`, { data: { status: "VERIFIED" } });
-  expect(illegalVerify.status()).toBe(403);
-
-  await signIn(page, ids.verifier);
-  await page.getByRole("tab", { name: /Verification/ }).click();
-  await page.getByRole("row").filter({ hasText: patientName }).getByRole("button", { name: "Verify Results" }).click();
-  await expect(page.getByRole("status")).toContainText("updated to verified", { timeout: 15000 });
-  await page.getByRole("row").filter({ hasText: patientName }).getByRole("button", { name: "Release Final Report" }).click();
-  await expect(page.getByRole("status")).toContainText("updated to released", { timeout: 15000 });
-  await page.getByRole("tab", { name: /^Released Reports/ }).click();
-  await page.getByRole("row").filter({ hasText: patientName }).getByRole("link", { name: "View / Print Report" }).click();
+  await page.getByRole("button",{name:"Finalize & Print Lab Report"}).click();
   await expect(page).toHaveURL(new RegExp(`/app/live-lab/reports/${orderId}`), { timeout: 20000 });
   await expect(page.locator(".official-lab-report-sheet")).toContainText(patientName);
   await expect(page.getByText("Synthetic textual result")).toBeVisible();
@@ -163,15 +154,13 @@ test("lab order to released report and branch-safe dental/lab billing", async ({
   await page.locator(".tendered-input").fill("100");
   await page.getByRole("button", {name:"Issue & print"}).click();
   await expect(page.locator(".official-invoice-sheet")).toContainText("NPR 250.00", {timeout:30000});
-  const choice = page.getByLabel("A4 documents");
-  await choice.selectOption("reports");
-  await expect(page.locator(".official-invoice-sheet")).toHaveCount(0);
-  await expect(page.locator(".official-lab-report-sheet")).toContainText("RBC Indices");
-  await choice.selectOption("both");
+  await expect(page.locator(".official-lab-report-sheet")).toHaveCount(0);
+  await page.getByLabel("Invoice header").selectOption("Ale Medical Hall");
+  await expect(page.locator(".official-invoice-sheet h1")).toHaveText("Ale Medical Hall");
   await page.emulateMedia({media:"print"});
   await expect(page.locator(".official-invoice-sheet")).toBeVisible();
-  await expect(page.locator(".official-lab-report-sheet")).toBeVisible();
-  await page.pdf({path:test.info().outputPath("combined-a4.pdf"), preferCSSPageSize:true});
+  await expect(page.locator(".official-lab-report-sheet")).toHaveCount(0);
+  await page.pdf({path:test.info().outputPath("invoice-a4.pdf"), preferCSSPageSize:true});
   await page.emulateMedia({media:"screen"});
   await page.goto(billing);
   await expect(page.locator(".tendered-input")).toBeDisabled();
@@ -228,7 +217,7 @@ test("saved visit, released lab finding and partial payment reconcile", async ({
   for (const status of ["VERIFIED","RELEASED"]) expect((await api.patch(path,{data:{status}})).ok()).toBeTruthy();
   await page.goto("/app/live-lab/reports/" + saved.id);
   await expect(page.locator(".flagged-row")).toContainText("Synthetic result");
-  await expect(page.locator(".report-bottom-signatures-grid")).toContainText("Synthetic verifier");
+  await expect(page.locator(".sig-meta-verified")).toContainText("Synthetic verifier");
   await staff("receptionist");
   await page.goto("/app/live-billing?" + new URLSearchParams({ branchId, patientId, category:"LAB" }));
   await page.getByRole("checkbox",{name:new RegExp(testName)}).check();
@@ -260,4 +249,243 @@ test("reception confirms a website request and reloads the saved appointment", a
   await page.reload();
   expect((await db.query('SELECT status FROM "AppointmentRequest" WHERE id=$1',[requestId])).rows[0].status).toBe("CONFIRMED");
   expect((await db.query('SELECT id FROM "Appointment" WHERE "patientId"=$1',[patientId])).rowCount).toBe(1);
+});
+
+test("super admin expense register, single-note entry, full CBC and patient PDF", async ({ page }) => {
+  test.setTimeout(240000);
+  async function login(role: keyof typeof ids) {
+    await page.context().clearCookies();
+    const response = await page.request.post("/api/auth/sign-in/email", { data: { email: ids[role]+"@example.invalid", password }, headers: {origin: test.info().project.use.baseURL!} });
+    expect(response.ok(),await response.text()).toBeTruthy();
+  }
+  await login("admin");
+  await page.goto("/app/live-expenses");
+  const form = page.locator("form").filter({has:page.getByLabel("Description / receipt reference")});
+  const description = "Synthetic supplies " + patientId;
+  try {
+    await form.getByLabel("Description / receipt reference").fill(description);
+    await form.getByLabel("Amount (NPR)").fill("32.15");
+    await form.getByRole("button",{name:"Save expense"}).click();
+    const row = page.getByRole("row").filter({hasText:description});
+    await expect(row).toContainText("32.15");
+    await row.getByText("Edit",{exact:true}).click();
+    await form.getByLabel("Amount (NPR)").fill("40.01");
+    await form.getByRole("button",{name:"Save expense"}).click();
+    await expect(row).toContainText("40.01");
+    await page.reload();
+    await expect(row).toContainText("40.01");
+    const panel = await db.query('SELECT id FROM "LabPanel" WHERE name=$1 AND "branchId"=$2',["CBC",branchId]);
+    const order = await page.request.post("/api/lab/orders",{data:{branchId,patientId,referringDoctorId:doctorProfileId,panelIds:[panel.rows[0].id],idempotencyKey:randomUUID()}});
+    expect(order.ok(),await order.text()).toBeTruthy();
+    const savedOrder = (await order.json()).order;
+    const items = savedOrder.items;
+    expect(items).toHaveLength(13);
+    expect(items[7].testName).toBe("Total RBC Count");
+    expect(items[9].subheading).toBe("RBC Indices");
+    expect(items[12].testName).toBe("Platelets Count");
+    for (const item of items) {
+      const result = await page.request.post("/api/lab/orders/"+savedOrder.id+"/results",{ data:{ itemId:item.id, value:"15", referenceRange:"10 - 12" } });
+      expect(result.ok(),await result.text()).toBeTruthy();
+    }
+    await login("technician");
+    const submitted = await page.request.patch("/api/lab/orders/"+savedOrder.id,{data:{status:"RESULTS_ENTERED"}});
+    expect(submitted.ok(),await submitted.text()).toBeTruthy();
+    await login("receptionist");
+    await page.goto("/app/live-lab/reports?"+new URLSearchParams({branchId,q:savedOrder.reference}));
+    await expect(page.getByRole("row").filter({hasText:savedOrder.reference})).toContainText("Print lab report");
+    expect((await page.request.patch("/api/lab/orders/"+savedOrder.id,{data:{status:"RELEASED"}})).status()).toBe(403);
+    await login("technician");
+    const release = await page.request.patch("/api/lab/orders/"+savedOrder.id,{data:{status:"RELEASED"}});
+    expect(release.ok(),await release.text()).toBeTruthy();
+    await page.goto("/app/live-lab/reports/"+savedOrder.id);
+    await expect(page.locator(".flagged-row")).toHaveCount(13);
+    await expect(page.getByRole("button",{name:"Print report / Save PDF"})).toBeVisible();
+    await page.locator(".reference-letterhead img").evaluate(async image => (image as HTMLImageElement).decode());
+    await page.pdf({path:test.info().outputPath("cbc.pdf"),preferCSSPageSize:true});
+    await login("receptionist");
+    await page.goto("/app/live-lab");
+    await expect(page.getByRole("tab",{name:/Verification/})).toHaveCount(0);
+    await page.getByRole("link",{name:"Lab Report Print",exact:true}).first().click();
+    await page.getByRole("searchbox").fill(savedOrder.reference);
+    await page.getByRole("button",{name:"Search reports"}).click();
+    await page.getByRole("row").filter({hasText:savedOrder.reference}).getByRole("link",{name:"Print lab report"}).click();
+    await expect(page.locator(".flagged-row")).toHaveCount(13);
+    await expect(page.locator(".official-invoice-sheet")).toHaveCount(0);
+    const billOpts = await page.request.get("/api/billing/options?branchId="+branchId);
+    const charges = (await billOpts.json()).labItems.filter((item:{orderId:string})=>item.orderId===savedOrder.id);
+    expect(charges).toHaveLength(1);
+    expect(charges[0].testName).toBe("CBC");
+    const bill = await page.request.post("/api/invoices",{data:{category:"LAB",branchId,patientId,labOrderItemIds:[charges[0].id],idempotencyKey:randomUUID()}});
+    expect(bill.ok(),await bill.text()).toBeTruthy();
+    const invoice = (await bill.json()).invoice;
+    await page.goto("/app/live-billing/"+invoice.id+"/print");
+    await page.getByLabel("Invoice header").selectOption("Bhupusainik Dental Pvt. Ltd.");
+    await expect(page.locator(".official-invoice-sheet h1")).toHaveText("Bhupusainik Dental Pvt. Ltd.");
+    await page.pdf({path:test.info().outputPath("bill.pdf"),preferCSSPageSize:true});
+    await expect(page.locator(".official-lab-report-sheet")).toHaveCount(0);
+    await login("admin");
+    const note = await page.request.post("/api/clinical-notes",{data:{visitId,noteText:"Synthetic single field note"}});
+    expect(note.ok(),await note.text()).toBeTruthy();
+    const target = await db.query('SELECT s.id FROM "StaffProfile" s JOIN "User" u ON u.id=s."userId" JOIN "Role" r ON r.id=u."roleId" WHERE s.active AND u.active AND r.code=ANY($3::text[]) AND s."branchId"=$1 AND s.id<>$2 LIMIT 1',[branchId,doctorProfileId,["DENTIST","DOCTOR"]]);
+    if (target.rowCount) {
+      const moved = await page.request.patch("/api/visits/"+visitId,{data:{action:"transfer",targetDoctorId:target.rows[0].id,notes:"Synthetic handover"}});
+      expect(moved.ok(),await moved.text()).toBeTruthy();
+      const handover = await db.query('SELECT "noteText" FROM "ClinicalNote" WHERE "visitId"=$1 AND title=$2',[visitId,"Doctor handover"]);
+      expect(handover.rows[0].noteText).toContain("Synthetic handover");
+    }
+    await page.goto("/app/live-patients/"+patientId);
+    const pending = page.waitForEvent("download");
+    await page.getByRole("button",{name:"Download profile PDF"}).click();
+    const file = await pending;
+    expect(file.suggestedFilename()).toMatch(/\.pdf$/);
+    await file.saveAs(test.info().outputPath("synthetic-profile.pdf"));
+    await db.query('INSERT INTO "FollowUp" (id,"branchId","patientId","doctorId","visitId","authorId",reason,date,"updatedAt") VALUES ($1,$2,$3,$4,$5,$6,$7,CURRENT_DATE,NOW())',[randomUUID(),branchId,patientId,doctorProfileId,visitId,ids.admin,"Synthetic review"]);
+    await page.goto("/app/live-follow-ups?branchId="+branchId);
+    await page.getByLabel("Patient",{exact:true}).selectOption(patientId);
+    await page.getByRole("link",{name:"Prepare reminder"}).click();
+    await page.waitForURL("**/live-notify?**", { timeout:60000 });
+    await expect(page.getByLabel("Template",{exact:true})).toHaveValue("FOLLOW_UP");
+    await expect(page.getByRole("checkbox",{name:"Select "+patientName})).toBeChecked();
+    await page.goto("/app/live-settings");
+    await page.getByRole("tab",{name:"Laboratory Settings"}).click();
+    await page.getByLabel("Report signature image",{exact:false}).setInputFiles({
+      name:"synthetic.png", mimeType:"image/png", buffer:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j1uoAAAAASUVORK5CYII=","base64"),
+    });
+    await expect(page.getByAltText("Saved report signature")).toBeVisible();
+    await page.getByRole("button",{name:"Remove signature"}).click();
+    await expect(page.getByAltText("Saved report signature")).toHaveCount(0);
+    const excluded = await page.request.get("/api/invoices?"+new URLSearchParams({branchId,patientId,through:"2000-01-01"}));
+    expect((await excluded.json()).invoices).toEqual([]);
+    await login("receptionist");
+    expect((await page.request.post("/api/expenses",{data:{}})).status()).toBe(403);
+    await page.goto("/app/live-billing?branchId="+branchId);
+    await page.getByRole("tab",{name:"Invoices Register & Ledger"}).click();
+    await page.getByLabel("From date").fill(invoice.invoiceDate);
+    await page.getByLabel("Through date").fill(invoice.invoiceDate);
+    await expect(page.locator(".register-data-table")).toContainText(invoice.reference);
+    await page.getByLabel("From date").fill("2000-01-01");
+    await page.getByLabel("Through date").fill("2000-01-01");
+    await expect(page.locator(".register-data-table")).not.toContainText(invoice.reference);
+  } finally {
+    await db.query('DELETE FROM "FollowUp" WHERE "visitId"=$1',[visitId]);
+    await db.query('DELETE FROM "Expense" WHERE description=$1',[description]);
+    await db.query('DELETE FROM "ClinicalNote" WHERE "visitId"=$1',[visitId]);
+  }
+});
+
+test("laboratory and reception can print submitted findings before billing", async ({page}) => {
+  test.setTimeout(240000);
+  const signInAs = async (role: "admin" | "technician" | "receptionist") => {
+    await page.context().clearCookies();
+    const result = await page.request.post("/api/auth/sign-in/email", {headers:{origin:test.info().project.use.baseURL!},data:{email:ids[role]+"@example.invalid",password}});
+    expect(result.ok(),await result.text()).toBeTruthy();
+  };
+  await signInAs("admin");
+  const analyte = await db.query('SELECT id FROM "LabTest" WHERE active AND "branchId"=$1 AND name=$2',[branchId,"Total RBC Count"]);
+  const created = await page.request.post("/api/lab/orders",{data:{branchId,patientId,referringDoctorId:doctorProfileId,testIds:[analyte.rows[0].id],idempotencyKey:randomUUID()}});
+  expect(created.ok(),await created.text()).toBeTruthy();
+  const order = (await created.json()).order;
+  const path = "/api/lab/orders/"+order.id;
+  await signInAs("technician");
+  const finding = await page.request.post(path+"/results",{data:{itemId:order.items[0].id,value:"4.8"}});
+  expect(finding.ok(),await finding.text()).toBeTruthy();
+  const submitted = await page.request.patch(path,{data:{status:"RESULTS_ENTERED"}});
+  expect(submitted.ok(),await submitted.text()).toBeTruthy();
+  await signInAs("receptionist");
+  await page.goto("/app/live-lab/reports?"+new URLSearchParams({branchId,q:order.reference}));
+  await page.getByRole("row").filter({hasText:order.reference}).getByRole("link",{name:"Print lab report"}).click();
+  await expect(page.locator(".official-lab-report-sheet")).toContainText("Total RBC Count",{timeout:45000});
+  for (const media of ["screen", "print"] as const) {
+    await page.emulateMedia({ media });
+    const header = page.locator(".reference-letterhead");
+    const bounds = await header.boundingBox();
+    const identity = await page.locator(".investigation-identity").boundingBox();
+    const bars = await header.locator("svg").boundingBox();
+    expect(identity!.y - (bounds!.y + bounds!.height)).toBeGreaterThanOrEqual(10);
+    expect(bounds!.y + bounds!.height - (bars!.y + bars!.height)).toBeGreaterThan(4);
+  }
+  await page.emulateMedia({ media: "screen" });
+  await expect(page.locator(".official-invoice-sheet")).toHaveCount(0);
+  expect((await page.request.patch(path,{data:{status:"RELEASED"}})).status()).toBe(403);
+  await signInAs("technician");
+  const finalized = await page.request.patch(path,{data:{status:"RELEASED"}});
+  expect(finalized.ok(),await finalized.text()).toBeTruthy();
+  expect((await finalized.json()).order.verifiedAt).toBeNull();
+  await page.goto("/app/live-lab/reports/"+order.id);
+  await expect(page.getByRole("button",{name:"Print report / Save PDF"})).toBeVisible({timeout:45000});
+  await expect(page.locator(".sig-meta-verified")).toContainText("Synthetic technician");
+  expect((await db.query('SELECT id FROM "Invoice" WHERE "patientId"=$1',[patientId])).rowCount).toBe(0);
+});
+
+test("doctor submits appointment photo directly and reception receives the handoff", async ({page}) => {
+  test.setTimeout(180000);
+  const appointmentId = randomUUID();
+  await db.query('INSERT INTO "Appointment" (id,"branchId","patientId","doctorId",date,"startTime","endTime","updatedAt") VALUES ($1,$2,$3,$4,$5,$6,$7,NOW())',
+    [appointmentId,branchId,patientId,doctorProfileId,"2036-12-15","09:00","09:30"]);
+  const login = async (role: "dentist" | "receptionist") => {
+    await page.context().clearCookies();
+    const response = await page.request.post("/api/auth/sign-in/email",{headers:{origin:test.info().project.use.baseURL!},data:{email:ids[role]+"@example.invalid",password}});
+    expect(response.ok(),await response.text()).toBeTruthy();
+  };
+  try {
+    await login("dentist");
+    const response = await page.request.post("/api/prescriptions/dispense",{data:{
+      appointmentId,branchId,patientId,patientName,cardPhotoUrl:"data:image/png;base64,iVBORw0KGgo=",medicines:[],
+    }});
+    expect(response.ok(),await response.text()).toBeTruthy();
+    const item = (await response.json()).item;
+    const repeated = await page.request.post("/api/prescriptions/dispense",{data:{
+      appointmentId,branchId,patientId,patientName,cardPhotoUrl:"data:image/png;base64,iVBORw0KGgo=",medicines:[],
+    }});
+    expect(repeated.ok(),await repeated.text()).toBeTruthy();
+    expect((await repeated.json()).item.id).toBe(item.id);
+    const visit = (await db.query('SELECT * FROM "Visit" WHERE "appointmentId"=$1',[appointmentId])).rows[0];
+    expect(visit.completedAt).toBeTruthy();
+    expect((await db.query('SELECT status FROM "Appointment" WHERE id=$1',[appointmentId])).rows[0].status).toBe("COMPLETED");
+    await login("receptionist");
+    const queue = await page.request.get("/api/prescriptions/dispense?branchId="+branchId);
+    expect((await queue.json()).items.some((row:{id:string})=>row.id===item.id)).toBeTruthy();
+    await page.goto("/app/live-patients?branchId="+branchId);
+    const bell = page.getByRole("button", { name: /Prescriptions & Pharmacy Dispense/ });
+    await bell.click({ timeout: 45000 });
+    await page.locator(".dispense-popover-item").filter({ hasText: patientName }).getByRole("button", { name: "Dispense", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Dispense Prescription Medicines" });
+    for (const viewport of [{ width: 1440, height: 800 }, { width: 390, height: 700 }]) {
+      await page.setViewportSize(viewport);
+      await expect(dialog.getByRole("heading", { name: "Dispense Prescription Medicines" })).toBeInViewport({ ratio: 1 });
+      await expect(dialog.getByRole("button", { name: /Confirm & Hand/ })).toBeInViewport({ ratio: 1 });
+    }
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await page.goto("/app/live-appointments?branchId=" + branchId);
+    await expect(page.getByRole("heading", { name: "Daily schedule" })).toBeVisible();
+    await page.getByRole("link", { name: "Book appointment", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Book Appointment", exact: true })).toBeInViewport();
+  } finally {
+    await db.query('DELETE FROM "Visit" WHERE "appointmentId"=$1',[appointmentId]);
+  }
+});
+
+test("all workflows can order a MediMaster test and open its saved details", async ({ page }) => {
+  const login = await page.request.post("/api/auth/sign-in/email", {
+    headers: { origin: test.info().project.use.baseURL! },
+    data: { email: ids.admin + "@example.invalid", password },
+  });
+  expect(login.ok()).toBeTruthy();
+  await page.goto("/app/live-lab?branchId=" + branchId);
+  await page.getByRole("tab", { name: "All Workflows" }).click();
+  const form = page.locator("form.lab-orders-form").first();
+  await form.getByLabel("Registered patient").selectOption(patientId);
+  await form.getByLabel("Referring dentist").selectOption(doctorProfileId);
+  await form.getByRole("button", { name: "Immunology", exact: true }).click();
+  await form.getByPlaceholder("Search tests by name or department...").fill("IMMUNOGLOBULIN M");
+  await form.getByRole("checkbox", { name: /^IMMUNOGLOBULIN M ·/i }).check();
+  await form.locator("button").filter({ hasText: /save|create/i }).last().click();
+  const dialog = page.getByRole("dialog", { name: "Order details" });
+  await expect(dialog).toContainText(patientName);
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("row").filter({ hasText: patientName }).getByRole("button", { name: "Open", exact: true }).click();
+  await expect(dialog.getByRole("cell", { name: "IMMUNOGLOBULIN M", exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
 });

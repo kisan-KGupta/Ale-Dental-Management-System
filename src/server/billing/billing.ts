@@ -5,12 +5,26 @@ import { nepalToday } from "@/lib/dates";
 import { MAX_PAISA, parseNpr, paymentMethods } from "@/lib/money";
 import { AccessError, type AccessContext } from "@/server/access/access";
 import { prisma } from "@/server/db/prisma";
+import { OFFICIAL_MEDIMASTER_PRICE_LIST } from "@/features/workspace/medimaster-test-catalog";
+import { invoiceProcedureDescription, scopeFromInvoiceDescription, validateToothScope } from "@/lib/tooth-scope";
+
+function resolveLabItemPricePaisa(testName: string, dbPricePaisa: bigint | null): bigint | null {
+  if (dbPricePaisa !== null) return dbPricePaisa;
+  const key = testName.trim().toLowerCase();
+  const match = OFFICIAL_MEDIMASTER_PRICE_LIST.find(
+    (entry) =>
+      entry.productName.trim().toLowerCase() === key ||
+      entry.altName.trim().toLowerCase() === key
+  );
+  return match ? BigInt(Math.round(match.rate * 100)) : null;
+}
 
 export class BillingError extends Error {
   constructor(message: string, public readonly status: 400 | 404 | 409 = 400) { super(message); }
 }
 
 const id = z.string().min(1).max(100);
+const toothScope = z.string().trim().max(40).refine((value) => validateToothScope(value) === null, "Choose a valid tooth or mouth area.").optional();
 export const branchQuery = z.object({ branchId: id.optional(), patientId: id.optional() }).strict();
 export const createInvoiceSchema = z.object({
   visitId: id.optional(),
@@ -19,11 +33,11 @@ export const createInvoiceSchema = z.object({
   idempotencyKey: z.uuid(),
   discountPaisa: z.number().int().min(0).max(MAX_PAISA).default(0),
   discountReason: z.string().trim().max(500).optional(),
-  lines: z.array(z.object({ serviceId: id, quantity: z.number().int().min(1).max(20), treatmentItemId: id.optional() }).strict()).min(1).max(20),
+  lines: z.array(z.object({ serviceId: id, quantity: z.number().int().min(1).max(20), treatmentItemId: id.optional(), toothScope }).strict()).min(1).max(20),
 }).strict().refine((data) => data.visitId || (data.branchId && data.patientId), {
   message: "Provide either a visitId or branchId and patientId.",
 });
-const dentalLineSchema = z.object({ serviceId: id, quantity: z.number().int().min(1).max(20), treatmentItemId: id.optional() }).strict();
+const dentalLineSchema = z.object({ serviceId: id, quantity: z.number().int().min(1).max(20), treatmentItemId: id.optional(), toothScope }).strict();
 export const createIntegratedInvoiceSchema = z.discriminatedUnion("category", [
   z.object({
     category: z.literal("LAB"),
@@ -102,7 +116,7 @@ export async function billingOptions(access: AccessContext, branchId?: string, p
   const selected = selectedBranch(access, branchId);
   const branch = await prisma.branch.findUnique({ where: { id: selected }, select: { id: true, name: true, active: true } });
   if (!branch?.active) throw new BillingError("Branch not found.", 404);
-  const [registrations, visits, prices, labItems] = await Promise.all([
+  const [registrations, visits, prices, labItems, cbcPrice] = await Promise.all([
     prisma.branchPatient.findMany({
       where: {
         branchId: selected,
@@ -144,7 +158,8 @@ export async function billingOptions(access: AccessContext, branchId?: string, p
         { service: { name: "asc" } },
       ],
     }),
-    prisma.labOrderItem.findMany({ where: { branchId: selected, invoiceLine: null, order: { status: { not: "CANCELLED" } } }, select: { id: true, orderId: true, testName: true, branchId: true, order: { select: { reference: true, patientId: true } }, labTest: { select: { pricePaisa: true } } }, take: 200 }),
+    prisma.labOrderItem.findMany({ where: { branchId: selected, OR: [{ panelBillingRole: null }, { panelBillingRole: "CHARGE" }], invoiceLine: null, order: { status: { not: "CANCELLED" } } }, select: { panelBillingRole: true, panelHeading: true, id: true, orderId: true, testName: true, branchId: true, order: { select: { reference: true, patientId: true } }, labTest: { select: { pricePaisa: true } } }, take: 200 }),
+    prisma.labTest.findUnique({ where: { branchId_name: { branchId: selected, name: "CBC" } }, select: { pricePaisa: true } }),
   ]);
 
   const today = nepalToday();
@@ -170,7 +185,19 @@ export async function billingOptions(access: AccessContext, branchId?: string, p
       categoryName: price.service.category?.name ?? "General Dental Care",
       amountPaisa: price.amountPaisa.toString(),
     })),
-    labItems: labItems.map(item => ({ id: item.id, orderId: item.orderId, orderReference: item.order.reference, patientId: item.order.patientId, testName: item.testName, pricePaisa: item.labTest.pricePaisa?.toString() ?? null }))
+    labItems: labItems.map(item => {
+      const isPanel = item.panelBillingRole === "CHARGE";
+      const name = isPanel ? "CBC" : item.testName;
+      const resolved = resolveLabItemPricePaisa(name, isPanel ? cbcPrice?.pricePaisa ?? null : item.labTest.pricePaisa);
+      return {
+        id: item.id,
+        orderId: item.orderId,
+        orderReference: item.order.reference,
+        patientId: item.order.patientId,
+        testName: name,
+        pricePaisa: resolved?.toString() ?? null,
+      };
+    })
   };
 }
 
@@ -180,15 +207,21 @@ export async function patientBillingStatement(access: AccessContext, branchId: s
   if (!registered) throw new BillingError("Patient is not registered at this branch.", 404);
   const invoices = await prisma.invoice.findMany({ where: { branchId, patientId, status: "ISSUED" }, include: invoiceInclude, orderBy: { invoiceDate: "desc" } });
   const rows = invoices.map(serializeInvoice);
-  return { branchId, patientId, invoices: rows, totalPaisa: invoices.reduce((sum, row) => sum + row.totalPaisa, BigInt(0)).toString(),
+  const nextFollowUp = await prisma.followUp.findFirst({
+    where: { branchId, patientId, status: "SCHEDULED", date: { gte: new Date(nepalToday()) } },
+    orderBy: { date: "asc" },
+    select: { date: true },
+  });
+  return { branchId, patientId, nextFollowUpDate: nextFollowUp?.date.toISOString().slice(0, 10) ?? null, invoices: rows, totalPaisa: invoices.reduce((sum, row) => sum + row.totalPaisa, BigInt(0)).toString(),
     paidPaisa: rows.reduce((sum, row) => sum + BigInt(row.paidPaisa), BigInt(0)).toString(),
     outstandingPaisa: rows.reduce((sum, row) => sum + BigInt(row.outstandingPaisa), BigInt(0)).toString() };
 }
 
-export async function listInvoices(access: AccessContext, branchId?: string, patientId?: string) {
+export async function listInvoices(access: AccessContext, branchId?: string, patientId?: string, from?: string, through?: string) {
   const selected = selectedBranch(access, branchId);
   if (patientId && !(await prisma.branchPatient.findUnique({ where: { branchId_patientId: { branchId: selected, patientId } }, select: { patientId: true } }))) throw new BillingError("Patient is not registered at this branch.", 404);
-  const rows = await prisma.invoice.findMany({ where: { branchId: selected, ...(patientId ? { patientId } : {}) }, include: invoiceInclude, orderBy: { createdAt: "desc" }, take: 100 });
+  if (from && through && from > through) throw new BillingError("From date must precede through date.");
+  const rows = await prisma.invoice.findMany({ where: { branchId: selected, ...(patientId ? { patientId } : {}), invoiceDate: { gte: from ? new Date(from) : undefined, lte: through ? new Date(through) : undefined } }, include: invoiceInclude, orderBy: { createdAt: "desc" }, take: from || through ? undefined : 100 });
   return rows.map(serializeInvoice);
 }
 
@@ -201,8 +234,8 @@ export async function readInvoice(access: AccessContext, invoiceId: string) {
 
 function sameInvoiceRequest(row: InvoiceRow, input: z.infer<typeof createInvoiceSchema>) {
   if (row.category !== "DENTAL" || row.visitId !== input.visitId || row.lines.length !== input.lines.length) return false;
-  const expected = input.lines.map((line) => `${line.serviceId}:${line.quantity}:${line.treatmentItemId ?? ""}`).sort();
-  const actual = row.lines.map((line) => `${line.serviceId}:${line.quantity}:${line.treatmentItemId ?? ""}`).sort();
+  const expected = input.lines.map((line) => `${line.serviceId}:${line.quantity}:${line.treatmentItemId ?? ""}:${line.toothScope || ""}`).sort();
+  const actual = row.lines.map((line) => `${line.serviceId}:${line.quantity}:${line.treatmentItemId ?? ""}:${scopeFromInvoiceDescription(line.description) || ""}`).sort();
   return expected.every((item, index) => item === actual[index]);
 }
 
@@ -218,16 +251,16 @@ function sameIntegratedRequest(row: InvoiceRow, input: z.infer<typeof createInte
   }
   if (input.category === "DENTAL") {
     if (row.lines.length !== input.lines.length) return false;
-    const actualDental = row.lines.map(line => `${line.serviceId}:${line.quantity}:${line.treatmentItemId ?? ""}`).sort();
-    const expectedDental = input.lines.map(line => `${line.serviceId}:${line.quantity}:${line.treatmentItemId ?? ""}`).sort();
+    const actualDental = row.lines.map(line => `${line.serviceId}:${line.quantity}:${line.treatmentItemId ?? ""}:${scopeFromInvoiceDescription(line.description) || ""}`).sort();
+    const expectedDental = input.lines.map(line => `${line.serviceId}:${line.quantity}:${line.treatmentItemId ?? ""}:${line.toothScope || ""}`).sort();
     return actualDental.every((line, index) => line === expectedDental[index]);
   }
   // COMBINED
   if (row.lines.length !== input.labOrderItemIds.length + input.lines.length) return false;
   const actualLab = row.lines.map(line => line.labOrderItemId).filter((value): value is string => !!value).sort();
   if (actualLab.join(":") !== [...input.labOrderItemIds].sort().join(":")) return false;
-  const actualDental = row.lines.filter(line => !line.labOrderItemId).map(line => `${line.serviceId}:${line.quantity}:${line.treatmentItemId ?? ""}`).sort();
-  const expectedDental = input.lines.map(line => `${line.serviceId}:${line.quantity}:${line.treatmentItemId ?? ""}`).sort();
+  const actualDental = row.lines.filter(line => !line.labOrderItemId).map(line => `${line.serviceId}:${line.quantity}:${line.treatmentItemId ?? ""}:${scopeFromInvoiceDescription(line.description) || ""}`).sort();
+  const expectedDental = input.lines.map(line => `${line.serviceId}:${line.quantity}:${line.treatmentItemId ?? ""}:${line.toothScope || ""}`).sort();
   return actualDental.every((line, index) => line === expectedDental[index]);
 }
 
@@ -254,11 +287,15 @@ export async function createIntegratedInvoice(access: AccessContext, input: z.in
       if (!registration) throw new BillingError("Patient is not registered at this branch.", 404);
       const selectedLab = input.category !== "DENTAL" ? await tx.labOrderItem.findMany({ where: { id: { in: input.labOrderItemIds }, branchId }, include: { order: { select: { patientId: true, status: true } }, labTest: { select: { pricePaisa: true } }, invoiceLine: { select: { id: true } } } }) : [];
       if (input.category !== "DENTAL") {
-        if (selectedLab.length !== input.labOrderItemIds.length || selectedLab.some(item => item.order.patientId !== patientId || item.order.status === "CANCELLED" || item.invoiceLine)) throw new BillingError("A selected lab test is unavailable, belongs to another patient, or is already invoiced.", 409);
+        if (selectedLab.length !== input.labOrderItemIds.length || selectedLab.some(item => item.panelBillingRole === "INCLUDED" || item.order.patientId !== patientId || item.order.status === "CANCELLED" || item.invoiceLine)) throw new BillingError("A selected lab test is unavailable, belongs to another patient, or is already invoiced.", 409);
       }
+      const panelPrice = selectedLab.some(item => item.panelBillingRole === "CHARGE") ? await tx.labTest.findUnique({ where: { branchId_name: { branchId, name: "CBC" } }, select: { pricePaisa: true } }) : null;
       const labLines = selectedLab.map(item => {
-        if (item.labTest.pricePaisa === null) throw new BillingError("Configure a branch price for every selected lab test before invoicing.", 409);
-        return { labOrderItemId: item.id, serviceCode: item.testCode ?? item.labTestId, description: item.testName, quantity: 1, unitPricePaisa: item.labTest.pricePaisa, totalPaisa: item.labTest.pricePaisa };
+        const isPanel = item.panelBillingRole === "CHARGE";
+        const name = isPanel ? "CBC" : item.testName;
+        const unitPrice = resolveLabItemPricePaisa(name, isPanel ? panelPrice?.pricePaisa ?? null : item.labTest.pricePaisa);
+        if (unitPrice === null) throw new BillingError("Configure a branch price for every selected lab test before invoicing.", 409);
+        return { labOrderItemId: item.id, serviceCode: isPanel ? "CBC" : item.testCode ?? item.labTestId, description: name, quantity: 1, unitPricePaisa: unitPrice, totalPaisa: unitPrice };
       });
       const dentalLines = [];
       if (input.category !== "LAB") for (const line of input.lines) {
@@ -270,7 +307,7 @@ export async function createIntegratedInvoice(access: AccessContext, input: z.in
           const item = await tx.treatmentItem.findUnique({ where: { id: line.treatmentItemId }, select: { serviceId: true, status: true, plan: { select: { visitId: true, branchId: true, patientId: true } } } });
           if (!item || item.plan.visitId !== visit.id || item.plan.branchId !== branchId || item.plan.patientId !== patientId || item.serviceId !== line.serviceId || item.status !== "COMPLETED") throw new BillingError("Selected procedure does not belong to this completed visit work.", 409);
         }
-        dentalLines.push({ serviceId: line.serviceId, treatmentItemId: line.treatmentItemId ?? null, serviceCode: price.service.code, description: price.service.name, quantity: line.quantity, unitPricePaisa: price.amountPaisa, totalPaisa: price.amountPaisa * BigInt(line.quantity) });
+        dentalLines.push({ serviceId: line.serviceId, treatmentItemId: line.treatmentItemId ?? null, serviceCode: price.service.code, description: invoiceProcedureDescription(price.service.name, line.toothScope), quantity: line.quantity, unitPricePaisa: price.amountPaisa, totalPaisa: price.amountPaisa * BigInt(line.quantity) });
       }
       const subtotal = [...labLines, ...dentalLines].reduce((sum, line) => sum + line.totalPaisa, BigInt(0));
       if (subtotal > BigInt(MAX_PAISA)) throw new BillingError("Invoice total exceeds the supported limit.");
@@ -332,7 +369,7 @@ export async function createInvoice(access: AccessContext, input: z.infer<typeof
           if (!item || item.plan.visitId !== visit.id || item.plan.branchId !== branchId || item.plan.patientId !== patientId || item.serviceId !== inputLine.serviceId || item.status !== "COMPLETED") throw new BillingError("Selected procedure does not belong to this completed visit work.", 409);
         }
         const total = price.amountPaisa * BigInt(inputLine.quantity);
-        lines.push({ serviceId: inputLine.serviceId, treatmentItemId: inputLine.treatmentItemId ?? null, serviceCode: price.service.code, description: price.service.name, quantity: inputLine.quantity, unitPricePaisa: price.amountPaisa, totalPaisa: total });
+        lines.push({ serviceId: inputLine.serviceId, treatmentItemId: inputLine.treatmentItemId ?? null, serviceCode: price.service.code, description: invoiceProcedureDescription(price.service.name, inputLine.toothScope), quantity: inputLine.quantity, unitPricePaisa: price.amountPaisa, totalPaisa: total });
       }
       const subtotal = lines.reduce((sum, line) => sum + line.totalPaisa, BigInt(0));
       if (subtotal > BigInt(MAX_PAISA)) throw new BillingError("Invoice total exceeds the supported limit.");
