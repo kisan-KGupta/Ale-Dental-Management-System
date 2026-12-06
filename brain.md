@@ -1,6 +1,10 @@
 # Ale Dental — project brain
 
-Last updated: 2026-12-04 (Asia/Kathmandu)
+Last updated: 2026-12-06 (Asia/Kathmandu)
+
+## 6 December 2026 Google Analytics (GA4) public tag
+
+Added the Google tag (`gtag.js`, Measurement ID `G-EX4SH74ZPP`) to `src/app/(public)/layout.tsx` using `next/script` (`strategy="afterInteractive"`), scoping analytics to public website routes while keeping internal `/app` clinic workspace routes untracked. `npm run typecheck` and `npx eslint "src/app/(public)/layout.tsx"` passed.
 
 ## 4 December 2026 patient intake and clinic workflow changes
 
