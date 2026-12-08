@@ -1,0 +1,204 @@
+.doc-profile-page-wrap {
+  padding-top: 32px;
+  padding-bottom: 64px;
+  max-width: 880px;
+}
+
+.doc-profile-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+  font-size: 14px;
+  font-weight: 650;
+  color: #24358b;
+  text-decoration: none;
+}
+
+.doc-profile-back-link:hover {
+  text-decoration: underline;
+}
+
+.doc-profile-sheet {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 22px;
+  padding: clamp(22px, 4vw, 38px);
+  box-shadow: 0 12px 32px rgba(23, 36, 81, 0.06);
+}
+
+.doc-profile-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.doc-profile-photo-box {
+  width: 148px;
+  height: 164px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  background: #f1f5f9;
+  flex-shrink: 0;
+}
+
+.doc-profile-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+.doc-profile-photo-fallback {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #172451 0%, #24358b 100%);
+  color: #ffffff;
+  font-size: 38px;
+  font-weight: 800;
+}
+
+.doc-profile-identity {
+  flex: 1;
+  min-width: 220px;
+}
+
+.doc-profile-identity h1 {
+  margin: 0;
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 800;
+  color: #172451;
+}
+
+.doc-profile-subtitle {
+  margin: 4px 0 10px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.doc-profile-verified-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.doc-profile-credentials {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 14px;
+  color: #64748b;
+}
+
+.doc-profile-credentials p {
+  margin: 0;
+}
+
+.doc-profile-divider {
+  border: 0;
+  border-top: 1px solid #e2e8f0;
+  margin: 24px 0;
+}
+
+.doc-profile-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.doc-profile-block h2 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 750;
+  color: #0f172a;
+}
+
+.doc-profile-bio {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.65;
+  color: #334155;
+}
+
+.doc-profile-qual-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 15px;
+  color: #334155;
+}
+
+.doc-profile-service-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.doc-profile-service-pill {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e40af;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.doc-profile-availability {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.doc-profile-availability li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  color: #334155;
+}
+
+.doc-profile-availability li svg {
+  color: #475569;
+  flex-shrink: 0;
+}
+
+.doc-profile-footer {
+  margin-top: 28px;
+}
+
+.doc-profile-book-btn {
+  display: block;
+  width: 100%;
+  text-align: center;
+  padding: 14px 20px;
+  border-radius: 999px;
+  background: #172451;
+  color: #ffffff;
+  font-size: 15.5px;
+  font-weight: 750;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+
+.doc-profile-book-btn:hover {
+  background: #24358b;
+}

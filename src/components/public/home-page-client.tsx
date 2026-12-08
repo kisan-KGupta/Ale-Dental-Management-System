@@ -6,8 +6,8 @@ import { HeroSection } from "@/components/brand/hero-visual";
 import "@/components/brand/hero-visual.css";
 import {
   ServicesInfiniteMarquee,
-  DoctorProfiles, type PublicDoctorProfile,
 } from "@/components/public/public-landing-enhancements";
+import { MeetOurDentists, type PublicDoctorProfile } from "@/components/public/meet-our-dentists";
 import { CeRecTechnologySection } from "@/components/public/cerec-technology-section";
 import { PublicNoticeBoard } from "@/components/public/public-notice-board";
 import { PublicNoticePopup } from "@/components/public/public-notice-popup";
@@ -222,12 +222,7 @@ export function HomePageClient({ doctors }: { doctors: PublicDoctorProfile[] }) 
         <ServicesInfiniteMarquee />
       </section>
 
-      {doctors.length > 0 && <section className="section container">
-        <div className="section-top"><div className="section-heading"><h2>{ne ? "हाम्रा दन्त चिकित्सकहरू" : "Meet our dentists"}</h2></div>
-          <Link className="text-link" href="/book">{ne ? "परामर्श बुक गर्नुहोस्" : "Book consultation"} <Icon name="outward" /></Link>
-        </div>
-        <DoctorProfiles doctors={doctors} ne={ne} />
-      </section>}
+      <MeetOurDentists doctors={doctors} ne={ne} />
 
       {/* Advanced CeRec Technology Section (Butwal Clinic Specialty) */}
       <CeRecTechnologySection />

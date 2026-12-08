@@ -22,6 +22,16 @@ type DirectoryDoctor = {
   branchIds: string[];
   branchNames: string[];
   updatedAt: string;
+  experience: string;
+  verificationStatus: "PENDING" | "VERIFIED" | "UNVERIFIED";
+  description: string;
+  services: string;
+  languages: string;
+  availableDays: string;
+  consultationHours: string;
+  photo: string;
+  showOnWebsite: boolean;
+  featureOnHomepage: boolean;
 };
 
 type Branch = { id: string; name: string };

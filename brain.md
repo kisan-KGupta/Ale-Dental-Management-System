@@ -1,6 +1,19 @@
 # Ale Dental — project brain
 
-Last updated: 2026-12-06 (Asia/Kathmandu)
+Last updated: 2026-12-08 (Asia/Kathmandu)
+
+## 8 December 2026 Admin Doctor Form, Meet Our Dentists, Doctor Profile Page & Single Multi-Branch Map
+
+- **Admin Add / Edit Doctor Form (`src/features/workspace/doctor-directory.tsx`, `doctor-directory.css`, `src/server/staff/doctor-directory.ts`, `src/app/api/doctor-directory/route.ts`, `src/server/operations/store.ts`, `src/app/api/operations/portfolio/route.ts`):**
+  - Added `createDoctorDirectory` support to `/api/doctor-directory` alongside `updateDoctorDirectory`.
+  - Extended `doctorPortfolios` in `src/server/operations/store.ts` with `experience`, `verificationStatus` (`PENDING` | `VERIFIED` | `UNVERIFIED`), `languages`, `availableDays`, `consultationHours`, `showOnWebsite`, and `featureOnHomepage`.
+  - Built a 7-section Admin Add / Edit Doctor form (`01. Basic Information`, `02. Professional Registration` with NMC credentials & verification status, `03. About Doctor`, `04. Specialization / Services`, `05. Additional Details`, `06. Doctor Profile Photo` upload, and `07. Website Display Settings`).
+- **Public Website — Meet Our Dentists & Individual Doctor Profile Page (`src/components/public/meet-our-dentists.tsx`, `src/components/public/doctor-profile-page.tsx`, `src/app/(public)/doctors/[id]/page.tsx`, `src/app/(public)/page.tsx`, `src/components/public/home-page-client.tsx`):**
+  - Replaced the basic homepage doctor grid with `MeetOurDentists` featuring live search by name, designation filter pills (`All Doctors` + dynamic specialties), portrait photo cards, `NMC Verified` badge, NMC number, experience, and `View Profile` CTA.
+  - Added `/doctors/[id]` public profile route rendering the doctor's header card, `About Doctor`, `Education & Qualifications`, `Specialization & Services` pills, `Availability` (days, hours, branches, languages), and `Book Appointment` CTA.
+- **Single Interactive Multi-Branch Map (`src/components/public/clinic-directory.tsx`, `clinic-directory.css`):**
+  - Replaced separate per-city Google Maps iframes with a single unified OpenStreetMap-based interactive map showing all clinic branches (`Butwal Head Office`, `Bhupu Sainik (Butwal)`, `Tansen (Palpa)`, `Bhupu Sainik (Tansen)`) as clickable pins on one map, with branch selector pills, zoom/reset controls, and branch detail popups.
+- **Verification:** `npm run typecheck` (0 errors) and `npm test` (65/65 tests) passed.
 
 ## 6 December 2026 Google Analytics (GA4) public tag
 

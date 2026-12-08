@@ -1,5 +1,11 @@
 import { requireAccess } from "@/server/access/access";
-import { doctorDirectorySchema, listDoctorDirectory, updateDoctorDirectory } from "@/server/staff/doctor-directory";
+import {
+  createDoctorDirectory,
+  createDoctorDirectorySchema,
+  doctorDirectorySchema,
+  listDoctorDirectory,
+  updateDoctorDirectory,
+} from "@/server/staff/doctor-directory";
 import { errorResponse } from "@/server/http/errors";
 
 export async function GET(request: Request) {
@@ -12,7 +18,12 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const access = await requireAccess(request.headers, "staff.manage");
-    const input = doctorDirectorySchema.parse(await request.json());
-    return Response.json(await updateDoctorDirectory(access, input));
+    const body = (await request.json()) as Record<string, unknown>;
+    if (body && typeof body === "object" && "id" in body && body.id) {
+      const input = doctorDirectorySchema.parse(body);
+      return Response.json(await updateDoctorDirectory(access, input));
+    }
+    const input = createDoctorDirectorySchema.parse(body);
+    return Response.json(await createDoctorDirectory(access, input), { status: 201 });
   } catch (error) { return errorResponse(error); }
 }

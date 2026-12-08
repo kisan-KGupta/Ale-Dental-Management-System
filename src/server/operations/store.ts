@@ -7,7 +7,19 @@ export type InventoryEntry = { id: string; partyId: string; branchId: string; da
 export type StockTransfer = { id: string; date: string; itemDescription: string; quantity: number; fromBranchId: string; toBranchId: string; remarks: string };
 export type StockUse = { id: string; branchId: string; itemDescription: string; date: string; quantity: number; remarks: string; recordedBy: string };
 export type Attendance = { id: string; date: string; branchId: string; staffId: string; status: "PRESENT" | "ABSENT" | "LEAVE"; checkIn: string; checkOut: string; remarks: string };
-export type Portfolio = { description: string; services: string; photo: string };
+export type DoctorVerificationStatus = "PENDING" | "VERIFIED" | "UNVERIFIED";
+export type Portfolio = {
+  description: string;
+  services: string;
+  photo: string;
+  experience?: string;
+  verificationStatus?: DoctorVerificationStatus;
+  languages?: string;
+  availableDays?: string;
+  consultationHours?: string;
+  showOnWebsite?: boolean;
+  featureOnHomepage?: boolean;
+};
 export type OperationsStore = { parties: Party[]; inventory: InventoryEntry[]; transfers: StockTransfer[]; usage: StockUse[]; attendance: Attendance[]; branchPortfolios: Record<string, Portfolio>; doctorPortfolios: Record<string, Portfolio> };
 export class OperationsInputError extends Error { constructor(message: string) { super(message); } }
 
