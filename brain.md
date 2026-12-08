@@ -12,7 +12,7 @@ Last updated: 2026-12-08 (Asia/Kathmandu)
   - Replaced the basic homepage doctor grid with `MeetOurDentists` featuring a compact 4-doctor preview, a **See All Doctors** button opening a large modal popup with all doctors' photos, live search by name, designation filter pills (`All Doctors` + dynamic specialties), `NMC Verified` badge, NMC number, experience, and `View Profile` CTA.
   - Added `/doctors/[id]` public profile route rendering the doctor's header card, `About Doctor`, `Education & Qualifications`, `Specialization & Services` pills, `Availability` (days, hours, branches, languages), and `Book Appointment` CTA.
 - **Single Interactive Multi-Branch Map (`src/components/public/clinic-directory.tsx`, `clinic-directory.css`):**
-  - Replaced separate per-city Google Maps iframes with a single unified OpenStreetMap-based interactive map showing all clinic branches (`Butwal Head Office`, `Bhupu Sainik (Butwal)`, `Tansen (Palpa)`, `Bhupu Sainik (Tansen)`) as clickable pins on one map, with branch selector pills, zoom/reset controls, and branch detail popups.
+  - Replaced separate per-city Google Maps iframes with a single unified interactive map using CARTO Voyager tiles (which work cleanly under `Referrer-Policy: no-referrer` without OSM 403 blocks) showing all clinic branches (`Butwal Head Office`, `Bhupu Sainik (Butwal)`, `Tansen (Palpa)`, `Bhupu Sainik (Tansen)`) with floating animated pins, hover/click pop-up location cards, drag-to-pan, top-left search bar, quick branch chips, and bottom-right zoom/reset controls.
 - **Verification:** `npm run typecheck` (0 errors) and `npm test` (65/65 tests) passed.
 
 ## 6 December 2026 Google Analytics (GA4) public tag
