@@ -100,8 +100,8 @@ const locations = [
 ];
 
 const TILE_SIZE = 256;
-const DEFAULT_CENTER = { lat: 27.775, lng: 83.503 };
-const DEFAULT_ZOOM = 11;
+const DEFAULT_CENTER = { lat: 27.782, lng: 83.505 };
+const DEFAULT_ZOOM = 10;
 
 function latLngToWorldPx(lat: number, lng: number, zoom: number) {
   const scale = TILE_SIZE * 2 ** zoom;
@@ -220,13 +220,13 @@ export function ClinicDirectory() {
             dragRef.current = null;
           }}
         >
-          {/* CartoDB Voyager Map Tiles (no Referer blocking) */}
+          {/* ArcGIS World Street Map Tiles (no API key or Referer blocking) */}
           <div className="unified-map-tiles" aria-hidden="true">
             {tiles.map((tile) => (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 key={tile.key}
-                src={`https://basemaps.cartocdn.com/rastertiles/voyager/${zoom}/${tile.x}/${tile.y}.png`}
+                src={`https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${zoom}/${tile.y}/${tile.x}`}
                 alt=""
                 draggable={false}
                 style={{
@@ -421,7 +421,7 @@ export function ClinicDirectory() {
           </div>
 
           <div className="unified-map-attribution">
-            © OpenStreetMap · © CARTO
+            © Esri · OpenStreetMap contributors
           </div>
         </div>
       </div>

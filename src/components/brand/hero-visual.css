@@ -35,11 +35,13 @@
   justify-content: center;
   align-items: center;
   width: 100%;
+  min-width: 0;
 }
 
 .hero-cerec-card {
   width: 100%;
   max-width: 580px;
+  min-width: 0;
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 24px;
@@ -62,10 +64,13 @@
 }
 
 .hero-cerec-image {
+  position: absolute;
+  inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 30%;
+  object-position: center 35%;
   transition: transform 0.6s ease;
 }
 
@@ -260,14 +265,32 @@
 }
 
 @media (max-width: 760px) {
+  .hero-cerec-scene {
+    width: 100%;
+    min-width: 0;
+  }
   .hero-cerec-card {
+    max-width: 100%;
     border-radius: 18px;
   }
   .hero-cerec-media {
+    width: 100%;
+    aspect-ratio: 16 / 10;
     height: auto;
   }
+  .hero-cerec-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
   .hero-cerec-info {
-    padding: 18px;
+    padding: 16px;
+  }
+  .hero-cerec-head {
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
   }
   .hero-cerec-title {
     font-size: 17px;
