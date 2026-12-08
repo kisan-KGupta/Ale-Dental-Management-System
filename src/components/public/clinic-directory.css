@@ -434,6 +434,11 @@
   color: #172451;
 }
 
+.unified-map-zoom-stack button.is-layer-active {
+  background: #24358b;
+  color: #ffffff;
+}
+
 .unified-map-attribution {
   position: absolute;
   right: 8px;

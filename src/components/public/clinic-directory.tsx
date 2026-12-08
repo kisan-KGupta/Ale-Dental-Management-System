@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Compass, LocateFixed, MapPin, Minus, Navigation, Phone, Plus, Search, X } from "lucide-react";
+import { Compass, Layers, LocateFixed, MapPin, Minus, Navigation, Phone, Plus, Search, X } from "lucide-react";
 import "./clinic-directory.css";
 
 type BranchPin = {
@@ -75,30 +75,6 @@ const BRANCH_PINS: BranchPin[] = [
   },
 ];
 
-const locations = [
-  {
-    city: "Butwal",
-    address: "Butwal-04, Hospital Line, Rupandehi",
-    url: "https://share.google/q64PYbNPIKo7BEAU2",
-    link: "View Ale Dental on Google",
-    contacts: [
-      { name: "Head Office", phones: ["071-591670"] },
-      { name: "Ale Dental Clinic", phones: ["071-539669", "071-539557"] },
-      { name: "Bhupu Sainik Dental", phones: ["071-591256"] },
-    ],
-  },
-  {
-    city: "Tansen",
-    address: "Tansen-04, Hulak Chowk, Palpa",
-    url: "https://maps.app.goo.gl/4GhA2nhegUoAZbfC9",
-    link: "Open Tansen pin in Google Maps",
-    contacts: [
-      { name: "Ale Dental Clinic", phones: ["075-520373"] },
-      { name: "Bhupu Sainik Dental", phones: ["075-390373"] },
-    ],
-  },
-];
-
 const TILE_SIZE = 256;
 const DEFAULT_CENTER = { lat: 27.782, lng: 83.505 };
 const DEFAULT_ZOOM = 10;
@@ -123,6 +99,7 @@ export function ClinicDirectory() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [mapMode, setMapMode] = useState<"satellite" | "street">("satellite");
   const [zoom, setZoom] = useState<number>(DEFAULT_ZOOM);
   const [center, setCenter] = useState<{ lat: number; lng: number }>(DEFAULT_CENTER);
 
@@ -220,13 +197,17 @@ export function ClinicDirectory() {
             dragRef.current = null;
           }}
         >
-          {/* ArcGIS World Street Map Tiles (no API key or Referer blocking) */}
+          {/* ArcGIS Satellite Imagery (+ Place Labels) or Street Map Tiles */}
           <div className="unified-map-tiles" aria-hidden="true">
             {tiles.map((tile) => (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 key={tile.key}
-                src={`https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${zoom}/${tile.y}/${tile.x}`}
+                src={
+                  mapMode === "satellite"
+                    ? `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${zoom}/${tile.y}/${tile.x}`
+                    : `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${zoom}/${tile.y}/${tile.x}`
+                }
                 alt=""
                 draggable={false}
                 style={{
@@ -237,6 +218,22 @@ export function ClinicDirectory() {
                 }}
               />
             ))}
+            {mapMode === "satellite" &&
+              tiles.map((tile) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  key={`${tile.key}-labels`}
+                  src={`https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/${zoom}/${tile.y}/${tile.x}`}
+                  alt=""
+                  draggable={false}
+                  style={{
+                    left: `${(tile.left / viewportWidth) * 100}%`,
+                    top: `${(tile.top / viewportHeight) * 100}%`,
+                    width: `${(TILE_SIZE / viewportWidth) * 100}%`,
+                    height: `${(TILE_SIZE / viewportHeight) * 100}%`,
+                  }}
+                />
+              ))}
           </div>
 
           {/* Floating Search Bar (Top Left, matching reference) */}
@@ -392,8 +389,17 @@ export function ClinicDirectory() {
             </div>
           )}
 
-          {/* Bottom-Right Zoom Controls (matching reference) */}
-          <div className="unified-map-zoom-stack" aria-label="Map zoom controls">
+          {/* Bottom-Right Map Layer Toggle + Zoom Controls */}
+          <div className="unified-map-zoom-stack" aria-label="Map controls">
+            <button
+              type="button"
+              onClick={() => setMapMode((m) => (m === "satellite" ? "street" : "satellite"))}
+              aria-label={mapMode === "satellite" ? "Switch to street map" : "Switch to satellite map"}
+              title={mapMode === "satellite" ? "Switch to Street view" : "Switch to Satellite view"}
+              className={mapMode === "satellite" ? "is-layer-active" : ""}
+            >
+              <Layers size={17} />
+            </button>
             <button
               type="button"
               onClick={() => setZoom((z) => Math.min(16, z + 1))}
@@ -421,46 +427,9 @@ export function ClinicDirectory() {
           </div>
 
           <div className="unified-map-attribution">
-            © Esri · OpenStreetMap contributors
+            © Esri · Maxar · OpenStreetMap contributors
           </div>
         </div>
-      </div>
-
-      {/* Directory Contact Cards Below Map */}
-      <div className="clinic-directory">
-        {locations.map((location) => (
-          <article key={location.city}>
-            <div className="clinic-address">
-              <h3>{location.city}</h3>
-              <p>{location.address}</p>
-              <a
-                className="text-link"
-                href={location.url}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {location.link} ↗
-              </a>
-              <dl>
-                {location.contacts.map((contact) => (
-                  <div key={contact.name}>
-                    <dt>{contact.name}</dt>
-                    <dd>
-                      {contact.phones.map((phone) => (
-                        <a
-                          key={phone}
-                          href={"tel:+977" + phone.slice(1).replace("-", "")}
-                        >
-                          {phone}
-                        </a>
-                      ))}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          </article>
-        ))}
       </div>
     </div>
   );
