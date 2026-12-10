@@ -1,6 +1,15 @@
 # Ale Dental — project brain
 
-Last updated: 2026-12-08 (Asia/Kathmandu)
+Last updated: 2026-12-10 (Asia/Kathmandu)
+
+## 10 December 2026 Embeddable Public Booking Route (`/embed/book`)
+
+- **Embeddable Appointment Form (`src/app/(embed)/layout.tsx`, `src/app/(embed)/embed/book/page.tsx`, `src/features/public-booking/booking-page-data.ts`, `src/app/(public)/book/page.tsx`):**
+  - Added `/embed/book` in a dedicated `(embed)` route group without the public site header or footer, sharing `loadPublicBookingPageData` with `/book` so `?branch=`, `?service=`, and `?demo=1` work identically.
+- **Framing & Proxy Origin Rules (`next.config.ts`, `src/proxy.ts`, `tests/security-audit.test.ts`):**
+  - Updated `next.config.ts` so all routes except `/embed/book` keep `X-Frame-Options: DENY` and `frame-ancestors 'none'`, while `/embed/book` allows framing from `'self' https://bhupusainikwebsite.vercel.app`.
+  - Updated `src/proxy.ts` to allow `sec-fetch-site: cross-site` specifically on `POST /api/public/appointment-requests` (required when the form is submitted inside a cross-site iframe) while still enforcing `origin === expectedOrigin`.
+- **Verification:** `npm run typecheck` (0 errors) and `npm test` (65/65 tests passed, including cross-site iframe `proxy` checks).
 
 ## 8 December 2026 Admin Doctor Form, Meet Our Dentists, Doctor Profile Page & Single Multi-Branch Map
 

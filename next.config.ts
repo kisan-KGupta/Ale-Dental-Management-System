@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+const EMBED_ALLOWED_ANCESTORS = "'self' https://bhupusainikwebsite.vercel.app";
+
 const nextConfig: NextConfig = {
   devIndicators: false,
   async headers() {
@@ -7,11 +9,25 @@ const nextConfig: NextConfig = {
       {
         source: "/:path*",
         headers: [
-          { key: "Content-Security-Policy", value: "base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'" },
           { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "no-referrer" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
+      },
+      {
+        source: "/((?!embed/book).*)",
+        headers: [
+          { key: "Content-Security-Policy", value: "base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'" },
+          { key: "X-Frame-Options", value: "DENY" },
+        ],
+      },
+      {
+        source: "/embed/book",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: `base-uri 'none'; object-src 'none'; frame-ancestors ${EMBED_ALLOWED_ANCESTORS}; form-action 'self'`,
+          },
         ],
       },
       ...["/app/live-dashboard", "/app/live-doctors", "/upload-card"].map(source => ({

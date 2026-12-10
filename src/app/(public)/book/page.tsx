@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { BookingForm } from "@/features/public-booking/booking-form";
-import { branches, services } from "@/data/fixtures/public";
+import { loadPublicBookingPageData, type BookingPageParams } from "@/features/public-booking/booking-page-data";
 import { nepalToday } from "@/lib/dates";
-import { publicBookingOptions } from "@/server/scheduling/appointment-requests";
 
 export const metadata: Metadata = { title: "Request a visit" };
 export const dynamic = "force-dynamic";
@@ -10,17 +9,21 @@ export const dynamic = "force-dynamic";
 export default async function BookPage({
   searchParams,
 }: {
-  searchParams: Promise<{ branch?: string; service?: string; demo?: string }>;
+  searchParams: Promise<BookingPageParams>;
 }) {
   const params = await searchParams;
-  const demo = params.demo === "1";
-  let catalogue;
-  if (!demo) {
-    try { catalogue = await publicBookingOptions(); }
-    catch { return <main className="container" style={{ paddingBlock: 80 }}><h1>Appointment requests are temporarily unavailable</h1><p>Please try again later or contact the clinic. No request has been sent.</p></main>; }
+  let data;
+  try {
+    data = await loadPublicBookingPageData(params);
+  } catch {
+    return (
+      <main className="container" style={{ paddingBlock: 80 }}>
+        <h1>Appointment requests are temporarily unavailable</h1>
+        <p>Please try again later or contact the clinic. No request has been sent.</p>
+      </main>
+    );
   }
-  const branch = (catalogue?.branches ?? branches).find((item) => item.id === params.branch || ("code" in item && item.code === params.branch) || item.name.toLowerCase() === params.branch)?.id ?? "";
-  const service = (catalogue?.services ?? services).find((item) => item.id === params.service || ("code" in item && item.code === params.service))?.id ?? "";
+  const { demo, catalogue, branch, service } = data;
   return (
     <div className="booking-page">
       <div className="container">

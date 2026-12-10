@@ -16,6 +16,18 @@ test("API writes enforce browser origin before route handling", () => {
   assert.equal(proxy(foreign).status, 403);
   const crossSite = new Request(url, { method: "PATCH", headers: { "sec-fetch-site": "cross-site" } });
   assert.equal(proxy(crossSite).status, 403);
+
+  const publicUrl = new URL("/api/public/appointment-requests", process.env.BETTER_AUTH_URL || "http://localhost");
+  const embedPost = new Request(publicUrl, {
+    method: "POST",
+    headers: { origin: publicUrl.origin, "sec-fetch-site": "cross-site" },
+  });
+  assert.equal(proxy(embedPost).status, 200);
+  const foreignEmbedPost = new Request(publicUrl, {
+    method: "POST",
+    headers: { origin: "https://other.invalid", "sec-fetch-site": "cross-site" },
+  });
+  assert.equal(proxy(foreignEmbedPost).status, 403);
 });
 
 const staff: AccessContext = {
