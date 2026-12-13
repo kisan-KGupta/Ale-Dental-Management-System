@@ -42,16 +42,6 @@ export function ClinicFilm() {
         poster="/brand/clinic-film-poster.jpg"
         src="/brand/clinic-film.mp4"
       />
-      <figcaption>
-        <a
-          className="text-link"
-          href="https://www.facebook.com/reel/1054219119461454"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Watch the Facebook reel ↗
-        </a>
-      </figcaption>
     </figure>
   );
 }

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     template: "%s | Ale Dental",
   },
   description:
-    "Explore the Ale Dental website preview and appointment request experience.",
+    "Explore Ale Dental clinics, dentists and appointment requests.",
   robots: { index: false, follow: false },
   icons: { icon: "/brand/ale-dental-logo.jpg" },
 };

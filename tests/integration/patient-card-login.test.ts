@@ -1,7 +1,4 @@
 import "dotenv/config";
-import { createOTP } from "@better-auth/utils/otp";
-import { base32 } from "@better-auth/utils/base32";
-import { POST as authenticator } from "../../src/app/api/mobile/auth/authenticator/route";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { randomInt, randomUUID } from "node:crypto";
@@ -23,6 +20,10 @@ test("a scanned patient ID opens only its verified record and each SMS code work
     process.env.ALE_SETTINGS_PATH = path.join(dir, "settings.json");
     await writeFile(process.env.ALE_SETTINGS_PATH, JSON.stringify(DEFAULT_SYSTEM_SETTINGS));
     const patient = await prisma.patient.create({ data: { patientNumber, phone, name: "Synthetic Card Patient" } });
+    // Previously enrolled patients must still be able to use SMS while app verification is disabled.
+    await prisma.patientAuthenticator.create({ data: {
+      patientId: patient.id, secret: "synthetic-unused-secret", recoveryHashes: [], enabled: true,
+    } });
     const input = { identifierType: "cardId" as const, identifier: patientNumber };
     const challenge = await requestPatientOtp(input);
     assert.ok("simulatedOtp" in challenge && typeof challenge.simulatedOtp === "string");
@@ -33,22 +34,6 @@ test("a scanned patient ID opens only its verified record and each SMS code work
     assert.equal(successes.length, 1);
     const headers = new Headers({ authorization: "Bearer " + successes[0].value.token });
     assert.deepEqual((await requirePatientSession(headers)).allowedPatientIds, [patient.id]);
-    const send = (body: object) => authenticator(new Request("http://localhost/api/mobile/auth/authenticator", {
-      method: "POST", headers, body: JSON.stringify(body),
-    }));
-    const setup = await (await send({ action: "setup" })).json();
-    const code = await createOTP(base32.decode(setup.key)).totp();
-    const confirmed = await (await send({ action: "confirm", code })).json();
-    assert.ok(confirmed.patient.authenticatorEnabled);
-    await assert.rejects(requirePatientSession(headers));
-    const card = { action: "login", identifier: patient.qrToken };
-    assert.equal((await send({ ...card, code })).status, 401);
-    const recovery = { ...card, code: setup.backupCodes[0] };
-    const logins = await Promise.all([send(recovery), send(recovery)]);
-    assert.deepEqual(logins.map(r => r.status).sort(), [200, 401]);
-    const login = await logins.find(r => r.ok)!.json();
-    headers.set("authorization", "Bearer " + login.token);
-    assert.equal((await requirePatientSession(headers)).patientId, patient.id);
     await prisma.patient.update({ where: { id: patient.id }, data: { active: false } });
     await assert.rejects(requirePatientSession(headers));
   } finally {

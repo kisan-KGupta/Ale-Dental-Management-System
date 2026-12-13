@@ -11,7 +11,7 @@ import { useLanguage } from "@/lib/i18n/language-context";
 export function Header() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
 
   const links = [
     { href: "/", label: t.home },
@@ -23,18 +23,6 @@ export function Header() {
 
   return (
     <>
-      <div className="site-announcement">
-        <div className="container announcement-inner">
-          <span className="announcement-pill">
-            <span className="live-dot" /> Ale Dental · {language === "ne" ? "वेबसाइट पूर्वावलोकन" : "Website preview"}
-          </span>
-          <span className="announcement-text">
-            {language === "ne"
-              ? "दन्त सेवा · भेटघाट अनुरोध · बुटवल तथा पाल्पा तानसेन"
-              : "Explore our care · Request a visit · Butwal & Palpa Tansen"}
-          </span>
-        </div>
-      </div>
       <header className="site-header">
         <div className="container header-inner">
           <Logo />

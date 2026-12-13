@@ -35,7 +35,7 @@ export async function GET(request: Request) {
           },
         }),
         prisma.patient.findMany({
-          where: { id: { in: session.allowedPatientIds }, active: true, ...(session.authenticator ? {} : { NOT: { authenticator: { enabled: true } } }) },
+          where: { id: { in: session.allowedPatientIds }, active: true },
           select: {
             id: true,
             patientNumber: true,
@@ -95,7 +95,7 @@ export async function GET(request: Request) {
       {
         patient: {
           id: patient.id,
-          authenticatorEnabled: Boolean(session.authenticator),
+          authenticatorEnabled: false,
           patientNumber: patient.patientNumber,
           qrToken: patient.qrToken,
           name: patient.name,

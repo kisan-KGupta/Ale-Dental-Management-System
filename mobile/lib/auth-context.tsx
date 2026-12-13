@@ -64,7 +64,7 @@ interface AuthContextValue {
     profiles: MobilePatientProfile[];
   }) => Promise<void>;
   switchProfile: (patientId: string) => Promise<void>;
-  signInStaff: (challenge: string, code: string, backup: boolean) => Promise<void>;
+  signInStaff: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -149,13 +149,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await completePatientLogin(data);
   };
 
-  const signInStaff = async (challenge: string, code: string, backup: boolean) => {
+  const signInStaff = async (email: string, password: string) => {
     const res = await apiFetch<{
       token?: string;
       user?: { id: string; name: string; email: string };
     }>("/api/mobile/auth/staff", {
       method: "POST",
-      body: JSON.stringify({ challenge, code, backup }),
+      body: JSON.stringify({ email, password }),
     });
 
     if (!res.token || !res.user) {

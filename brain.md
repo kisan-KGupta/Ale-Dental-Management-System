@@ -2,6 +2,14 @@
 
 Last updated: 2026-12-13 (Asia/Kathmandu)
 
+## 13 December 2026 requested login and public page simplification
+
+The user requested suspending authenticator login throughout the system. Staff use email and password on web and Expo. The Better Auth two-factor plugin and access requirement were removed, and patient app verification returns disabled while SMS supports previously enrolled patients. Existing authentication tables stay in place, so this release needs no database migration. Branch scope and the owner ID still apply.
+
+The public header preview strip and the Facebook reel caption link were removed. Every public doctor detail shows Book Appointment. When the doctor has no active scheduling account, the booking form explains that the requested dentist is unavailable and allows a different selection. The seven-doctor roster remains owner managed.
+
+Synthetic tests passed password-only browser and mobile login for an account marked as previously enrolled, plus SMS for an enrolled patient. Chrome confirmed the appointment button at 390 and 1400 pixels, the booking availability message, and password-only web login through dashboard reload and protected API access. Root and mobile type checks, mobile lint, and all 69 unit tests passed. Root lint reports 59 existing warnings.
+
 ## 13 December 2026 automatic VPS releases
 
 Production uses `/var/www/ale-dental`, `compose.prod.yaml` and `feat/antigravity-erp-ui-completion`. The public GitHub repository has Actions enabled. The push workflow in `.github/workflows/ale-vps.yml` checks the commit with read-only repository permissions. The VPS timer polls for the successful workflow on the exact branch tip every 90 seconds. Install once with `sudo bash deploy/install-auto-deploy.sh` after the files are pushed and available in the production checkout. See `docs/VPS_DEPLOYMENT.md` for prerequisites, manual database review, backup paths, retry and pause commands.

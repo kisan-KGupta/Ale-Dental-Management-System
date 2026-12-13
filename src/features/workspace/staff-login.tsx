@@ -1,6 +1,5 @@
 "use client";
 
-import QRCode from "qrcode";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/icon";
@@ -14,10 +13,6 @@ export function StaffLogin({ passwordReady = false, showDemo = false, next }: { 
   const [role, setRole] = useState<RoleId>("super");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [challenge, setChallenge] = useState(false);
-  const [setup, setSetup] = useState<{ qr: string; key: string; codes: string[] }>();
-  const [code, setCode] = useState("");
-  const [backup, setBackup] = useState(false);
   const [signInError, setSignInError] = useState("");
   const [signingIn, setSigningIn] = useState(false);
   const router = useRouter();
@@ -55,15 +50,7 @@ export function StaffLogin({ passwordReady = false, showDemo = false, next }: { 
       </div>
       <div className="staff-entry-copy">
         <span className="eyebrow">WELCOME TO YOUR WORKSPACE</span>
-        <h2>{setup ? "Set up your authenticator" : challenge ? "Verify your sign-in" : "Staff sign-in"}</h2>
-        {setup && <>
-          <p>Scan this QR code in your authenticator app or enter the setup key.</p>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img width={190} height={190} src={setup.qr} alt="Authenticator setup QR code" />
-          <details><summary>Show setup key</summary><code style={{ overflowWrap: "anywhere" }}>{setup.key}</code></details>
-          <p>Save these one-use recovery codes privately before continuing.</p>
-          <code style={{ display: "block", whiteSpace: "pre-wrap", lineHeight: 1.8 }}>{setup.codes.join("  ")}</code>
-        </>}
+        <h2>Staff sign-in</h2>
         {passwordReady && <p role="status" className="real-login-success">Password saved. Sign in with your staff email.</p>}
         <form
           className="real-login-form"
@@ -72,33 +59,12 @@ export function StaffLogin({ passwordReady = false, showDemo = false, next }: { 
             setSignInError("");
             setSigningIn(true);
             try {
-              if (challenge) {
-                const result = backup
-                  ? await authClient.twoFactor.verifyBackupCode({ code: code.trim() })
-                  : await authClient.twoFactor.verifyTotp({ code: code.trim() });
-                if (result.error) {
-                  setSignInError("Verification failed. Check the code or restart sign-in if it expired.");
-                  return;
-                }
-                router.replace(staffReturnPath(next));
-                return;
-              }
               const result = await authClient.signIn.email({ email, password });
               if (result.error) {
                 setSignInError(result.error.status === 429 ? "Too many attempts. Try again later." : "Check your email and password.");
                 return;
               }
-              if (!("twoFactorRedirect" in result.data && result.data.twoFactorRedirect)) {
-                const enrollment = await authClient.twoFactor.enable({ password });
-                if (enrollment.error || enrollment.data.method !== "totp" || !enrollment.data.totpURI) {
-                  setSignInError("Could not start authenticator setup. Sign in again.");
-                  return;
-                }
-                const uri = enrollment.data.totpURI;
-                setSetup({ qr: await QRCode.toDataURL(uri), key: new URL(uri).searchParams.get("secret") ?? "", codes: enrollment.data.backupCodes });
-              }
-              setPassword("");
-              setChallenge(true);
+              router.replace(staffReturnPath(next));
             } catch {
               setSignInError("Could not reach the sign-in service. Try again.");
             } finally {
@@ -106,15 +72,7 @@ export function StaffLogin({ passwordReady = false, showDemo = false, next }: { 
             }
           }}
         >
-          {challenge ? <>
-            <label>{backup ? "Recovery code" : "Six-digit authenticator code"}
-              <input required autoComplete="one-time-code" inputMode={backup ? "text" : "numeric"}
-                maxLength={backup ? 40 : 6} pattern={backup ? undefined : "[0-9]{6}"}
-                value={code} onChange={event => setCode(event.target.value)} />
-            </label>
-            {!setup && <button type="button" onClick={() => { setCode(""); setBackup(!backup); }}>{backup ? "Use authenticator" : "Use a recovery code"}</button>}
-            <button type="button" onClick={() => { setSetup(undefined); setChallenge(false); setCode(""); setBackup(false); setSignInError(""); }}>Restart sign-in</button>
-          </> : <><label>
+          <label>
             Staff email
             <input
               type="email"
@@ -134,10 +92,9 @@ export function StaffLogin({ passwordReady = false, showDemo = false, next }: { 
               required
             />
           </label>
-          </>}
           {signInError && <p role="alert" className="real-login-error">{signInError}</p>}
           <button className="button" type="submit" disabled={signingIn}>
-            {signingIn ? "Signing in…" : challenge ? "Verify and sign in" : "Sign in"}
+            {signingIn ? "Signing in…" : "Sign in"}
           </button>
         </form>
         {showDemo && <><div className="login-mode-divider"><span>Frontend preview</span></div>

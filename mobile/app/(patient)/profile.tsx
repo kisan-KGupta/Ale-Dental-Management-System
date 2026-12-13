@@ -1,42 +1,15 @@
 import { useRouter } from "expo-router";
 import { CheckCircle2, Globe, LogOut, ShieldCheck, Users } from "lucide-react-native";
-import { apiFetch, type MobilePatientProfile } from "@/lib/api";
-import React, { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import React from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Colors, Radii, Spacing } from "@/constants/theme";
 import { useAuth } from "@/lib/auth-context";
 
 export default function PatientProfileScreen() {
   const router = useRouter();
-  const { token, completePatientLogin, mode, patient, profiles, locale, setLocale, switchProfile, signOut, t } =
+  const { mode, patient, profiles, locale, setLocale, switchProfile, signOut, t } =
     useAuth();
-
-  const [setup, setSetup] = useState<{ key: string; backupCodes: string[] } | null>(null);
-  const [code, setCode] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const enroll = async () => {
-    setBusy(true);
-    setError("");
-    const path = "/api/mobile/auth/authenticator";
-    try {
-      if (setup) {
-        const login = await apiFetch<{ token: string; patient: MobilePatientProfile; profiles: MobilePatientProfile[] }>(
-          path, { method: "POST", token, body: JSON.stringify({ action: "confirm", code }) }
-        );
-        await completePatientLogin(login);
-        setSetup(null);
-        setCode("");
-      } else {
-        setSetup(await apiFetch<{ key: string; backupCodes: string[] }>(
-          path, { method: "POST", token, body: JSON.stringify({ action: "setup" }) }
-        ));
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not complete setup.");
-    } finally { setBusy(false); }
-  };
 
   const handleSignOut = async () => {
     await signOut();
@@ -77,24 +50,6 @@ export default function PatientProfileScreen() {
             </Text>
           </View>
         )}
-
-        {mode === "patient" && patient && <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Authenticator {patient.authenticatorEnabled ? "enabled" : ""}</Text>
-          {patient.authenticatorEnabled ? <Text style={styles.muted}>Use your card ID and app code at sign-in.</Text> : <>
-            <Text style={styles.muted}>After setup, use your card ID and an app code. SMS and family switching will no longer open this profile.</Text>
-            {setup && <>
-              <Text style={styles.sectionTitle}>Enter this key in your authenticator app</Text>
-              <Text selectable>{setup.key}</Text>
-              <Text style={styles.sectionTitle}>Save these recovery codes somewhere safe</Text>
-              <Text selectable>{setup.backupCodes.join("  ")}</Text>
-              <TextInput style={styles.profileRow} placeholder="6-digit app code" keyboardType="number-pad" value={code} onChangeText={setCode} maxLength={6} />
-            </>}
-            {error ? <Text style={styles.signOutText}>{error}</Text> : null}
-            <Pressable disabled={busy} style={styles.profileRow} onPress={enroll}>
-              <Text style={styles.profileName}>{busy ? "Please wait…" : setup ? "Verify and enable" : "Set up authenticator"}</Text>
-            </Pressable>
-          </>}
-        </View>}
 
         {mode === "patient" && profiles.length > 1 ? (
           <View style={styles.card}>

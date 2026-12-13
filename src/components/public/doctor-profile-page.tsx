@@ -47,9 +47,9 @@ export function DoctorProfilePage({ doctor }: { doctor: PublicDoctorProfile }) {
         <div className="doc-profile-sections">
           <header className="doc-profile-heading">
             <h1>{doctor.name}</h1>
-            {doctor.bookable && <Link href={`/book?doctor=${encodeURIComponent(doctor.id)}`} className="button">
+            <Link href={`/book?doctor=${encodeURIComponent(doctor.id)}`} className="button">
               Book Appointment
-            </Link>}
+            </Link>
           </header>
           {doctor.verificationStatus === "VERIFIED" && <span className="doc-profile-verified-badge"><CheckCircle2 size={16} /> NMC Verified</span>}
           {doctor.description && <p className="doc-profile-bio">{doctor.description}</p>}

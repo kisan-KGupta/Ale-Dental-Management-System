@@ -13,9 +13,6 @@ export async function requireAccess(
   const session = await auth.api.getSession({ headers: requestHeaders });
   if (!session) throw new AccessError(401, "Sign in is required.");
 
-  if (!session.session.verifiedFactor || !session.user.twoFactorEnabled) {
-    throw new AccessError(401, "Complete authenticator verification to access the clinic.");
-  }
 
   // Always read role, active state, and branch from the database. Neither a
   // client-supplied branch nor a cached session claim is an access boundary.

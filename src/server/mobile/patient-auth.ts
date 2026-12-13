@@ -62,10 +62,10 @@ export interface MobilePatientProfile {
   branchName: string;
 }
 
-async function fetchProfilesByIds(ids: string[], authenticator = false): Promise<MobilePatientProfile[]> {
+async function fetchProfilesByIds(ids: string[]): Promise<MobilePatientProfile[]> {
   if (ids.length === 0) return [];
   const rows = await prisma.patient.findMany({
-    where: { id: { in: ids }, active: true, ...(authenticator ? { authenticator: { enabled: true } } : { NOT: { authenticator: { enabled: true } } }) },
+    where: { id: { in: ids }, active: true },
     select: {
       id: true,
       patientNumber: true,
@@ -123,11 +123,6 @@ export async function requestPatientOtp(input: z.infer<typeof requestOtpSchema>)
     `;
   }
 
-  const enrolled = await prisma.patientAuthenticator.findMany({
-    where: { patientId: { in: matchedPatients.map(p => p.id) }, enabled: true }, select: { patientId: true },
-  });
-  matchedPatients = matchedPatients.filter(p => !enrolled.some(row => row.patientId === p.id));
-  // Keep the same response shape for an enrolled or unknown identifier.
   const phone = normalizePhone(matchedPatients[0]?.phone ?? "");
   const challengeToken = randomUUID();
   const response = { challengeToken, maskedPhone: "your registered phone", expiresInSeconds: OTP_TTL_MS / 1000 };
@@ -220,18 +215,6 @@ export async function verifyPatientOtp(input: z.infer<typeof verifyOtpSchema>) {
   };
 }
 
-export async function patientLogin(patientId: string, phone: string) {
-  const profiles = await fetchProfilesByIds([patientId], true);
-  if (!profiles.length || normalizePhone(profiles[0].phone ?? "") !== normalizePhone(phone))
-    throw new MobileAuthError(401, "Verify your patient account again.");
-  const token = signToken({
-    kind: "patient-v2", authenticator: true, patientId, allowedPatientIds: [patientId],
-    phone: normalizePhone(phone), exp: Date.now() + SESSION_TTL_MS,
-  } satisfies PatientSessionPayload);
-  const patient = { ...profiles[0], authenticatorEnabled: true };
-  return { token, patient, profiles: [patient] };
-}
-
 export async function switchPatientProfile(
   session: PatientSessionPayload,
   patientId: string
@@ -239,7 +222,7 @@ export async function switchPatientProfile(
   if (!session.allowedPatientIds.includes(patientId)) {
     throw new MobileAuthError(403, "You cannot switch to that patient profile.");
   }
-  const profiles = (await fetchProfilesByIds(session.allowedPatientIds, session.authenticator)).filter(p => normalizePhone(p.phone ?? "") === session.phone);
+  const profiles = (await fetchProfilesByIds(session.allowedPatientIds)).filter(p => normalizePhone(p.phone ?? "") === session.phone);
   const chosen = profiles.find((p) => p.id === patientId);
   if (!chosen) {
     throw new MobileAuthError(404, "Patient profile not found.");
@@ -269,7 +252,6 @@ export async function requirePatientSession(headers: Headers): Promise<PatientSe
     throw new MobileAuthError(401, "Patient session expired. Please sign in again.");
   }
   const patient = await prisma.patient.findFirst({ where: { id: payload.patientId, active: true }, select: { phone: true, authenticator: { select: { enabled: true } } } });
-  if (Boolean(patient?.authenticator?.enabled) !== Boolean(payload.authenticator)) throw new MobileAuthError(401, "Sign in again with your authenticator.");
   if (!patient?.phone || normalizePhone(patient.phone) !== payload.phone) throw new MobileAuthError(401, "Please verify your registered phone again.");
   return payload;
 }

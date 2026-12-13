@@ -1,13 +1,13 @@
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { betterAuth } from "better-auth/minimal";
 import { APIError } from "better-auth/api";
-import { bearer, twoFactor } from "better-auth/plugins";
+import { bearer } from "better-auth/plugins";
 import { prisma } from "@/server/db/prisma";
 import { staffBranchScope } from "@/server/access/staff-scope";
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "postgresql" }),
-  plugins: [twoFactor({ issuer: "Ale Dental", twoFactorCookieMaxAge: 300 }), bearer()],
+  plugins: [bearer()],
   disabledPaths: ["/two-factor/disable", "/two-factor/get-totp-uri"],
 
   emailAndPassword: {
@@ -28,7 +28,7 @@ export const auth = betterAuth({
   databaseHooks: {
     session: {
       create: {
-        before: async (session, context) => {
+        before: async (session) => {
           const user = await prisma.user.findUnique({
             where: { id: session.userId },
             select: { id: true, active: true, branchId: true, role: { select: { active: true, scope: true, code: true } }, branch: { select: { active: true } } },
@@ -41,8 +41,7 @@ export const auth = betterAuth({
           } catch {
             throw new APIError("FORBIDDEN", { message: "Ask the clinic administrator to confirm your branch assignment." });
           }
-          const verifiedFactor = context?.path === "/two-factor/verify-totp" ||
-            context?.path === "/two-factor/verify-backup-code";
+          const verifiedFactor = false;
           return { data: { ...session, verifiedFactor } };
         },
       },

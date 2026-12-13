@@ -52,11 +52,6 @@ export default function SignInScreen() {
   } | null>(null);
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
 
-  const [staffStep, setStaffStep] = useState<{ challenge: string; setup?: { key: string; backupCodes: string[] } } | null>(null);
-  const [staffCode, setStaffCode] = useState("");
-  const [backup, setBackup] = useState(false);
-  const [appLogin, setAppLogin] = useState(false);
-  const [appCode, setAppCode] = useState("");
   const [staffEmail, setStaffEmail] = useState("");
   const [staffPassword, setStaffPassword] = useState("");
 
@@ -165,46 +160,17 @@ export default function SignInScreen() {
     }
   };
 
-  const handlePatientCode = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const result = await apiFetch<{ token: string; patient: MobilePatientProfile; profiles: MobilePatientProfile[] }>(
-        "/api/mobile/auth/authenticator",
-        { method: "POST", body: JSON.stringify({ action: "login", identifier: identifier.trim(), code: appCode.trim() }) }
-      );
-      await completePatientLogin(result);
-      router.replace("/(patient)");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Check your card ID and code.");
-    } finally { setBusy(false); }
-  };
-
-  const resetStaff = () => {
-    setStaffStep(null);
-    setStaffCode("");
-    setStaffPassword("");
-    setBackup(false);
-    setError(null);
-  };
+  const resetStaff = () => { setStaffPassword(""); setError(null); };
 
   const handleStaffLogin = async () => {
     setError(null);
-    if (!staffStep && (!staffEmail.trim() || !staffPassword)) {
+    if (!staffEmail.trim() || !staffPassword) {
       setError("Enter your staff email and password.");
       return;
     }
     setBusy(true);
     try {
-      if (!staffStep) {
-        const data = await apiFetch<{ challenge: string; setup?: { key: string; backupCodes: string[] } }>(
-          "/api/mobile/auth/staff", { method: "POST", body: JSON.stringify({ email: staffEmail.trim(), password: staffPassword }) }
-        );
-        setStaffStep(data);
-        setStaffPassword("");
-        return;
-      }
-      await signInStaff(staffStep.challenge, staffCode.trim(), backup);
+      await signInStaff(staffEmail.trim(), staffPassword);
       router.replace("/(staff)");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Staff sign-in failed.");
@@ -267,7 +233,7 @@ export default function SignInScreen() {
                 <Pressable
                   disabled={busy}
                   onPress={() => {
-                    setAppLogin(false);
+
                     setIdentifierType("phone");
                     setScanning(false);
                     setIdentifier("");
@@ -382,7 +348,7 @@ export default function SignInScreen() {
                           return;
                         }
                         setIdentifier(value);
-                        if (!appLogin) void handleRequestOtp(value, "cardId");
+                        void handleRequestOtp(value, "cardId");
                       }}
                     />}
                     <Pressable disabled={busy} style={styles.segmentBtn} onPress={async () => {
@@ -404,22 +370,10 @@ export default function SignInScreen() {
                     </Pressable>
                   </>
                 )}
-                {identifierType === "cardId" && (
-                  <Pressable disabled={busy} onPress={() => {
-                    setChallengeToken(null);
-                    setVerifiedData(null);
-                    setAppLogin(!appLogin);
-                    setAppCode("");
-                    setError(null);
-                  }}>
-                    <Text style={styles.linkText}>{appLogin ? "Use SMS if not enrolled" : "Use authenticator or recovery code"}</Text>
-                  </Pressable>
-                )}
-                {appLogin && <TextInput style={styles.plainInput} value={appCode} onChangeText={setAppCode}
-                  placeholder="Authenticator or recovery code" autoCapitalize="none" autoCorrect={false} maxLength={16} />}
+
                 <Pressable
                   style={[styles.primaryBtn, busy && styles.disabledBtn]}
-                  onPress={() => appLogin ? handlePatientCode() : handleRequestOtp()}
+                  onPress={() => handleRequestOtp()}
                   disabled={busy}
                 >
                   {busy && !challengeToken ? (
@@ -427,7 +381,7 @@ export default function SignInScreen() {
                   ) : (
                     <>
                       <Text style={styles.primaryBtnText}>
-                        {appLogin ? "Verify and sign in" : challengeToken ? "Resend OTP" : t.sendOtp}
+                        {challengeToken ? "Resend OTP" : t.sendOtp}
                       </Text>
                       <ArrowRight size={16} color={Colors.onPrimary} />
                     </>
@@ -563,21 +517,7 @@ export default function SignInScreen() {
                 </Pressable>
               </View>
 
-              {staffStep ? <View style={styles.fieldGroup}>
-                {staffStep.setup && <>
-                  <Text style={styles.label}>Add this setup key to your authenticator</Text>
-                  <Text selectable>{staffStep.setup.key}</Text>
-                  <Text style={styles.label}>Save these one-time recovery codes privately</Text>
-                  <Text selectable>{staffStep.setup.backupCodes.join("  ")}</Text>
-                </>}
-                <Text style={styles.label}>{backup ? "Recovery code" : "6-digit authenticator code"}</Text>
-                <TextInput style={styles.plainInput} value={staffCode} onChangeText={setStaffCode}
-                  keyboardType={backup ? "default" : "number-pad"} autoCapitalize="none" autoCorrect={false} />
-                {!staffStep.setup && <Pressable disabled={busy} onPress={() => { setBackup(!backup); setStaffCode(""); }}>
-                  <Text style={styles.linkText}>{backup ? "Use authenticator" : "Use recovery code"}</Text>
-                </Pressable>}
-                <Pressable disabled={busy} onPress={resetStaff}><Text style={styles.linkText}>Restart sign-in</Text></Pressable>
-              </View> : <>
+
               <View style={styles.fieldGroup}>
                 <Text style={styles.label}>Staff Email</Text>
                 <TextInput
@@ -602,7 +542,6 @@ export default function SignInScreen() {
                   secureTextEntry
                 />
               </View>
-              </>}
 
               <Pressable
                 style={[styles.primaryBtn, busy && styles.disabledBtn]}
@@ -614,7 +553,7 @@ export default function SignInScreen() {
                 ) : (
                   <>
                     <LogIn size={16} color={Colors.onPrimary} />
-                    <Text style={styles.primaryBtnText}>{staffStep ? "Verify and sign in" : "Continue"}</Text>
+                    <Text style={styles.primaryBtnText}>Sign in</Text>
                   </>
                 )}
               </Pressable>
