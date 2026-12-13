@@ -3,6 +3,7 @@ import io
 import json
 from pathlib import Path
 import tempfile
+import subprocess
 import unittest
 from unittest.mock import call, patch
 
@@ -56,6 +57,10 @@ class DeploymentTests(unittest.TestCase):
         self.run_cmd.assert_not_called()
 
     def test_success_advances_checkout_after_checks(self):
+        def ensure_previous_is_saved(*_args):
+            self.assertIn(call("docker", "image", "tag", "sha256:old", release.PREVIOUS),
+                          self.run_cmd.call_args_list)
+        self.build.side_effect = ensure_previous_is_saved
         self.execute()
         self.backup.assert_called_once()
         self.launch.assert_called_once_with(release.CANDIDATE)
@@ -98,6 +103,16 @@ class DeploymentTests(unittest.TestCase):
 
 
 class ReleaseCommands(unittest.TestCase):
+    def test_missing_image_is_recovered_from_the_running_container(self):
+        with patch.object(release, "run", side_effect=[
+            subprocess.CalledProcessError(1, ["docker", "image", "tag"]), None, None,
+        ]) as command:
+            release.preserve_previous("running-app", "missing-image-id")
+            self.assertEqual(command.call_args_list[1],
+                             call("docker", "commit", "--pause=false", "running-app", release.PREVIOUS))
+            self.assertEqual(command.call_args_list[2].args,
+                             ("docker", "image", "inspect", release.PREVIOUS))
+
     def test_switch_only_recreates_app_and_waits_for_booking_api(self):
         with tempfile.TemporaryDirectory() as directory, patch.object(release, "STATE", Path(directory)), \
             patch.object(release, "run") as command, patch.object(release.time, "sleep"), \

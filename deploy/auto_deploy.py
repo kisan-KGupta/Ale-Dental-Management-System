@@ -149,6 +149,17 @@ def launch(image):
     raise RuntimeError("The booking API did not become ready")
 
 
+def preserve_previous(container, image):
+    try:
+        run("docker", "image", "tag", image, PREVIOUS)
+    except subprocess.CalledProcessError:
+        # Some containerd stores lose the old candidate tag after a rebuild.
+        # Preserve the actual running filesystem, including when its ID is gone.
+        print("Saving the running app as the rollback image.", flush=True)
+        run("docker", "commit", "--pause=false", container, PREVIOUS)
+    run("docker", "image", "inspect", PREVIOUS, stdout=subprocess.DEVNULL)
+
+
 def deploy(sha):
     check_checkout()
     run("git", "fetch", "--no-tags", "origin", REF)
@@ -159,6 +170,8 @@ def deploy(sha):
         raise RuntimeError("Changes to persistent data or Compose need manual review")
     container = read(*COMPOSE, "ps", "-q", "app")
     previous = read("docker", "inspect", "--format", "{{.Image}}", container)
+    # Keep the old app addressable before the build replaces the candidate tag.
+    preserve_previous(container, previous)
     with tempfile.TemporaryDirectory(dir=STATE) as tmp:
         work = Path(tmp)
         build(sha, work)
@@ -171,7 +184,6 @@ def deploy(sha):
         check_checkout()
         if remote_tip() != sha:
             return
-        run("docker", "image", "tag", previous, PREVIOUS)
         try:
             launch(CANDIDATE)
             # Keep the operator's manual checkout aligned with a successful release.
