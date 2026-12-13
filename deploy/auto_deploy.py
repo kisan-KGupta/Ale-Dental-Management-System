@@ -156,7 +156,24 @@ def preserve_previous(container, image):
         # Some containerd stores lose the old candidate tag after a rebuild.
         # Preserve the actual running filesystem, including when its ID is gone.
         print("Saving the running app as the rollback image.", flush=True)
-        run("docker", "commit", "--pause=false", container, PREVIOUS)
+        try:
+            run("docker", "commit", "--pause=false", container, PREVIOUS)
+        except subprocess.CalledProcessError:
+            # Export reads the mounted root filesystem without the missing image metadata.
+            # Runtime volumes and server secrets continue to come from Compose.
+            config = json.loads(read("docker", "inspect", "--format", "{{json .Config}}", container))
+            changes = ["--change", "ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000"]
+            for instruction, key in [("WORKDIR", "WorkingDir"), ("USER", "User")]:
+                if config.get(key):
+                    changes += ["--change", instruction + " " + config[key]]
+            for instruction, key in [("ENTRYPOINT", "Entrypoint"), ("CMD", "Cmd")]:
+                if config.get(key):
+                    changes += ["--change", instruction + " " + json.dumps(config[key])]
+            with tempfile.TemporaryDirectory(dir=STATE) as temporary:
+                archive = str(Path(temporary) / "running-app.tar")
+                print("Recovering the running app filesystem for rollback.", flush=True)
+                run("docker", "container", "export", "--output", archive, container)
+                run("docker", "image", "import", *changes, archive, PREVIOUS)
     run("docker", "image", "inspect", PREVIOUS, stdout=subprocess.DEVNULL)
 
 

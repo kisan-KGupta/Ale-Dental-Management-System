@@ -103,6 +103,26 @@ class DeploymentTests(unittest.TestCase):
 
 
 class ReleaseCommands(unittest.TestCase):
+    def test_missing_parent_image_can_be_recovered_without_commit(self):
+        config = {"WorkingDir": "/app", "User": "nextjs",
+                  "Entrypoint": ["docker-entrypoint.sh"],
+                  "Cmd": ["npx", "next", "start", "-H", "0.0.0.0", "-p", "3000"]}
+        failure = subprocess.CalledProcessError(1, ["docker"])
+        with tempfile.TemporaryDirectory() as directory, patch.object(release, "STATE", Path(directory)), \
+            patch.object(release, "read", return_value=json.dumps(config)), \
+            patch.object(release, "run", side_effect=[failure, failure, None, None, None]) as command:
+            release.preserve_previous("running-app", "missing-parent")
+            exported = command.call_args_list[2].args
+            imported = command.call_args_list[3].args
+            self.assertEqual(exported[:4], ("docker", "container", "export", "--output"))
+            self.assertEqual(exported[-1], "running-app")
+            self.assertEqual(imported[:3], ("docker", "image", "import"))
+            self.assertIn("WORKDIR /app", imported)
+            self.assertIn("USER nextjs", imported)
+            self.assertIn("CMD " + json.dumps(config["Cmd"]), imported)
+            self.assertIn("ENTRYPOINT " + json.dumps(config["Entrypoint"]), imported)
+            self.assertEqual(imported[-1], release.PREVIOUS)
+
     def test_missing_image_is_recovered_from_the_running_container(self):
         with patch.object(release, "run", side_effect=[
             subprocess.CalledProcessError(1, ["docker", "image", "tag"]), None, None,
