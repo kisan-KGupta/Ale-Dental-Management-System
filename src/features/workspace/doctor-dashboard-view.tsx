@@ -68,6 +68,7 @@ export type DoctorDashboardData = {
     licenseNumber: string | null;
     branchName: string;
   };
+  pendingRequests?: { id: string; name: string; date: string; time: string; service: string }[];
   queue: DoctorQueueItem[];
   stats: {
     waitingCount: number;
@@ -505,6 +506,16 @@ export function DoctorDashboardView({
           <span className="doc-kpi-hint">Written today</span>
         </div>
       </section>
+
+      {Boolean(data.pendingRequests?.length) && <section className="live-patients-card doc-queue-card">
+        <div className="doc-queue-header"><div>
+          <h2>Appointment requests for {data.activeDoctor.name}</h2>
+          <p>Awaiting reception confirmation</p>
+        </div></div>
+        {data.pendingRequests?.map(request => <p key={request.id}>
+          <strong>{request.name}</strong> · {request.service} · {request.date} · {request.time}
+        </p>)}
+      </section>}
 
       {/* 4. TODAY'S CLINICAL QUEUE WORKSTATION */}
       <section className="live-patients-card doc-queue-card" aria-label="Today's patient consultation queue">

@@ -2,7 +2,7 @@ import { addMissingLabTests } from "../src/server/lab/branch-price-list";
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
-import { seedClientFoundation } from "./client-foundation-seed";
+import { seedClientFoundation, seedDoctorRoster } from "./client-foundation-seed";
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) {
@@ -111,6 +111,10 @@ const roles = [
 ] as const;
 
 async function main() {
+  if (process.argv.includes("--doctor-roster-only")) {
+    await seedDoctorRoster(prisma);
+    return;
+  }
   for (const code of [...permissions, ...verifierPermissions]) {
     await prisma.permission.upsert({
       where: { code },

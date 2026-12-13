@@ -6,7 +6,7 @@ import { Bell, RefreshCw, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import "./appointment-requests.css";
 
-export type WebsiteRequest = { id: string; reference: string; branchId: string; branchName: string; serviceId: string | null; serviceName: string; date: string; timePreference: string; name: string; phone: string; note: string | null; createdAt: string };
+export type WebsiteRequest = { doctorId: string | null; doctorName: string | null; id: string; reference: string; branchId: string; branchName: string; serviceId: string | null; serviceName: string; date: string; timePreference: string; name: string; phone: string; note: string | null; createdAt: string };
 
 export function requestsChanged() { window.dispatchEvent(new Event("appointment-requests-changed")); }
 
@@ -108,7 +108,7 @@ export function AppointmentRequestInbox({ branchId, reviewEnabled }: { branchId?
     {notice && <p role="status">{notice}</p>}
     {queue.loading ? <p>Loading website requests…</p> : !queue.total ? <div className="request-empty"><Bell size={22} /><strong>All caught up</strong><p>New website requests will appear here. The notification count updates while this workspace is open.</p></div> : <div className="request-cards">{queue.requests.slice(0, reviewEnabled ? 100 : 4).map((item) => <article key={item.id}>
       <div className="request-card-title"><strong>{item.name}</strong><span>Pending</span></div>
-      <p>{item.branchName} · {item.serviceName}</p>
+      <p>{item.branchName} · {item.serviceName}{item.doctorName && " · " + item.doctorName}</p>
       <dl><dt>Preferred visit</dt><dd>{item.date} · {item.timePreference}</dd><dt>Contact</dt><dd>{item.phone}</dd>{item.note && <><dt>Note</dt><dd>{item.note}</dd></>}</dl>
       <small>{item.reference}</small>
       <div className="request-card-actions">{reviewEnabled ? <button type="button" onClick={() => void review(item)} disabled={Boolean(busy)}>Review and book</button> : <Link href={`/app/live-patients?branchId=${encodeURIComponent(item.branchId)}#website-requests`}>Review request</Link>}

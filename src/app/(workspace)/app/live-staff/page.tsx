@@ -39,7 +39,7 @@ export default async function LiveStaffPage({ searchParams }: { searchParams: Pr
       select: { name: true, role: { select: { name: true } } },
     }),
   ]);
-  const manageableRoles = roles.filter((role) => access.isCentral || role.permissions.every(({ permission }) => access.permissions.has(permission.code)));
+  const manageableRoles = roles.filter((role) => access.isCentral || (role.code !== "DENTIST" && role.permissions.every(({ permission }) => access.permissions.has(permission.code))));
   const query = await searchParams;
   const selectedBranchId = access.isCentral ? query.branchId || null : access.branchId;
   return (

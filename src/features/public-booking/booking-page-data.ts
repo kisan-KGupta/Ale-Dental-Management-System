@@ -4,6 +4,7 @@ import { publicBookingOptions } from "@/server/scheduling/appointment-requests";
 export interface BookingPageParams {
   branch?: string;
   service?: string;
+  doctor?: string;
   demo?: string;
 }
 
@@ -33,5 +34,7 @@ export async function loadPublicBookingPageData(params: BookingPageParams) {
         ("code" in item && item.code === serviceQuery),
     )?.id ?? "";
 
-  return { demo, catalogue, branch, service };
+  const doctor = catalogue?.doctors.find(d => d.id === params.doctor || d.name === params.doctor);
+  return { demo, catalogue, branch: doctor?.branchId ?? branch, service, doctor: doctor?.id,
+    unavailableDoctor: Boolean(params.doctor && !doctor) };
 }

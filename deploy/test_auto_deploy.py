@@ -1,0 +1,134 @@
+"""Exercise the release decisions without a Docker daemon or a real checkout."""
+import io
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import call, patch
+
+import auto_deploy as release
+
+
+SHA = "1" * 40
+NEWER = "2" * 40
+
+
+class DeploymentTests(unittest.TestCase):
+    def mock(self, name, **kwargs):
+        replacement = patch.object(release, name, **kwargs)
+        self.addCleanup(replacement.stop)
+        return replacement.start()
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.state = Path(tmp.name)
+        self.mock("STATE", new=self.state)
+        self.mock("check_checkout")
+        self.tip = self.mock("remote_tip", return_value=SHA)
+        self.run_cmd = self.mock("run")
+        self.read = self.mock("read", side_effect=[SHA, "", "app-container", "sha256:old"])
+        self.build = self.mock("build")
+        self.check = self.mock("preflight")
+        self.backup = self.mock("backup")
+        self.launch = self.mock("launch")
+
+    def execute(self):
+        with patch.object(release, "approved", return_value=True):
+            release.main()
+
+    def test_approval_requires_success_on_exact_push(self):
+        expected = dict(head_sha=SHA, head_branch=release.BRANCH, event="push",
+                        status="completed", conclusion="success")
+        for diff in [{}, {"head_sha": NEWER}, {"head_branch": "main"}, {"status": "in_progress"},
+                     {"conclusion": "failure"}, {"event": "pull_request"}]:
+            payload = json.dumps({"workflow_runs": [{**expected, **diff}]}).encode()
+            with patch.object(release, "urlopen", return_value=io.BytesIO(payload)):
+                self.assertEqual(release.approved(SHA), not diff)
+
+    def test_unapproved_and_already_live_do_nothing(self):
+        with patch.object(release, "approved", return_value=False):
+            release.main()
+        (self.state / "live").write_text(SHA)
+        with patch.object(release, "head", return_value=SHA):
+            self.execute()
+        self.build.assert_not_called()
+        self.run_cmd.assert_not_called()
+
+    def test_success_advances_checkout_after_checks(self):
+        self.execute()
+        self.backup.assert_called_once()
+        self.launch.assert_called_once_with(release.CANDIDATE)
+        self.assertEqual(self.run_cmd.call_args, call("git", "merge", "--ff-only", "--no-overwrite-ignore", SHA))
+        self.assertEqual((self.state / "live").read_text(), SHA)
+        self.assertFalse((self.state / "blocked").exists())
+
+    def test_failed_preparation_leaves_current_app_and_stops_retries(self):
+        for step in [self.build, self.check, self.backup]:
+            with self.subTest(step=step):
+                self.read.side_effect = [SHA, "", "app-container", "sha256:old"]
+                step.side_effect = RuntimeError("preparation failed")
+                with self.assertRaises(RuntimeError):
+                    self.execute()
+                self.execute()
+                self.launch.assert_not_called()
+                self.assertEqual((self.state / "blocked").read_text(), SHA)
+                (self.state / "blocked").unlink()
+                step.side_effect = None
+
+    def test_newer_push_stops_old_release(self):
+        self.tip.side_effect = [SHA, SHA, NEWER]
+        self.execute()
+        self.launch.assert_not_called()
+        self.assertFalse((self.state / "live").exists())
+
+    def test_changed_runtime_files_stop_before_build(self):
+        self.read.side_effect = [SHA, "src/data/notices.json"]
+        with self.assertRaisesRegex(RuntimeError, "manual review"):
+            self.execute()
+        self.build.assert_not_called()
+
+    def test_failed_health_check_rolls_app_back(self):
+        self.launch.side_effect = [RuntimeError("unhealthy"), None]
+        with self.assertRaisesRegex(RuntimeError, "unhealthy"):
+            self.execute()
+        self.assertEqual(self.launch.call_args_list, [call(release.CANDIDATE), call(release.PREVIOUS)])
+        self.assertFalse((self.state / "live").exists())
+        self.assertNotIn("merge", [arg for item in self.run_cmd.call_args_list for arg in item.args])
+
+
+class ReleaseCommands(unittest.TestCase):
+    def test_switch_only_recreates_app_and_waits_for_booking_api(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(release, "STATE", Path(directory)), \
+            patch.object(release, "run") as command, patch.object(release.time, "sleep"), \
+            patch.object(release, "urlopen", side_effect=[
+                OSError("starting"),
+                io.BytesIO(b"<html>maintenance</html>"),
+                io.BytesIO(b'{"branches":[],"services":[],"doctors":[]}'),
+            ]) as fetch:
+            release.launch(release.CANDIDATE)
+            self.assertEqual(fetch.call_count, 3)
+            self.assertEqual(command.call_args.args[-7:], (
+                "-d", "--no-deps", "--no-build", "--pull", "never", "--force-recreate", "app"))
+            self.assertIn(release.CANDIDATE, (Path(directory) / "image.yaml").read_text())
+
+    def test_migration_check_is_read_only(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(release, "STATE", Path(directory)), \
+            patch.object(release, "run") as command:
+            release.preflight()
+            self.assertEqual(command.call_args_list[0].args[-3:], ("prisma", "migrate", "status"))
+            self.assertEqual(command.call_count, 2)
+            self.assertIn("ALE_OWNER_USER_ID", command.call_args_list[1].args[-1])
+
+    def test_unusable_database_dump_never_publishes_a_snapshot(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(release, "STATE", Path(directory)), \
+            patch.object(release, "run", side_effect=[None, RuntimeError("unreadable dump")]):
+            snapshot = Path(directory) / "staging"
+            snapshot.mkdir()
+            with self.assertRaisesRegex(RuntimeError, "unreadable dump"):
+                release.backup(snapshot)
+            self.assertFalse((Path(directory) / "backups").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

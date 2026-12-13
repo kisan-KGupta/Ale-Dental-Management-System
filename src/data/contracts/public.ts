@@ -11,6 +11,7 @@ export type TimePreference = "morning" | "afternoon" | "flexible";
 export interface AppointmentInput {
   branch: string;
   service: string;
+  doctor?: string;
   date: string;
   time: string;
   name: string;

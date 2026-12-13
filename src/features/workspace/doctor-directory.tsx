@@ -23,6 +23,7 @@ export type DirectoryDoctorItem = {
   fullName: string;
   specialty: string | null;
   qualifications: string | null;
+  postGraduation: string | null;
   licenseNumber: string | null;
   contact: string | null;
   active: boolean;
@@ -52,6 +53,7 @@ const EMPTY_FORM: Omit<DirectoryDoctorItem, "id" | "linkedStaffName" | "branchNa
   fullName: "",
   specialty: "",
   qualifications: "",
+  postGraduation: "",
   licenseNumber: "",
   contact: "",
   active: true,
@@ -95,6 +97,7 @@ export function DoctorDirectoryView({
   const [editing, setEditing] = useState<DirectoryDoctorItem | null>(null);
   const [photoData, setPhotoData] = useState("");
   const [verificationStatus, setVerificationStatus] = useState<"PENDING" | "VERIFIED" | "UNVERIFIED">("PENDING");
+  const [branchId, setBranchId] = useState("");
   const [linkedStaffId, setLinkedStaffId] = useState("");
   const [allowBooking, setAllowBooking] = useState(false);
   const [message, setMessage] = useState("");
@@ -107,6 +110,7 @@ export function DoctorDirectoryView({
   const verifiedCount = doctors.filter((d) => d.verificationStatus === "VERIFIED").length;
 
   function openCreate() {
+    setBranchId("");
     setEditing(null);
     setPhotoData("");
     setVerificationStatus("PENDING");
@@ -118,6 +122,7 @@ export function DoctorDirectoryView({
   }
 
   function openEdit(item: DirectoryDoctorItem) {
+    setBranchId(item.branchIds[0] ?? "");
     setEditing(item);
     setPhotoData(item.photo || "");
     setVerificationStatus(item.verificationStatus || "PENDING");
@@ -164,7 +169,7 @@ export function DoctorDirectoryView({
     setMessage("");
 
     const form = new FormData(event.currentTarget);
-    const branchIds = form.getAll("branchIds").map(String);
+    const branchIds = form.getAll("branchIds").map(String).filter(Boolean);
     const showOnWebsite = form.has("showOnWebsite");
     const featureOnHomepage = form.has("featureOnHomepage");
     const wantBooking = form.has("appointmentEligible");
@@ -180,6 +185,7 @@ export function DoctorDirectoryView({
       ...(formMode === "edit" && editing ? { id: editing.id, expectedUpdatedAt: editing.updatedAt } : {}),
       fullName: String(form.get("fullName") ?? "").trim(),
       specialty: String(form.get("specialty") ?? "").trim(),
+      postGraduation: String(form.get("postGraduation") ?? "").trim(),
       qualifications: String(form.get("qualifications") ?? "").trim(),
       licenseNumber: String(form.get("licenseNumber") ?? "").trim(),
       contact: String(form.get("contact") ?? "").trim(),
@@ -341,14 +347,18 @@ export function DoctorDirectoryView({
                   />
                 </label>
                 <label className="doc-field">
-                  <span>Qualification <em>*</em></span>
+                  <span>Graduation <em>*</em></span>
                   <input
                     name="qualifications"
                     required
                     maxLength={300}
-                    placeholder="BDS / MDS"
+                    placeholder="BDS"
                     defaultValue={defaults.qualifications ?? ""}
                   />
+                </label>
+                <label className="doc-field">
+                  <span>Post Graduation</span>
+                  <input name="postGraduation" maxLength={300} placeholder="MDS" defaultValue={defaults.postGraduation ?? ""} />
                 </label>
                 <label className="doc-field">
                   <span>Experience</span>
@@ -372,7 +382,7 @@ export function DoctorDirectoryView({
                 </div>
                 <div className="doc-form-grid-2">
                   <label className="doc-field">
-                    <span>NMC Registration Number <em>*</em></span>
+                    <span>NMC No. <em>*</em></span>
                     <input
                       name="licenseNumber"
                       required
@@ -418,7 +428,7 @@ export function DoctorDirectoryView({
 
             {/* 04. Specialization / Services */}
             <div className="doc-form-section">
-              <h3 className="doc-section-heading">04. Specialization / Services</h3>
+              <h3 className="doc-section-heading">04. Specialization &amp; Services</h3>
               <label className="doc-field">
                 <textarea
                   name="services"
@@ -475,19 +485,10 @@ export function DoctorDirectoryView({
               <div className="doc-form-grid-2" style={{ marginTop: "12px" }}>
                 <fieldset className="doc-branch-fieldset">
                   <legend>Clinic Branch</legend>
-                  <div className="doc-branch-checks">
-                    {branches.map((item) => (
-                      <label key={item.id} className="foundation-check">
-                        <input
-                          type="checkbox"
-                          name="branchIds"
-                          value={item.id}
-                          defaultChecked={defaults.branchIds.includes(item.id)}
-                        />
-                        <span>{item.name}</span>
-                      </label>
-                    ))}
-                  </div>
+                  <select name="branchIds" aria-label="Assigned branch" value={branchId} onChange={event => { setBranchId(event.target.value); setLinkedStaffId(""); setAllowBooking(false); }}>
+                    <option value="">Unassigned</option>
+                    {branches.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  </select>
                 </fieldset>
 
                 <label className="doc-field">
@@ -498,7 +499,7 @@ export function DoctorDirectoryView({
                     onChange={(e) => setLinkedStaffId(e.target.value)}
                   >
                     <option value="">No login account linked</option>
-                    {staff.map((item) => (
+                    {staff.filter(item => item.branchId === branchId).map((item) => (
                       <option key={item.id} value={item.id}>
                         {item.name} · {branches.find((b) => b.id === item.branchId)?.name}
                       </option>
@@ -643,8 +644,9 @@ export function DoctorDirectoryView({
               <ProfilePdf
                 title={item.fullName}
                 fields={[
-                  ["Specialty", item.specialty],
-                  ["Qualifications", item.qualifications],
+                  ["Designation", item.specialty],
+                  ["Graduation", item.qualifications],
+                  ["Post Graduation", item.postGraduation],
                   ["Experience", item.experience],
                   ["Registration", item.licenseNumber],
                   ["Branches", item.branchNames.join(", ")],
@@ -696,12 +698,12 @@ export function DoctorDirectoryView({
                 >
                   <Stethoscope size={14} /> Chairside Care
                 </Link>
-                <Link
-                  href={`/app/live-appointments?doctor=${encodeURIComponent(item.fullName)}`}
+                {item.staffProfileId && item.branchIds[0] && item.appointmentEligible && <Link
+                  href={`/app/live-appointments?branchId=${encodeURIComponent(item.branchIds[0])}&doctorId=${encodeURIComponent(item.staffProfileId)}#appointment-booking-form`}
                   className="doc-action-btn secondary"
                 >
-                  <CalendarPlus size={14} /> Schedule
-                </Link>
+                  <CalendarPlus size={14} /> Book Appointment
+                </Link>}
               </div>
             </article>
           ))}

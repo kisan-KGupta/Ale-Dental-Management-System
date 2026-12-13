@@ -1,6 +1,56 @@
 # Ale Dental — project brain
 
-Last updated: 2026-12-10 (Asia/Kathmandu)
+Last updated: 2026-12-13 (Asia/Kathmandu)
+
+## 13 December 2026 automatic VPS releases
+
+Production uses `/var/www/ale-dental`, `compose.prod.yaml` and `feat/antigravity-erp-ui-completion`. The public GitHub repository has Actions enabled. The push workflow in `.github/workflows/ale-vps.yml` checks the commit with read-only repository permissions. The VPS timer polls for the successful workflow on the exact branch tip every 90 seconds. Install once with `sudo bash deploy/install-auto-deploy.sh` after the files are pushed and available in the production checkout. See `docs/VPS_DEPLOYMENT.md` for prerequisites, manual database review, backup paths, retry and pause commands.
+
+The deployer builds from a Git archive, checks migration status and the configured owner, takes a database and file backup, and switches the app container alone. It verifies the public booking API before advancing the checkout. A failed switch attempts to restore the previous app image. Automatic migration, reseeding and database restore are excluded. The installer syntax and ten simulated deployment tests passed locally. No GitHub push, VPS installation, Docker restart or live rollback was performed in this session.
+
+The isolated build initially logged Better Auth default-secret errors during page collection. The Docker builder now supplies an ephemeral random secret for that step. The runtime still needs the stable server secret. The repeated local production build completed successfully. The app check passed with 69 tests and 59 lint warnings. GitHub Actions will also build the Docker image on the configured push.
+
+## 13 December 2026 sign-in, branch booking and patient visibility
+
+Staff must verify their password and authenticator before ERP access. First setup includes a QR code on the web, a manual key and recovery codes. The Expo patient flow supports barcode or card ID with registered-phone verification, plus optional authenticator enrollment from a fresh single-profile SMS session. An enrolled profile requires an app code or one-use recovery code and cannot be opened through family switching or an older SMS session. Preserve the authentication secrets across deployments.
+
+The seven requested doctors were reconciled on local PostgreSQL using the roster-only seed. Three are assigned to ALE-PAL-01 and four to ALE-BTL-02. Each still needs their verified email invitation. Owner access is pinned to ALE_OWNER_USER_ID. At first inspection there was no matching local account for the supplied owner email. The read-only `prisma/resolve-owner.ts` checks an existing Super Admin account in the target environment. See `docs/VPS_DEPLOYMENT.md` before rollout.
+
+The directory supports designation, graduation, post graduation, NMC number and specialization/services. Public profiles show a portrait or initials beside the details and a direct booking link. The home page uses a compact CEREC card and the requested footer text is removed. Booking on web and Expo filters services and records the selected dentist. Reception confirms that same dentist, and pending requests appear in the selected doctor's workspace. Doctor dashboards select only authorized branch profiles.
+
+The old patient lookup filtered a limited page in the browser. The directory now pages and searches server-side, distinguishes inactive records, and lets the owner restore them. Demographic PATCH requests preserve an omitted phone. The read-only `scripts/check-patient-visibility.sql` reported 2,632 active patients locally, zero inactive, zero without an open branch, and 39 without a phone. The total and active counts were unchanged after applying only the additive 20261213 migration and roster. The older inventory and synthetic branch retirement migrations remain pending locally. Three patients belong only to test branches B1/B2. Check those registrations before any branch retirement. Production data and backup history were not accessed.
+
+Verification used synthetic PostgreSQL accounts and records. Tests covered staff setup, pre-verification denial, recovery, branch isolation, card login, single-use recovery, session invalidation, owner restore, search beyond 100 newer registrations, phone preservation, routing a request to one dentist, and rejecting a different dentist at confirmation. Chrome checked the homepage and profile at 390 and 1400 pixels, filtered service choices, and completed staff enrollment through dashboard reload and authenticated API access. Root and mobile type checks, 69 unit tests and two focused integration tests passed. Android and iOS Expo exports were checked locally. Physical device scanning, carrier delivery, live owner binding and VPS deployment remain unverified.
+
+## 11 December 2026 patient card login and doctor branch access
+
+The Expo patient sign-in screen accepts printed Code 128 patient stickers, digital card QR codes and manual ID entry. All three require a code sent to the registered phone. Production releases use the clinic HTTPS API. The server stores short-lived challenges in PostgreSQL, limits retries, consumes codes once and uses Sparrow SMS in live mode.
+
+The confirmed roster has three doctors at Hulak Chowk (`ALE-PAL-01`) and four at Bhupu Sainik (`ALE-BTL-02`). The roster update retires obsolete generated profiles while retaining their historical IDs. Amit can invite a doctor from the existing staff profile and share a 30-minute setup link. The doctor chooses their own password. Set `ALE_OWNER_USER_ID` to Amit's verified Super Admin user ID before upgrading. Previous central accounts require an assigned branch role. Existing installations can apply only the roster with `npx prisma db seed -- --doctor-roster-only`.
+
+Local checks used disposable native PostgreSQL and synthetic credentials. They exercised web-cookie and mobile-bearer sign-in, branch denial, roster reconciliation, card ID and QR lookup, single-use codes, patient dashboard access, deactivation and a mocked live SMS gateway. Deployment, physical camera scans and carrier delivery still require clinic verification.
+
+All 69 unit tests passed, along with the two focused database regressions. ERP and mobile TypeScript checks passed. Expo exported Android and iOS release bundles. The mobile dependency installer reported seven moderate audit findings.
+
+## 10 December 2026 Mobile App (Android Play Store + iOS) & Patient OTP/Card ID Auth
+
+- **Expo React Native App (`mobile/`):**
+  - Scaffolded Expo SDK 58 + TypeScript + Expo Router app in `mobile/` targeting both Google Play Store (`np.com.aledental.app`) and iOS, styled with the Stitch design reference and Ale Dental Deep Navy (`#162456` / `#24358B`) + Warm Orange (`#F58220`) palette.
+  - **Sign-In (`mobile/app/sign-in.tsx`):** Supports Patient login via **Mobile Number (`+977`)** or **Card ID (`P-00123`)** with 6-digit OTP verification, family profile picker for shared phone numbers, Guest Appointment Booking, and Doctor/Staff email+password login.
+  - **Patient Mode (`mobile/app/(patient)/`, `book.tsx`, `notifications.tsx`):**
+    - `Home`: Greeting, branch badge, `EN | नेपाली` language toggle, Notification Bell with unread badge, Book Appointment CTA, Upcoming Visit & Follow-Up card, Clinic Notices, and Branches.
+    - `My Card`: Deep Navy digital patient health card with SVG QR code (`qrcode` + `react-native-svg`) for reception check-in.
+    - `Records`: 4 filter pills (`Follow-Ups`, `Prescriptions` with OPD card photo preview, `Lab Reports`, `Bills`).
+    - `Profile`: Family profile switcher, `EN | नेपाली` setting, and Sign Out.
+    - `Book Appointment` & `Notifications Inbox`: 4-step public booking request and categorized notification list (`Follow-Up Reminder`, `Appointment Reminder`, `Lab Report Ready`, `Prescription Ready`, `Bill Receipt`).
+  - **Doctor & Staff Mode (`mobile/app/(staff)/`):**
+    - `Queue`: Today's branch queue with 1-tap `Confirm Chairside Visit` (`/api/visits`).
+    - `Card Photo`: Camera/gallery OPD prescription card capture and submission (`/api/prescriptions/dispense`).
+    - `Follow-Ups`: Due follow-ups list and quick `Send Notification` (`SMS`, `WHATSAPP`, `EMAIL`) via `/api/patient-notifications`.
+- **Backend Mobile Auth & APIs (`src/server/auth/auth.ts`, `src/server/mobile/`, `src/app/api/mobile/`):**
+  - Enabled Better Auth `bearer()` plugin in `src/server/auth/auth.ts` so staff/doctor mobile sessions work with `Authorization: Bearer <token>`.
+  - Added HMAC-signed Patient OTP & session tokens (`src/server/mobile/patient-auth.ts`, `patient-auth-utils.ts`) supporting phone or Card ID (`patientNumber` / `qrToken`) lookup, plus `/api/mobile/auth/*`, `/api/mobile/patient/*`, and `/api/mobile/staff/overview`.
+  - **Verification:** `npm run typecheck` (0 errors), `npm test` (68/68 tests including `tests/mobile-auth.test.ts`), and `cd mobile && npx tsc --noEmit` (0 errors) passed.
 
 ## 10 December 2026 Embeddable Public Booking Route (`/embed/book`)
 

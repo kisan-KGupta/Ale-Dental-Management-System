@@ -2,6 +2,50 @@
 
 This guide covers deploying Ale Dental on an Ubuntu/Debian Linux VPS using either **Docker Compose** (recommended) or **Node.js + PM2**, fronted by **Nginx + Let's Encrypt SSL**.
 
+## Automatic updates on the existing Docker VPS
+
+Push to `feat/antigravity-erp-ui-completion`. The [VPS checks workflow](https://github.com/kisan-KGupta/Ale-Dental-Management-System/actions/workflows/ale-vps.yml) runs tests and builds the web application. The VPS polls the public GitHub repository every 90 seconds and deploys only a successful push for the current branch tip. A green workflow means the checks passed. The server journal records deployment and rollback results. Expo app store releases are separate.
+
+### One-time setup
+
+Use the existing checkout and Docker Compose project on Ubuntu or Debian with systemd, Python 3.9+, Git, tar and the Docker Compose plugin. Ensure the repository owner can fetch from GitHub and use Docker without interactive prompts. Restrict write access to this branch to trusted maintainers. A push to this branch can run application code on the production server.
+
+After pushing the workflow and deployment files, run these commands on the VPS. Check that the current branch matches the one above and review any local changes first. Preserve the production `.env`, `private/`, and runtime JSON data.
+
+```bash
+cd /var/www/ale-dental
+git status --short --branch
+git pull --ff-only origin feat/antigravity-erp-ui-completion
+sudo bash deploy/install-auto-deploy.sh
+sudo journalctl -u ale-dental-deploy.service -f
+```
+
+Press Ctrl+C to exit the log viewer. The timer stays enabled after logout and reboot. Re-run the installer when the installed release script or systemd units change. No VPS SSH key or database password belongs in GitHub. A private repository would need a new authenticated workflow-status lookup.
+
+### Release behaviour
+
+- The VPS builds from a Git archive of the checked commit. The old app stays up during the build. Changes to Compose or tracked runtime data require manual review. A new push supersedes an older build before switchover.
+- The candidate image runs `prisma migrate status` and checks the configured Super Admin ID. Missing owner configuration or unapplied migrations block release. For the December upgrade, follow the login and patient visibility instructions below first. To review a pending migration in the candidate image use `sudo docker compose -f compose.prod.yaml -f /var/lib/ale-dental-deploy/image.yaml run --rm --no-deps -T app npx prisma migrate status`. Verify that the override selects `ale-dental-release:candidate`. After a verified backup and migration review, run the same command with `deploy` in place of `status`. The service never seeds, resets, migrates or restores your database.
+- Before replacing the app, the service saves a PostgreSQL dump and archives `private/` and `src/data/`. It checks that the archives can be listed and keeps seven snapshots in `/var/lib/ale-dental-deploy/backups/`. Protect this directory as patient data. Keep independent off-server backups and test restores. Monitor free disk space and Docker build cache.
+- Compose replaces only the app container. A short interruption is possible. The service checks the booking API on port 3000, then fast-forwards the VPS checkout. A failed switch or health check triggers a restart of the previous image. Database changes are never rolled back automatically.
+
+### Check status or retry a failed release
+
+```bash
+sudo systemctl status ale-dental-deploy.timer
+sudo journalctl -u ale-dental-deploy.service -n 60 --no-pager
+sudo cat /var/lib/ale-dental-deploy/live
+```
+
+The live file is created after the first successful release. A failed VPS rollout is held until a newer push. To retry the same commit after fixing the cause, first ensure the deployment service is idle.
+
+```bash
+sudo truncate -s 0 /var/lib/ale-dental-deploy/blocked
+sudo systemctl start ale-dental-deploy.service
+```
+
+To pause automatic deployments, run `sudo systemctl disable --now ale-dental-deploy.timer`. Let any in-progress release finish. Resume with `sudo systemctl enable --now ale-dental-deploy.timer`.
+
 ## Files included in this repository
 
 | File | Purpose |
@@ -43,6 +87,20 @@ In `.env`, set:
 - `DATABASE_URL` (matching `POSTGRES_USER`, `POSTGRES_PASSWORD`, host `postgres`, port `5432`, db `ale_dental`)
 - `BETTER_AUTH_URL="https://YOUR_DOMAIN"`
 - `BETTER_AUTH_SECRET="<output from openssl rand -base64 32>"`
+- Set `ALE_OWNER_USER_ID` to the existing database user ID for Amit Kurmi. Verify his account email and Super Admin role before restarting the server. Without this setting, all-branch access is closed. Assign previous central assistants an appropriate branch role in **Manage staff**.
+- For patient sign-in, set `SPARROW_SMS_TOKEN` on the server. Enable SMS, set the approved sender ID and select **LIVE** in notification settings. The Expo release defaults to `https://aledental.com.np`.
+
+### December login, booking and patient visibility update
+
+1. Back up PostgreSQL and the persistent clinic files. Run `scripts/check-patient-visibility.sql` in a read-only database session before and after the upgrade. Compare the totals with an independently restored backup. Review any registrations exclusive to the B1 or B2 test branches before applying `20261204_retire_synthetic_branches`. Retiring a branch can hide its patients from branch searches.
+2. In the new application image, run `npx tsx prisma/resolve-owner.ts <confirmed-owner-email>` with the actual email in place of the placeholder. This checks for a unique active Super Admin with a password and prints the stable ID setting. Verify the identity and set `ALE_OWNER_USER_ID` on the server before switching traffic. A missing or mismatched account needs review by the clinic owner.
+3. Review pending migrations with `npx prisma migrate status`. Apply reviewed migrations with `npx prisma migrate deploy` before using the new application. The required schema is `20261213_staff_patient_authenticator_booking`. Preserve `BETTER_AUTH_SECRET` and any separate `MOBILE_AUTH_SECRET` across releases. Changing these keys can make enrolled authenticators unusable.
+4. For an existing installation, run `npx prisma db seed -- --doctor-roster-only` once. This reconciles the generated dentist copies while retaining historical appointments. New installations get the roster from the foundation seed. Confirm three dentists at ALE-PAL-01 and four at ALE-BTL-02. In Manage staff, link each dentist to their own verified email and share their private password setup link.
+5. Expect existing staff sessions to require a new login. Have each staff member add the QR code or manual key to an authenticator and store recovery codes privately. Patients can opt in from Profile immediately after verifying their own card by SMS. Enrolled patients must use their card ID and an app code or a recovery code. Family switching and SMS cannot open that profile. Check a real device and SMS delivery before inviting patients to enroll.
+
+For Compose commands inside the running application, prefix `npx` commands with `docker compose -f compose.prod.yaml exec app`.
+
+In **Manage staff**, open a roster doctor and select **Invite doctor to sign in**. Enter the doctor's verified email and share the single-use setup link privately. The doctor sets their password and uses the same account on the web and in the mobile app.
 
 Ensure persistent directories exist:
 ```bash

@@ -4,10 +4,10 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { prisma } from "../../src/server/db/prisma";
 import { listDoctorDirectory, updateDoctorDirectory } from "../../src/server/staff/doctor-directory";
-import { suppliedDoctors } from "../../prisma/client-foundation-seed";
+import { suppliedDoctors, rosterBranch } from "../../prisma/client-foundation-seed";
 import type { AccessContext } from "../../src/server/access/access";
 
-test("supplied doctors remain unassigned, unlinked and unavailable until central staff confirm them", async () => {
+test("confirmed clinic rosters and owner-managed doctor assignments remain branch scoped", async () => {
   const head = await prisma.branch.findUniqueOrThrow({ where: { code: "ALE-BTL-01" } });
   const palpa = await prisma.branch.findUniqueOrThrow({ where: { code: "ALE-PAL-01" } });
   const adminUser = await prisma.user.findFirstOrThrow({ where: { role: { code: "SUPER_ADMIN" }, active: true } });
@@ -25,20 +25,22 @@ test("supplied doctors remain unassigned, unlinked and unavailable until central
     const butwalTwo = await prisma.branch.findUniqueOrThrow({ where: { code: "ALE-BTL-02" } });
     assert.equal(await prisma.pendingClinicIdentity.count({ where: { name: "Bhupu Sainik Dental Pvt Ltd", branchId: butwalTwo.id } }), 1);
     assert.equal(head.branchHeadName, "Manoj Ale");
-    assert.equal((await listDoctorDirectory(scoped)).length, 0);
-    const input = { id: doctor.id, fullName: doctor.fullName, specialty: "", qualifications: "", licenseNumber: "", contact: "", active: true, consultationAvailable: false, appointmentEligible: false, staffProfileId: null, branchIds: [head.id, palpa.id], expectedUpdatedAt: doctor.updatedAt.toISOString() };
+    assert.deepEqual((await listDoctorDirectory({ ...scoped, branchId: butwalTwo.id })).map(d => d.fullName).sort(), Object.keys(rosterBranch).filter(name => rosterBranch[name] === butwalTwo.code).sort());
+    assert.deepEqual((await listDoctorDirectory(scoped)).map(d => d.fullName).sort(), Object.keys(rosterBranch).filter(name => rosterBranch[name] === palpa.code).sort());
+    const input = { id: doctor.id, fullName: doctor.fullName, specialty: "", qualifications: "", licenseNumber: "", contact: "", active: true, consultationAvailable: false, appointmentEligible: false, staffProfileId: null, branchIds: [palpa.id], expectedUpdatedAt: doctor.updatedAt.toISOString() };
     await assert.rejects(() => updateDoctorDirectory(scoped, input));
     await assert.rejects(() => updateDoctorDirectory(access, { ...input, appointmentEligible: true }));
     const initialUserCount = await prisma.user.count({ where: { name: doctor.fullName } });
     await updateDoctorDirectory(access, input);
     const visible = await listDoctorDirectory(scoped);
-    assert.equal(visible.length, 1); assert.equal(visible[0].fullName, doctor.fullName);
-    assert.deepEqual(new Set(visible[0].branchIds), new Set([head.id, palpa.id]));
-    assert.equal(visible[0].linkedStaffName, null);
+    const added = visible.find(d => d.fullName === doctor.fullName)!;
+    assert.ok(added);
+    assert.deepEqual(new Set(added.branchIds), new Set([palpa.id]));
+    assert.equal(added.linkedStaffName, null);
     assert.equal(await prisma.user.count({ where: { name: doctor.fullName } }), initialUserCount);
     const role = await prisma.role.findUniqueOrThrow({ where: { code: "DENTIST" } });
-    await prisma.user.create({ data: { id: syntheticDentistId, name: "Synthetic directory link dentist", email: `${syntheticDentistId}@example.invalid`, roleId: role.id, branchId: head.id } });
-    await prisma.staffProfile.create({ data: { userId: syntheticDentistId, branchId: head.id, designation: "Dentist" } });
+    await prisma.user.create({ data: { id: syntheticDentistId, name: "Synthetic directory link dentist", email: `${syntheticDentistId}@example.invalid`, roleId: role.id, branchId: palpa.id } });
+    await prisma.staffProfile.create({ data: { userId: syntheticDentistId, branchId: palpa.id, designation: "Dentist" } });
     const linked = await prisma.staffProfile.findUniqueOrThrow({ where: { userId: syntheticDentistId } });
     const changed = await prisma.doctorDirectory.findUniqueOrThrow({ where: { id: doctor.id } });
     await updateDoctorDirectory(access, { ...input, expectedUpdatedAt: changed.updatedAt.toISOString(), consultationAvailable: true, appointmentEligible: true, staffProfileId: linked.id });

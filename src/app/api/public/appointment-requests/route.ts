@@ -1,8 +1,14 @@
 import { boundedBody } from "@/server/http/bounded-body";
-import { publicRequestSchema, submitPublicRequest } from "@/server/scheduling/appointment-requests";
+import { publicBookingOptions, publicRequestSchema, submitPublicRequest } from "@/server/scheduling/appointment-requests";
 import { errorResponse } from "@/server/http/errors";
 
 export const runtime = "nodejs";
+
+export async function GET() {
+  try {
+    return Response.json(await publicBookingOptions(), { headers: { "Cache-Control": "no-store" } });
+  } catch (error) { return errorResponse(error); }
+}
 
 export async function POST(request: Request) {
   try {

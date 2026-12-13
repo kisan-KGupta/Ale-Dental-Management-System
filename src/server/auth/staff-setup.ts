@@ -39,6 +39,7 @@ export async function reissueStaffSetup(access: AccessContext, email: string) {
   });
   if (
     !staff?.active || staff.accounts.length ||
+    (staff.role.code === "DENTIST" && (!access.isCentral || staff.email.endsWith("@aledental.invalid"))) ||
     (!access.isCentral &&
       (staff.branchId !== access.branchId || staff.role.scope !== "BRANCH"))
   ) {
@@ -49,7 +50,7 @@ export async function reissueStaffSetup(access: AccessContext, email: string) {
     await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${staff.id} FOR UPDATE`;
     const current = await tx.user.findUnique({ where: { id: staff.id }, include: { role: true, branch: true, accounts: { select: { id: true } } } });
     if (!current?.active || !current.role.active || current.branch?.active === false || current.accounts.length ||
-      (!access.isCentral && (current.branchId !== access.branchId || current.role.scope !== "BRANCH"))) {
+      (!access.isCentral && (current.branchId !== access.branchId || current.role.scope !== "BRANCH" || current.role.code === "DENTIST"))) {
       throw new StaffSetupError("No pending staff account was found for this email.");
     }
     await tx.staffSetupToken.deleteMany({ where: { userId: staff.id } });
@@ -76,10 +77,9 @@ export async function reissueStaffSetup(access: AccessContext, email: string) {
 export async function createStaff(access: AccessContext, input: CreateStaffInput) {
   const role = await prisma.role.findUnique({ where: { code: input.roleCode }, include: { permissions: { include: { permission: true } } } });
   if (!role?.active) throw new StaffSetupError("Choose an active role.");
+  if (role.scope === "CENTRAL") throw new StaffSetupError("Choose a branch role for this account.");
+  if (role.code === "DENTIST" && !access.isCentral) throw new AccessError(403, "Only the clinic owner can invite doctors.");
   if (role.code === "CASHIER") throw new StaffSetupError("Use Receptionist for new reception and billing accounts.");
-  if (role.scope === "CENTRAL" && input.branchId) {
-    throw new StaffSetupError("Central staff cannot have a branch assignment.");
-  }
   if (role.scope === "BRANCH" && !input.branchId) {
     throw new StaffSetupError("Choose a branch for this role.");
   }
@@ -103,6 +103,31 @@ export async function createStaff(access: AccessContext, input: CreateStaffInput
   const id = randomUUID();
   try {
     const staff = await prisma.$transaction(async (tx) => {
+      const setup = { tokenHash: hashToken(token), expiresAt: new Date(Date.now() + 30 * 60 * 1000) };
+      // Give the existing roster profile a personal login, retaining appointment history.
+      const directory = role.code === "DENTIST" ? await tx.doctorDirectory.findUnique({
+        where: { fullName: input.name },
+        include: { branches: true, staffProfile: { include: { user: true } } },
+      }) : null;
+      if (directory?.branches.length && !directory.branches.some(b => b.branchId === branch?.id)) {
+        throw new StaffSetupError("Choose the doctor's assigned clinic.");
+      }
+      const linked = directory?.staffProfile;
+      if (linked) {
+        if (linked.branchId !== branch?.id || !linked.active || !linked.user.active ||
+            !linked.user.email.endsWith("@aledental.invalid") || linked.user.roleId !== role.id) {
+          throw new StaffSetupError("Review the existing dentist account in the doctor directory.", 409);
+        }
+        const claimed = await tx.user.updateMany({ where: { id: linked.userId,
+          email: linked.user.email, accounts: { none: {} }, active: true },
+          data: { email: input.email, phone: input.phone || null } });
+        if (!claimed.count) throw new StaffSetupError("This doctor already has a sign-in account.", 409);
+        await tx.staffSetupToken.deleteMany({ where: { userId: linked.userId } });
+        await tx.staffSetupToken.create({ data: { userId: linked.userId, ...setup } });
+        await tx.auditEvent.create({ data: { actorId: access.userId, branchId: linked.branchId,
+          action: "staff.invited", subject: "user", subjectId: linked.userId } });
+        return { id: linked.userId, name: input.name, email: input.email };
+      }
       const user = await tx.user.create({
         data: {
           id,
@@ -112,18 +137,17 @@ export async function createStaff(access: AccessContext, input: CreateStaffInput
           isTraining: input.isTraining ?? false,
           roleId: role.id,
           branchId: branch?.id ?? null,
-          homeBranchId: role.scope === "CENTRAL" ? (await tx.branch.findFirst({ where: { isHead: true, active: true }, select: { id: true } }))?.id : null,
-          setupTokens: {
-            create: {
-              tokenHash: hashToken(token),
-              expiresAt: new Date(Date.now() + 30 * 60 * 1000),
-            },
-          },
+          setupTokens: { create: setup },
         },
         select: { id: true, name: true, email: true },
       });
       if (branch && role.code === "DENTIST") {
-        await tx.staffProfile.create({ data: { userId: user.id, branchId: branch.id, designation: role.name } });
+        const profile = await tx.staffProfile.create({ data: { userId: user.id, branchId: branch.id, designation: role.name } });
+        if (directory) {
+          await tx.doctorDirectory.update({ where: { id: directory.id }, data: { staffProfileId: profile.id } });
+          await tx.doctorAffiliation.upsert({ where: { doctorId_branchId: { doctorId: directory.id, branchId: branch.id } },
+            update: {}, create: { doctorId: directory.id, branchId: branch.id } });
+        }
       }
       await tx.auditEvent.create({
         data: {

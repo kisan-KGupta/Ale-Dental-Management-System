@@ -44,7 +44,9 @@ export default async function BookPage({
           </div>
         </div>
         <BookingForm
-          key={`${branch}-${service}`}
+          key={`${branch}-${service}-${data.doctor}`}
+          initialDoctor={data.doctor}
+          unavailableDoctor={data.unavailableDoctor}
           initialBranch={branch}
           initialService={service}
           today={nepalToday()}

@@ -39,17 +39,21 @@ export default async function PublicDoctorDetailPage({
         fullName: true,
         specialty: true,
         qualifications: true,
+        postGraduation: true,
+        appointmentEligible: true,
+        consultationAvailable: true,
+        staffProfile: { select: { active: true, branchId: true, user: { select: { active: true } } } },
         licenseNumber: true,
         branches: {
           where: { branch: publicBranch },
-          select: { branch: { select: { name: true } } },
+          select: { branchId: true, branch: { select: { name: true } } },
         },
       },
     }),
     readOperations(),
   ]);
 
-  if (!row) notFound();
+  if (!row?.branches.length) notFound();
 
   const profile = store.doctorPortfolios[row.id];
   if (profile?.showOnWebsite === false) notFound();
@@ -59,6 +63,9 @@ export default async function PublicDoctorDetailPage({
     name: row.fullName,
     specialty: row.specialty,
     qualifications: row.qualifications,
+    postGraduation: row.postGraduation,
+    bookable: Boolean(row.appointmentEligible && row.consultationAvailable && row.staffProfile?.active &&
+      row.staffProfile.user.active && row.branches.some(b => b.branchId === row.staffProfile?.branchId)),
     licenseNumber: row.licenseNumber,
     branches: row.branches.map((item) => item.branch.name),
     description: profile?.description ?? "",

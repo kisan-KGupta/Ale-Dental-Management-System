@@ -12,6 +12,7 @@ type DirectoryDoctor = {
   fullName: string;
   specialty: string | null;
   qualifications: string | null;
+  postGraduation: string | null;
   licenseNumber: string | null;
   contact: string | null;
   active: boolean;

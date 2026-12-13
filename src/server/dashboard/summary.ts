@@ -1,3 +1,4 @@
+import { pendingDoctorRequests } from "@/server/scheduling/doctor-requests";
 import { z } from "zod";
 import type { AccessContext } from "@/server/access/access";
 import { AccessError } from "@/server/access/access";
@@ -118,7 +119,8 @@ export async function dashboardSummary(
     where: {
       active: true,
       user: { active: true, role: { code: "DENTIST", active: true } },
-      ...(branchId ? { branchId } : {}),
+      ...branchScope,
+      ...(access.roleCode === "DENTIST" ? { userId: access.userId } : {}),
     },
     select: {
       id: true,
@@ -132,35 +134,17 @@ export async function dashboardSummary(
     orderBy: { user: { name: "asc" } },
   });
 
-  const currentDoctorProfile = await prisma.staffProfile.findFirst({
-    where: {
-      userId: access.userId,
-      active: true,
-      user: { active: true, role: { code: "DENTIST", active: true } },
-    },
-    select: {
-      id: true,
-      designation: true,
-      specialty: true,
-      licenseNumber: true,
-      branchId: true,
-      branch: { select: { name: true } },
-      user: { select: { id: true, name: true } },
-    },
-  });
+  const currentDoctorProfile = staffDoctors.find(d => d.user.id === access.userId);
+  const targetDoctorProfile = input.doctorId
+    ? staffDoctors.find(d => d.id === input.doctorId)
+    : currentDoctorProfile ?? staffDoctors[0];
+  const targetDoctorId = targetDoctorProfile?.id;
 
-  const targetDoctorId =
-    input.doctorId ?? currentDoctorProfile?.id ?? staffDoctors[0]?.id ?? null;
-
-  const targetDoctorProfile = targetDoctorId
-    ? staffDoctors.find((d) => d.id === targetDoctorId) ?? currentDoctorProfile
-    : null;
-
-  const [doctorAppointments, doctorWalkIns, doctorOpenLab, doctorPrescriptions] =
+  const [doctorAppointments, doctorWalkIns, doctorOpenLab, doctorPrescriptions, pendingRequests] =
     targetDoctorId
       ? await Promise.all([
           prisma.appointment.findMany({
-            where: { doctorId: targetDoctorId, date },
+            where: { ...branchScope, doctorId: targetDoctorId, date },
             select: {
               id: true,
               status: true,
@@ -197,6 +181,7 @@ export async function dashboardSummary(
           }),
           prisma.visit.findMany({
             where: {
+              ...branchScope,
               doctorId: targetDoctorId,
               visitDate: date,
               appointmentId: null,
@@ -229,16 +214,18 @@ export async function dashboardSummary(
           access.permissions.has("lab.read")
             ? prisma.labOrder.count({
                 where: {
+                  ...branchScope,
                   referringDoctorId: targetDoctorId,
                   status: { notIn: ["RELEASED", "CANCELLED"] },
                 },
               })
             : Promise.resolve(0),
           prisma.prescription.count({
-            where: { doctorId: targetDoctorId, date },
+            where: { ...branchScope, doctorId: targetDoctorId, date },
           }),
+          pendingDoctorRequests({ ...access, branchId: branchId ?? null }, targetDoctorId),
         ])
-      : [[], [], 0, 0];
+      : [[], [], 0, 0, []];
 
   const doctorQueue = [
     ...doctorAppointments.map((apt) => ({
@@ -347,7 +334,7 @@ export async function dashboardSummary(
     activityTrend,
     staffList,
     doctorDashboard: targetDoctorProfile ? {
-      selectedDoctorId: targetDoctorId,
+      selectedDoctorId: targetDoctorProfile.id,
       doctors: staffDoctors.map((d) => ({
         id: d.id,
         name: d.user.name,
@@ -366,6 +353,7 @@ export async function dashboardSummary(
         branchName: targetDoctorProfile.branch.name,
       },
       queue: doctorQueue,
+      pendingRequests,
       stats: {
         waitingCount,
         inChairCount,

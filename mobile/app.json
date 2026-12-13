@@ -1,0 +1,48 @@
+{
+  "expo": {
+    "name": "Ale Dental",
+    "slug": "ale-dental",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/ale-dental-logo.jpg",
+    "scheme": "aledental",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "np.com.aledental.app"
+    },
+    "android": {
+      "package": "np.com.aledental.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#162456",
+        "foregroundImage": "./assets/images/ale-dental-logo.jpg"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static",
+      "favicon": "./assets/images/ale-dental-logo.jpg"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      ["expo-camera", {
+        "cameraPermission": "Allow Ale Dental to scan your patient card.",
+        "recordAudioAndroid": false,
+        "microphonePermission": false
+      }],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/ale-dental-logo.jpg",
+          "resizeMode": "contain",
+          "backgroundColor": "#162456"
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

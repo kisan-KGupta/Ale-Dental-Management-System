@@ -10,9 +10,10 @@ RUN npm ci
 FROM base AS builder
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-# Dummy DATABASE_URL only for `prisma generate` during image build
+# Page collection initializes auth. Keep temporary values in the builder only.
 ENV DATABASE_URL="postgresql://build:build@127.0.0.1:5432/ale_dental?schema=public"
-RUN npm run build
+RUN BETTER_AUTH_SECRET="$(node -p 'require("node:crypto").randomBytes(32).toString("hex")')" \
+    BETTER_AUTH_URL=http://localhost:3000 npm run build
 
 FROM base AS runner
 ENV NODE_ENV=production

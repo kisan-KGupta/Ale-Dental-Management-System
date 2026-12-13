@@ -1,5 +1,6 @@
 import { auth } from "@/server/auth/auth";
 import { prisma } from "@/server/db/prisma";
+import { staffBranchScope } from "./staff-scope";
 import { AccessError, type AccessContext } from "@/data/contracts/access";
 
 export { AccessError, type AccessContext };
@@ -11,6 +12,10 @@ export async function requireAccess(
 ): Promise<AccessContext> {
   const session = await auth.api.getSession({ headers: requestHeaders });
   if (!session) throw new AccessError(401, "Sign in is required.");
+
+  if (!session.session.verifiedFactor || !session.user.twoFactorEnabled) {
+    throw new AccessError(401, "Complete authenticator verification to access the clinic.");
+  }
 
   // Always read role, active state, and branch from the database. Neither a
   // client-supplied branch nor a cached session claim is an access boundary.
@@ -35,20 +40,10 @@ export async function requireAccess(
     throw new AccessError(403, "This action is not permitted.");
   }
 
-  const isCentral = user.role.scope === "CENTRAL";
-  if (
-    !isCentral &&
-    (!user.branchId ||
-      (requestedBranchId && requestedBranchId !== user.branchId))
-  ) {
-    throw new AccessError(403, "This branch is outside your access.");
-  }
-
   return {
     userId: user.id,
     roleCode: user.role.code,
-    branchId: isCentral ? (requestedBranchId ?? null) : user.branchId,
-    isCentral,
+    ...staffBranchScope(user, requestedBranchId),
     permissions,
   };
 }

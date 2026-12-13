@@ -29,7 +29,7 @@
     "legacy": "node legacy/server.mjs"
   },
   "dependencies": {
-    "@prisma/adapter-pg": "7.10.0",
+    "@better-auth/utils": "0.5.1",    "@prisma/adapter-pg": "7.10.0",
     "@prisma/client": "7.10.0",
     "better-auth": "1.7.29",
     "dotenv": "18.0.4",

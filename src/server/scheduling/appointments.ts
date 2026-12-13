@@ -258,6 +258,7 @@ export async function createAppointment(access: AccessContext, input: CreateInpu
         const request = await tx.appointmentRequest.findUnique({ where: { id: input.requestId } });
         if (!request) throw new SchedulingError("Request not found.", 404);
         if (request.branchId !== branchId) throw new AccessError(403, "This request belongs to another branch.");
+        if (request.doctorId && request.doctorId !== input.doctorId) throw new SchedulingError("Confirm the requested dentist or arrange a new request with the patient.");
         if (request.serviceId !== (input.serviceId ?? null)) throw new SchedulingError("Use the requested service, or decline this request and book separately.");
         const reviewed = await tx.appointmentRequest.updateMany({ where: { id: request.id, status: "PENDING" }, data: { status: "CONFIRMED", reviewedAt: new Date() } });
         if (!reviewed.count) throw new SchedulingError("This request has already been reviewed. Refresh the queue.", 409);

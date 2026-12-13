@@ -2,7 +2,7 @@
 
 import { AppointmentRequestInbox } from "./appointment-requests";
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
   Download,
@@ -60,7 +60,7 @@ export function LivePatients({
 }) {
   const router = useRouter();
   const [branchId, setBranchId] = useState(initialBranchId ?? (isCentral ? "" : branches[0]?.id ?? ""));
-  const [registrationBranch, setRegistrationBranch] = useState(branches[0]?.id ?? "");
+  const [registrationBranch, setRegistrationBranch] = useState(initialBranchId || branches[0]?.id || "");
   const [patients, setPatients] = useState<Patient[] | null>(initialPatients);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -116,12 +116,27 @@ export function LivePatients({
   const [transferDefaultTab, setTransferDefaultTab] = useState<"export" | "import">("export");
 
   // Load patient records
-  async function loadPatients(scope = branchId) {
+  const [inactive, setInactive] = useState(false);
+  const [page, setPage] = useState(0);
+  const requestNumber = useRef(0);
+  const directory = patientWorkflowMode === "directory";
+  const registrationLookup = phone.trim().length >= 6 ? phone.trim() : name.trim();
+  const lookup = directory ? search.trim()
+    : patientWorkflowMode === "new" ? registrationLookup : attachSearch.trim();
+  const scanRequest = useRef(0);
+  const offset = directory ? page * 100 : 0;
+  const archived = directory && inactive;
+  const loadPatients = useCallback(async (signal?: AbortSignal) => {
+    const sequence = ++requestNumber.current;
     setLoading(true);
     setError("");
     try {
-      const query = scope ? `?branchId=${encodeURIComponent(scope)}` : "";
+      const query = "?" + new URLSearchParams({
+        ...(branchId ? { branchId } : {}), search: lookup, skip: String(offset), take: "101",
+        inactive: archived ? "1" : "0",
+      });
       const response = await fetch(`/api/patients${query}`, {
+        signal,
         credentials: "same-origin",
         cache: "no-store",
       });
@@ -131,14 +146,21 @@ export function LivePatients({
       }
       if (!response.ok) throw new Error("Patient records could not be loaded.");
       const body = (await response.json()) as { patients: Patient[] };
-      setPatients(body.patients);
+      if (sequence === requestNumber.current) setPatients(body.patients);
     } catch (cause) {
+      if (signal?.aborted || sequence !== requestNumber.current) return;
       setPatients(null);
       setError(cause instanceof Error ? cause.message : "Unable to load patients.");
     } finally {
-      setLoading(false);
+      if (!signal?.aborted && sequence === requestNumber.current) setLoading(false);
     }
-  }
+  }, [branchId, lookup, offset, archived, router]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => void loadPatients(controller.signal), 220);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [loadPatients]);
 
   // Register New Patient Submit
   async function register(event: FormEvent<HTMLFormElement>) {
@@ -346,15 +368,49 @@ export function LivePatients({
     ? (patients ?? []).filter((p) =>
         p.name.toLowerCase().includes(attachQuery) ||
         p.patientNumber.toLowerCase().includes(attachQuery) ||
+        p.registrations.some(reg => reg.registerNumber?.toLowerCase().includes(attachQuery)) ||
         (p.phone && p.phone.includes(attachQuery))
       ).slice(0, 5)
     : [];
 
+  async function selectScannedPatient(value: string) {
+    const attempt = ++scanRequest.current;
+    const q = value.trim();
+    const params = new URLSearchParams({ search: q, ...(branchId ? { branchId } : {}) });
+    try {
+      const response = await fetch("/api/patients?" + params, { cache: "no-store" });
+      if (!response.ok) throw new Error();
+      const { patients: matches } = await response.json() as { patients: Patient[] };
+      if (attempt !== scanRequest.current) return;
+      const exact = matches.filter(p => p.patientNumber.toLowerCase() === q.toLowerCase()
+        || p.registrations.some(reg => reg.registerNumber?.toLowerCase() === q.toLowerCase()));
+      // A shared mobile number cannot uniquely identify a family member.
+      if (exact.length !== 1) return;
+      const patient = exact[0];
+      setSelectedQuickPatient(patient);
+      setAttachNumber(patient.patientNumber);
+      setAttachName(patient.name);
+      setAttachSearch("");
+      setShowAttachDropdown(false);
+    } catch {
+      if (attempt === scanRequest.current) setError("Could not look up this card. Try scanning again.");
+    }
+  }
+
   // Directory visible filtering
-  const visible = (patients ?? []).filter((patient) => {
-    const hay = `${patient.patientNumber} ${patient.name} ${patient.phone ?? ""} ${patient.address ?? ""} ${patient.registrations.map((item) => item.registerNumber ?? "").join(" ")}`.toLowerCase();
-    return hay.includes(search.toLowerCase().trim());
-  });
+  const visible = (patients ?? []).slice(0, 100);
+
+  async function restorePatient(patient: Patient) {
+    if (!confirm("Restore " + patient.patientNumber + " to the active directory?")) return;
+    try {
+      const response = await fetch("/api/patients/" + patient.id, {
+        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ active: true }),
+      });
+      if (!response.ok) throw new Error();
+      setNotice(patient.patientNumber + " restored.");
+      await loadPatients();
+    } catch { setError("Patient could not be restored. Try again."); }
+  }
 
   return (
     <main className="live-patients-page">
@@ -424,7 +480,7 @@ export function LivePatients({
               role="tab"
               aria-selected={patientWorkflowMode === "new"}
               className={`pw-toggle-btn ${patientWorkflowMode === "new" ? "active" : ""}`}
-              onClick={() => setPatientWorkflowMode("new")}
+              onClick={() => { scanRequest.current++; setPatientWorkflowMode("new"); }}
             >
               <div className="pw-toggle-icon-wrap orange">
                 <UserPlus size={18} />
@@ -441,7 +497,7 @@ export function LivePatients({
             role="tab"
             aria-selected={patientWorkflowMode === "directory"}
             className={`pw-toggle-btn ${patientWorkflowMode === "directory" ? "active" : ""}`}
-            onClick={() => setPatientWorkflowMode("directory")}
+            onClick={() => { scanRequest.current++; setPatientWorkflowMode("directory"); }}
           >
             <div className="pw-toggle-icon-wrap green">
               <Users size={18} />
@@ -659,22 +715,14 @@ export function LivePatients({
                 placeholder="Search by Name, Phone, Patient ID, or scan barcode..."
                 value={attachSearch}
                 onChange={(e) => {
+                  scanRequest.current++;
                   setAttachSearch(e.target.value);
                   setShowAttachDropdown(true);
                 }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && attachSearch.trim()) {
-                    const q = attachSearch.trim().toLowerCase();
-                    const exact = (patients ?? []).find(
-                      (p) => p.patientNumber.toLowerCase() === q || (p.phone && p.phone === q)
-                    );
-                    if (exact) {
-                      setSelectedQuickPatient(exact);
-                      setAttachNumber(exact.patientNumber);
-                      setAttachName(exact.name);
-                      setAttachSearch("");
-                      setShowAttachDropdown(false);
-                    }
+                    e.preventDefault();
+                    void selectScannedPatient(attachSearch);
                   }
                 }}
                 onFocus={() => setShowAttachDropdown(true)}
@@ -688,6 +736,7 @@ export function LivePatients({
                       type="button"
                       className="attach-autocomplete-row"
                       onClick={() => {
+                        scanRequest.current++;
                         setSelectedQuickPatient(item);
                         setAttachNumber(item.patientNumber);
                         setAttachName(item.name);
@@ -851,8 +900,12 @@ export function LivePatients({
                       value={branchId}
                       onChange={(event) => {
                         const nextBranch = event.target.value;
+                        scanRequest.current++;
                         setBranchId(nextBranch);
-                        void loadPatients(nextBranch);
+                        if (nextBranch) setRegistrationBranch(nextBranch);
+                        setPatients([]);
+                        setSelectedQuickPatient(null);
+                        setPage(0);
                       }}
                     >
                       <option value="">All branches</option>
@@ -865,6 +918,9 @@ export function LivePatients({
               </div>
             </div>
 
+          {isCentral && <label><input type="checkbox" checked={inactive} onChange={event => {
+            setPatients([]); setPage(0); setInactive(event.target.checked);
+          }} /> Show deactivated patients</label>}
           <div className="directory-search-bar">
             <label htmlFor="directory-search-input" className="sr-only">
               Search patient directory
@@ -874,12 +930,12 @@ export function LivePatients({
               id="directory-search-input"
               aria-label="Search patients by ID, Name, Phone, Address, or Register Number"
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => { setPage(0); setSearch(event.target.value); }}
               placeholder="Search by Patient ID, Name, Phone, Address, or Branch Register Number..."
               className="directory-search-input"
             />
             {search && (
-              <button type="button" onClick={() => setSearch("")} className="search-clear-btn" aria-label="Clear search">
+              <button type="button" onClick={() => { setSearch(""); setPage(0); }} className="search-clear-btn" aria-label="Clear search">
                 <X size={14} />
               </button>
             )}
@@ -948,6 +1004,7 @@ export function LivePatients({
                         {/* ACTIONS (CRUD: PROFILE, EDIT, VISITS, BOOK, DEACTIVATE) */}
                         <td data-label="Actions" style={{ textAlign: "right" }}>
                           <div className="live-patients-row-actions">
+                            {patient.active !== false && <>
                             {/* View Profile */}
                             <Link
                               href={`/app/live-patients/${patient.id}`}
@@ -1016,8 +1073,9 @@ export function LivePatients({
                               <span>Barcode</span>
                             </button>
 
+                            </>}
                             {/* Deactivate (Admins) */}
-                            {canWrite && isCentral && (
+                            {canWrite && isCentral && (patient.active === false ? <button type="button" className="btn-patient-action" onClick={() => void restorePatient(patient)}>Restore</button> : (
                               <button
                                 type="button"
                                 className="btn-patient-action danger"
@@ -1027,7 +1085,7 @@ export function LivePatients({
                               >
                                 <Trash2 size={13} />
                               </button>
-                            )}
+                            ))}
                           </div>
                         </td>
                       </tr>
@@ -1039,7 +1097,11 @@ export function LivePatients({
               <p className="live-patients-empty">No patient records match &ldquo;{search}&rdquo;.</p>
             )
           )}
-          <p className="live-patients-limit">Showing up to 2,000 saved patient identities. Use search for instant filtering.</p>
+          <div className="live-patients-limit">
+            <button type="button" disabled={loading || page === 0} onClick={() => setPage(page - 1)}>Previous</button>
+            {" "}Page {page + 1} · Search covers all matching records{" "}
+            <button type="button" disabled={loading || (patients?.length ?? 0) <= 100} onClick={() => setPage(page + 1)}>Next</button>
+          </div>
         </section>
       )}
       </div>

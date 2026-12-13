@@ -38,7 +38,7 @@ export function HeroSection({ children }: { children: ReactNode }) {
       </svg>
       <div className="hero container">
         {children}
-        <div className="hero-visual hero-cerec-scene">
+        <div className="hero-cerec-scene">
           <div className="hero-cerec-card">
             <div className="hero-cerec-media">
               <Image
@@ -60,30 +60,6 @@ export function HeroSection({ children }: { children: ReactNode }) {
                   <h3 className="hero-cerec-title">Same-Day Ceramic Restorations</h3>
                 </div>
                 <span className="hero-cerec-badge">Single Visit</span>
-              </div>
-
-              <div className="hero-cerec-steps">
-                <div className="cerec-step-item">
-                  <span className="step-num">01</span>
-                  <div className="step-content">
-                    <strong>3D Optical Scan</strong>
-                    <small>High-precision digital impressions without messy trays</small>
-                  </div>
-                </div>
-                <div className="cerec-step-item">
-                  <span className="step-num">02</span>
-                  <div className="step-content">
-                    <strong>CAD/CAM 3D Design</strong>
-                    <small>Custom crown & veneer planning on high-def monitor</small>
-                  </div>
-                </div>
-                <div className="cerec-step-item">
-                  <span className="step-num">03</span>
-                  <div className="step-content">
-                    <strong>Chairside Milling</strong>
-                    <small>Permanent biocompatible ceramic placed in 1 visit</small>
-                  </div>
-                </div>
               </div>
 
               <div className="hero-cerec-footer">

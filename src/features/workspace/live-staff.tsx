@@ -17,8 +17,9 @@ export function LiveStaff({ roles, branches, initialStaff, currentUserId, naviga
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [isTraining, setIsTraining] = useState(false);
-  const [roleCode, setRoleCode] = useState(roles[0]?.code ?? "");
-  const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
+  const branchRoles = roles.filter(role => role.scope === "BRANCH");
+  const [roleCode, setRoleCode] = useState(branchRoles[0]?.code ?? "");
+  const [branchId, setBranchId] = useState(scopeBranchId ?? branches[0]?.id ?? "");
   const [setupPath, setSetupPath] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -147,11 +148,11 @@ export function LiveStaff({ roles, branches, initialStaff, currentUserId, naviga
       <section className="live-patients-card live-patients-register">
         <form onSubmit={submit}>
           <label>Full name<input value={name} onChange={(event) => setName(event.target.value)} required minLength={2} maxLength={80} /></label>
-          <label>Staff email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required /></label>
+          <label>Staff email<input id="staff-invite-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required /></label>
           <label>Phone (optional)<input value={phone} onChange={(event) => setPhone(event.target.value)} maxLength={30} /></label>
           <label><input type="checkbox" checked={isTraining} onChange={(event) => setIsTraining(event.target.checked)} /> Training account for local demonstration</label>
           <label>Role<select value={roleCode} onChange={(event) => setRoleCode(event.target.value)} required>
-            {roles.map((role) => <option key={role.code} value={role.code}>{role.name}</option>)}
+            {branchRoles.map((role) => <option key={role.code} value={role.code}>{role.name}</option>)}
           </select></label>
           {selectedRole?.scope === "BRANCH" && <label>Assigned branch<select value={branchId} onChange={(event) => setBranchId(event.target.value)} required>
             {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
@@ -176,13 +177,20 @@ export function LiveStaff({ roles, branches, initialStaff, currentUserId, naviga
         </div>}
       </section>
       {detail && <section className="live-patients-card live-staff-detail">
+        {detail.staff.role.code === "DENTIST" && detail.staff.active && detail.staff.email.endsWith("@aledental.invalid") && branchRoles.some(role => role.code === "DENTIST") &&
+          <button type="button" className="live-staff-secondary" onClick={() => {
+            setName(detail.staff.name); setRoleCode("DENTIST"); setBranchId(detail.staff.branchId ?? "");
+            setEmail(""); setPhone(detail.staff.phone ?? ""); setIsTraining(false); setSetupPath("");
+            setError(""); setNotice("Enter the doctor's personal email to create a setup link.");
+            document.getElementById("staff-invite-email")?.focus();
+          }}>Invite doctor to sign in</button>}
         <ProfilePdf title={detail.staff.name} fields={[["Role",detail.staff.role.name],["Branch",detail.staff.branchName],["Email",detail.staff.email],["Phone",detail.staff.phone],["Designation",detail.staff.profile?.designation],["Specialty",detail.staff.profile?.specialty],["License",detail.staff.profile?.licenseNumber],["Status",detail.staff.active ? "Active" : "Inactive"]]} />
         <h2>{detail.staff.name}</h2><p>{detail.staff.email} · {detail.staff.active ? "Active" : "Inactive"} · {detail.staff.setupStatus.replaceAll("_", " ").toLowerCase()}</p>
         <form onSubmit={(event) => { event.preventDefault(); void saveStaff(); }}>
           <label>Full name<input value={editName} onChange={(event) => setEditName(event.target.value)} required minLength={2} maxLength={80} /></label>
           <label>Phone (optional)<input value={editPhone} onChange={(event) => setEditPhone(event.target.value)} maxLength={30} /></label>
           <label>Role<select value={editRole} onChange={(event) => setEditRole(event.target.value)} disabled={detail.staff.id === currentUserId}>
-            {roles.map((role) => <option key={role.code} value={role.code}>{role.name}</option>)}
+            {roles.filter(role => role.scope === "BRANCH" || role.code === detail.staff.role.code).map((role) => <option key={role.code} value={role.code}>{role.name}</option>)}
           </select></label>
           {roles.find((role) => role.code === editRole)?.scope === "BRANCH" && <>
             <label>Assigned branch<select value={editBranch} onChange={(event) => setEditBranch(event.target.value)} disabled={detail.staff.id === currentUserId}>

@@ -71,6 +71,7 @@ export function LiveAppointments({
   initialAppointments,
   initialOptions,
   initialPatient,
+  initialDoctorId,
   initialRequest,
   canWrite,
   canReadVisits,
@@ -81,7 +82,8 @@ export function LiveAppointments({
   initialDate: string;
   initialAppointments: Appointment[];
   initialOptions: Options;
-  initialRequest?: Pick<WebsiteRequest, "id" | "name" | "phone" | "date" | "serviceName" | "serviceId" | "timePreference"> | null;
+  initialDoctorId?: string;
+  initialRequest?: Pick<WebsiteRequest, "doctorId" | "id" | "name" | "phone" | "date" | "serviceName" | "serviceId" | "timePreference"> | null;
   initialPatient?: Patient | null;
   canWrite: boolean;
   canReadVisits: boolean;
@@ -101,7 +103,8 @@ export function LiveAppointments({
   const [selectedPatient, setSelectedPatient] = useState<Patient | null>(initialPatient ?? null);
   const [patientDropdownOpen, setPatientDropdownOpen] = useState(false);
   const [walkInSaving, setWalkInSaving] = useState(false);
-  const [doctorId, setDoctorId] = useState("");
+  const [doctorId, setDoctorId] = useState(initialRequest?.doctorId ?? initialDoctorId ?? "");
+  const [serviceFilter, setServiceFilter] = useState("");
   const [serviceId, setServiceId] = useState(initialRequest?.serviceId ?? "");
   const [startTime, setStartTime] = useState(initialRequest?.timePreference === "afternoon" ? "14:00" : "09:00");
   const [endTime, setEndTime] = useState(initialRequest?.timePreference === "afternoon" ? "14:30" : "09:30");
@@ -204,6 +207,7 @@ export function LiveAppointments({
     setSelectedPatient(null);
     setPatientDropdownOpen(false);
     setDoctorId("");
+    setServiceFilter("");
     setServiceId("");
     setPatientQuery("");
     setEditingId("");
@@ -956,6 +960,7 @@ export function LiveAppointments({
                   <label htmlFor="apt-booking-doctor-select">Attending Doctor / Dentist *</label>
                   <select
                     id="apt-booking-doctor-select"
+                    disabled={Boolean(websiteRequest?.doctorId)}
                     required
                     value={doctorId}
                     onChange={(e) => setDoctorId(e.target.value)}
@@ -972,14 +977,18 @@ export function LiveAppointments({
                 {!editingId && (
                   <div className="form-group">
                     <label htmlFor="apt-booking-service-select">Intended Dental Service (Optional)</label>
+                    {!websiteRequest && <input type="search" placeholder="Filter services" aria-label="Filter services" value={serviceFilter}
+                      onChange={event => { setServiceFilter(event.target.value); setServiceId(""); }} />}
                     <select
                       id="apt-booking-service-select"
                       disabled={Boolean(websiteRequest)}
                       value={serviceId}
-                      onChange={(e) => setServiceId(e.target.value)}
+                      size={!websiteRequest && serviceFilter ? 5 : undefined}
+                      style={!websiteRequest && serviceFilter ? { height: "auto" } : undefined}
+                      onChange={(e) => { setServiceId(e.target.value); setServiceFilter(""); }}
                     >
                       <option value="">No service selected (General Consultation)</option>
-                      {options.services.map((s) => (
+                      {options.services.filter(s => websiteRequest || s.name.toLowerCase().includes(serviceFilter.trim().toLowerCase())).map((s) => (
                         <option key={s.id} value={s.id}>
                           {s.name}
                         </option>

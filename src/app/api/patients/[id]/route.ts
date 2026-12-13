@@ -14,13 +14,14 @@ const updatePatientSchema = z.object({
     .optional()
     .nullable()
     .transform((value) => {
+      if (value === undefined) return undefined;
       if (!value) return null;
       const normalized = value
         .replace(/[\s()-]/g, "")
         .replace(/^(\+977|00977)/, "");
       return normalized;
     })
-    .refine((value) => value === null || /^9[78]\d{8}$/.test(value), {
+    .refine((value) => value == null || /^9[78]\d{8}$/.test(value), {
       message: "Enter a valid 10-digit Nepal mobile number.",
     }),
   age: z.coerce.number().int().min(0).max(130).optional().nullable(),
@@ -55,6 +56,20 @@ export async function PATCH(
     const input = updatePatientSchema.parse(await request.json());
     const access = await requireAccess(request.headers, "patients.write");
 
+    if (input.active !== undefined) {
+      if (!access.isCentral || Object.keys(input).length !== 1) {
+        return Response.json({ error: "Only the owner can change patient status separately." }, { status: 403 });
+      }
+      if (input.active) {
+        await prisma.$transaction(async tx => {
+          const restored = await tx.patient.updateMany({ where: { id, active: false }, data: { active: true } });
+          if (restored.count) await tx.auditEvent.create({ data: {
+            actorId: access.userId, action: "patient.reactivated", subject: "patient", subjectId: id,
+          } });
+        });
+        return Response.json({ success: true });
+      }
+    }
     // Ensure patient is in permitted scope
     await permittedPatient(access, id);
 
@@ -115,6 +130,7 @@ export async function DELETE(
   try {
     const { id } = await params;
     const access = await requireAccess(request.headers, "patients.write");
+    if (!access.isCentral) return Response.json({ error: "Owner access required." }, { status: 403 });
     await permittedPatient(access, id);
 
     await prisma.$transaction(async (tx) => {

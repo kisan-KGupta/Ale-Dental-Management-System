@@ -1,0 +1,222 @@
+"""Run under ale-dental-deploy.service in the existing Compose checkout."""
+import json
+import os
+from pathlib import Path
+import re
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+from urllib.parse import urlencode
+from urllib.request import urlopen
+
+
+REPO = "kisan-KGupta/Ale-Dental-Management-System"
+BRANCH = "feat/antigravity-erp-ui-completion"
+REF = "refs/heads/" + BRANCH
+STATE = Path("/var/lib/ale-dental-deploy")
+COMPOSE = ["docker", "compose", "-f", "compose.prod.yaml"]
+IMAGE = "ale-dental-release"
+PREVIOUS = IMAGE + ":previous"
+CANDIDATE = IMAGE + ":candidate"
+RUNTIME = ["private", ".env", "src/data/*.json"]
+
+
+def run(*args, **kwargs):
+    subprocess.run(args, check=True, **kwargs)
+
+
+def read(*args):
+    return subprocess.check_output(args, text=True).strip()
+
+
+def head():
+    return read("git", "rev-parse", "HEAD")
+
+
+def remote_tip():
+    result = read("git", "ls-remote", "--exit-code", "origin", REF).split()
+    if len(result) != 2 or result[1] != REF or not re.fullmatch("[a-f0-9]{40}", result[0]):
+        raise RuntimeError("Unexpected Git remote response")
+    return result[0]
+
+
+def approved(sha):
+    query = urlencode(dict(branch=BRANCH, event="push", head_sha=sha, per_page=1))
+    url = f"https://api.github.com/repos/{REPO}/actions/workflows/ale-vps.yml/runs?{query}"
+    with urlopen(url, timeout=20) as response:
+        runs = json.load(response)["workflow_runs"]
+    if not runs:
+        print("Waiting for the GitHub workflow.")
+        return False
+    latest = runs[0]
+    print("GitHub checks", latest.get("conclusion") or latest.get("status"), latest.get("html_url"))
+    return (latest.get("head_sha") == sha and latest.get("head_branch") == BRANCH
+            and latest.get("event") == "push" and latest.get("status") == "completed"
+            and latest.get("conclusion") == "success")
+
+
+def check_checkout():
+    if read("git", "branch", "--show-current") != BRANCH:
+        raise RuntimeError(f"Expected VPS checkout on {BRANCH}. Review before switching branches.")
+    run("git", "diff", "--cached", "--quiet")
+    run("git", "diff", "--quiet", "--", ".", *[":(exclude)" + p for p in RUNTIME])
+    for path in ["private", "src/data"]:
+        if not Path(path).is_dir() or Path(path).is_symlink():
+            raise RuntimeError(f"Expected existing clinic directory {path}")
+
+
+def backup(directory):
+    # Publish only a complete snapshot. Keep these files away from Git and the web root.
+    dump = directory / "postgres.dump"
+    pg = [*COMPOSE, "exec", "-T", "postgres"]
+    with dump.open("wb") as out:
+        run(*pg, "sh", "-ec", 'pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB"', stdout=out)
+    with dump.open("rb") as source:
+        run(*pg, "pg_restore", "--list", stdin=source, stdout=subprocess.DEVNULL)
+    run("tar", "-czf", str(directory / "clinic.tar.gz"), "--", "private", "src/data")
+    run("tar", "-tzf", str(directory / "clinic.tar.gz"), stdout=subprocess.DEVNULL)
+    snapshots = STATE / "backups"
+    snapshots.mkdir(exist_ok=True)
+    destination = snapshots / str(time.time_ns())
+    directory.rename(destination)
+    print("Backup saved at", destination, flush=True)
+    # Only prune files created by this service in its own numeric snapshot directories.
+    dated = sorted(p for p in snapshots.iterdir() if p.name.isdigit() and p.is_dir() and not p.is_symlink())
+    for old in dated[:-7]:
+        for filename in ("postgres.dump", "clinic.tar.gz"):
+            (old / filename).unlink(missing_ok=True)
+        old.rmdir()
+
+
+def build(sha, work):
+    # A Git archive contains the requested commit, never the VPS .env or local records.
+    archive = work / "source.tar"
+    run("git", "archive", "--format=tar", "--output=" + str(archive), sha)
+    with archive.open("rb") as source:
+        run("docker", "build", "--label", "org.opencontainers.image.revision=" + sha,
+            "-t", CANDIDATE, "-", stdin=source)
+    archive.unlink()
+
+
+def compose_for(image):
+    override = STATE / "image.yaml"
+    override.write_text(f"services:\n  app:\n    image: {image}\n")
+    return [*COMPOSE, "-f", str(override)]
+
+
+def preflight():
+    app = [*compose_for(CANDIDATE), "run", "--rm", "--no-deps", "-T", "app"]
+    # A pending migration requires a reviewed release. Never seed or migrate here.
+    run(*app, "npx", "--no-install", "prisma", "migrate", "status")
+    run(*app, "node", "-e", """
+      const { Client } = require('pg');
+      const client = new Client({connectionString: process.env.DATABASE_URL});
+      (async () => {
+        if ((process.env.BETTER_AUTH_SECRET || '').length < 32)
+          throw Error("Check the VPS BETTER_AUTH_SECRET before deployment");
+        await client.connect();
+        const result = await client.query(
+          `SELECT 1 FROM "User" u JOIN "Role" r ON r.id=u."roleId"
+           WHERE u.id=$1 AND u.active AND r.active AND r.code='SUPER_ADMIN'
+             AND r.scope='CENTRAL' AND EXISTS
+             (SELECT 1 FROM "Account" a WHERE a."userId"=u.id
+              AND a."providerId"='credential' AND a.password IS NOT NULL)`,
+          [process.env.ALE_OWNER_USER_ID?.trim()]);
+        if (result.rowCount !== 1) throw Error("Check ALE_OWNER_USER_ID and owner login");
+      })().catch(e => {console.error(e.message); process.exitCode=1}).finally(() => client.end());
+    """)
+
+
+def launch(image):
+    run(*compose_for(image), "up", "-d", "--no-deps", "--no-build", "--pull", "never",
+        "--force-recreate", "app")
+    deadline = time.monotonic() + 90
+    while time.monotonic() < deadline:
+        try:
+            # Older releases may predate the public booking catalogue.
+            path = "/login" if image == PREVIOUS else "/api/public/appointment-requests"
+            with urlopen("http://127.0.0.1:3000" + path, timeout=6) as response:
+                if image == PREVIOUS and response.status == 200:
+                    return
+                data = json.load(response)
+                if all(isinstance(data.get(key), list) for key in ("branches", "services", "doctors")):
+                    return
+        except (OSError, ValueError, AttributeError):
+            pass
+        time.sleep(3)
+    raise RuntimeError("The booking API did not become ready")
+
+
+def deploy(sha):
+    check_checkout()
+    run("git", "fetch", "--no-tags", "origin", REF)
+    if read("git", "rev-parse", "FETCH_HEAD") != sha:
+        return
+    run("git", "merge-base", "--is-ancestor", "HEAD", sha)
+    if read("git", "diff", "--name-only", "HEAD", sha, "--", *RUNTIME, "compose.prod.yaml"):
+        raise RuntimeError("Changes to persistent data or Compose need manual review")
+    container = read(*COMPOSE, "ps", "-q", "app")
+    previous = read("docker", "inspect", "--format", "{{.Image}}", container)
+    with tempfile.TemporaryDirectory(dir=STATE) as tmp:
+        work = Path(tmp)
+        build(sha, work)
+        preflight()
+        if remote_tip() != sha or not approved(sha):
+            return
+        snapshot = work / "backup"
+        snapshot.mkdir()
+        backup(snapshot)
+        check_checkout()
+        if remote_tip() != sha:
+            return
+        run("docker", "image", "tag", previous, PREVIOUS)
+        try:
+            launch(CANDIDATE)
+            # Keep the operator's manual checkout aligned with a successful release.
+            mask = os.umask(0o022)
+            try:
+                run("git", "merge", "--ff-only", "--no-overwrite-ignore", sha)
+            finally:
+                os.umask(mask)
+        except BaseException:
+            print("Release failed. Restarting the previous app image.", flush=True)
+            launch(PREVIOUS)
+            raise
+    (STATE / "live").write_text(sha)
+    print("Deployed", sha, flush=True)
+
+
+def main():
+    os.umask(0o077)
+    if sys.argv[1:] == ["--check"]:
+        check_checkout()
+        print("VPS checkout checked.")
+        return
+    sha = remote_tip()
+    live = STATE / "live"
+    blocked = STATE / "blocked"
+    if live.exists() and live.read_text() == sha and head() == sha:
+        return
+    if blocked.exists() and blocked.read_text() == sha:
+        print("Release blocked after a failed attempt.", sha)
+        return
+    if not approved(sha):
+        return
+    # Suppress repeated failed builds on a small VPS until the next push or manual retry.
+    blocked.write_text(sha)
+    try:
+        deploy(sha)
+    except BaseException:
+        print("Deployment stopped. Check the journal before retrying.", flush=True)
+        raise
+    blocked.unlink()
+
+
+if __name__ == "__main__":
+    def terminate(_signum, _frame):
+        raise SystemExit(1)
+
+    signal.signal(signal.SIGTERM, terminate)
+    main()

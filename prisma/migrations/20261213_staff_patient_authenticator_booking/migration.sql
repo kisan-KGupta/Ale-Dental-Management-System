@@ -1,0 +1,23 @@
+ALTER TABLE "User" ADD COLUMN "twoFactorEnabled" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "Session" ADD COLUMN "verifiedFactor" BOOLEAN NOT NULL DEFAULT false;
+CREATE TABLE "TwoFactor" (
+  id TEXT PRIMARY KEY,
+  secret TEXT NOT NULL,
+  "backupCodes" TEXT NOT NULL,
+  "userId" TEXT NOT NULL UNIQUE REFERENCES "User"(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  verified BOOLEAN NOT NULL DEFAULT false,
+  "failedVerificationCount" INTEGER NOT NULL DEFAULT 0,
+  "lockedUntil" TIMESTAMPTZ(3)
+);
+CREATE TABLE "PatientAuthenticator" (
+  "patientId" TEXT PRIMARY KEY REFERENCES "Patient"(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  secret TEXT NOT NULL,
+  "recoveryHashes" TEXT[] NOT NULL,
+  enabled BOOLEAN NOT NULL DEFAULT false,
+  "lastStep" BIGINT NOT NULL DEFAULT -1,
+  failures INTEGER NOT NULL DEFAULT 0,
+  "lockedUntil" TIMESTAMPTZ(3)
+);
+ALTER TABLE "DoctorDirectory" ADD COLUMN "postGraduation" TEXT;
+ALTER TABLE "AppointmentRequest" ADD COLUMN "doctorId" TEXT
+  REFERENCES "StaffProfile"(id) ON DELETE RESTRICT ON UPDATE CASCADE;

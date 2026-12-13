@@ -39,7 +39,9 @@ export default async function EmbedBookPage({
           </p>
         </div>
         <BookingForm
-          key={`${data.branch}-${data.service}`}
+          key={`${data.branch}-${data.service}-${data.doctor}`}
+          initialDoctor={data.doctor}
+          unavailableDoctor={data.unavailableDoctor}
           initialBranch={data.branch}
           initialService={data.service}
           today={nepalToday()}

@@ -10,6 +10,8 @@ export type PublicDoctorProfile = {
   name: string;
   specialty: string | null;
   qualifications: string | null;
+  postGraduation?: string | null;
+  bookable?: boolean;
   licenseNumber: string | null;
   branches: string[];
   description: string;

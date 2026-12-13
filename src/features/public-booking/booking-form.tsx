@@ -47,21 +47,27 @@ function Field({
 export function BookingForm({
   initialBranch = "",
   initialService = "",
+  initialDoctor,
+  unavailableDoctor,
   today,
   catalogue,
 }: {
   initialBranch?: string;
   initialService?: string;
+  initialDoctor?: string;
+  unavailableDoctor?: boolean;
   today: string;
-  catalogue?: { branches: { id: string; name: string; district: string | null }[]; services: { id: string; name: string }[] };
+  catalogue?: { doctors?: { id: string; name: string; branchId: string }[]; branches: { id: string; name: string; district: string | null }[]; services: { id: string; name: string }[] };
 }) {
   const live = Boolean(catalogue);
   const branches = catalogue?.branches ?? demoBranches;
   const services = catalogue?.services ?? demoServices;
+  const [serviceFilter, setServiceFilter] = useState("");
   const [step, setStep] = useState(0);
   const [input, setInput] = useState<AppointmentInput>({
     branch: initialBranch,
     service: initialService,
+    doctor: initialDoctor,
     date: "",
     time: "flexible",
     name: "",
@@ -95,7 +101,7 @@ export function BookingForm({
     key: K,
     value: AppointmentInput[K],
   ) {
-    setInput((previous) => ({ ...previous, [key]: value }));
+    setInput((previous) => ({ ...previous, ...(key === "branch" && value !== previous.branch ? { doctor: undefined } : {}), [key]: value }));
     setErrors((previous) => ({ ...previous, [key]: undefined }));
     setFailure("");
     requestKey.current = "";
@@ -107,6 +113,8 @@ export function BookingForm({
     "aria-describedby": errors[name] ? `${name}-error` : undefined,
   });
   const branch = branches.find((item) => item.id === input.branch);
+  const doctor = catalogue?.doctors?.find(item => item.id === input.doctor);
+  const filteredServices = services.filter(item => item.name.toLowerCase().includes(serviceFilter.trim().toLowerCase()));
   const service = services.find((item) => item.id === input.service);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -204,7 +212,7 @@ export function BookingForm({
             </div>
             <div>
               <dt>Visit</dt>
-              <dd>{service?.name}</dd>
+              <dd>{service?.name}{doctor && " · " + doctor.name}</dd>
             </div>
             <div>
               <dt>Preferred date</dt>
@@ -342,18 +350,29 @@ export function BookingForm({
                   </p>
                 )}
               </fieldset>
+              {unavailableDoctor && <p role="alert">The requested dentist is unavailable. Choose a different dentist or leave the preference open.</p>}
+              {live && input.branch && <Field name="doctor" label="Preferred dentist">
+                <select {...fieldProps("doctor")} value={input.doctor ?? ""} onChange={event => update("doctor", event.target.value || undefined)}>
+                  <option value="">Any available dentist</option>
+                  {catalogue?.doctors?.filter(d => d.branchId === input.branch).map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+                </select>
+              </Field>}
               <Field
                 name="service"
                 label="What brings you in?"
                 error={errors.service}
               >
+                <input type="search" placeholder="Type to filter services" aria-label="Filter services" value={serviceFilter}
+                  onChange={event => { setServiceFilter(event.target.value); update("service", ""); }} />
                 <select
                   {...fieldProps("service")}
                   value={input.service}
-                  onChange={(event) => update("service", event.target.value)}
+                  size={serviceFilter && filteredServices.length ? Math.min(6, filteredServices.length + 1) : undefined}
+                  style={serviceFilter && filteredServices.length ? { height: "auto", paddingBlock: 8 } : undefined}
+                  onChange={(event) => { update("service", event.target.value); setServiceFilter(""); }}
                 >
-                  <option value="">Choose a service</option>
-                  {services.map((item) => (
+                  <option value="">{filteredServices.length ? "Choose a service" : "No matching service"}</option>
+                  {filteredServices.map((item) => (
                     <option value={item.id} key={item.id}>
                       {item.name}
                     </option>
@@ -482,7 +501,7 @@ export function BookingForm({
                   </div>
                   <div>
                     <dt>Service</dt>
-                    <dd>{service?.name}</dd>
+                    <dd>{service?.name}{doctor && " · " + doctor.name}</dd>
                   </div>
                   <div>
                     <dt>Preferred date</dt>

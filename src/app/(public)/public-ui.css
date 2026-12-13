@@ -352,6 +352,7 @@
   color: #e0e7ff;
 }
 .public-site .footer-grid {
+  grid-template-columns: 1.45fr 1fr 1fr;
   gap: 32px;
 }
 .public-site .footer-grid h3 {

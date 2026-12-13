@@ -105,8 +105,14 @@ test("patient detail reads constrain all clinical and billing queries to permitt
   assert.deepEqual(calls, []);
   await t.test("bulk transfers enforce branch filters on reads and writes", async () => {
     const { auth } = await import("../src/server/auth/auth");
-    t.mock.method(auth.api, "getSession", async () => ({ user: { id: staff.userId } }));
+    let verifiedFactor = false;
+    t.mock.method(auth.api, "getSession", async () => ({
+      session: { verifiedFactor }, user: { id: staff.userId, twoFactorEnabled: true },
+    }));
     const { GET } = await import("../src/app/api/export/route");
+    const blocked = await GET(new Request("http://localhost/api/export?entity=patients"));
+    assert.equal(blocked.status, 401);
+    verifiedFactor = true;
     const exported = await GET(new Request("http://localhost/api/export?entity=patients"));
     assert.equal(exported.status, 200);
     assert.match(exported.headers.get("cache-control") ?? "", /no-store/);

@@ -80,6 +80,15 @@ export async function listPatientNotifications(
   );
 }
 
+export async function listNotificationsForPatient(
+  patientId: string
+): Promise<PatientNotificationRecord[]> {
+  const list = await ensureStore();
+  return list
+    .filter((n) => n.patientId === patientId)
+    .sort((a, b) => new Date(b.sentAt).getTime() - new Date(a.sentAt).getTime());
+}
+
 export async function sendPatientNotification(
   access: AccessContext,
   input: SendPatientNotificationInput

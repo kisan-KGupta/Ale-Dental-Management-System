@@ -1,3 +1,4 @@
+import { readOperations } from "@/server/operations/store";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { prisma } from "@/server/db/prisma";
@@ -9,6 +10,7 @@ import { normalizePhone } from "@/lib/booking-validation";
 
 export const publicRequestSchema = z.object({
   branch: z.string().min(1).max(100),
+  doctor: z.string().min(1).max(100).optional(),
   service: z.string().min(1).max(100),
   date: z.iso.date(),
   time: z.enum(["morning", "afternoon", "flexible"]),
@@ -21,11 +23,24 @@ export const publicRequestSchema = z.object({
 }).strict();
 
 export async function publicBookingOptions() {
-  const [branches, services] = await Promise.all([
+  const [branches, services, directory, store] = await Promise.all([
     prisma.branch.findMany({ where: { active: true, publicListed: true }, select: { id: true, code: true, name: true, district: true }, orderBy: { code: "asc" } }),
     prisma.service.findMany({ where: { active: true }, select: { id: true, code: true, name: true }, orderBy: { name: "asc" } }),
+    prisma.doctorDirectory.findMany({
+      where: { active: true, appointmentEligible: true, consultationAvailable: true,
+        staffProfile: { active: true, user: { active: true, role: { active: true, code: "DENTIST" } } } },
+      select: { id: true, fullName: true, branches: { select: { branchId: true } },
+        staffProfile: { select: { branchId: true } } }, orderBy: { fullName: "asc" },
+    }),
+    readOperations(),
   ]);
-  return { branches, services };
+  const doctors = directory.flatMap(row => {
+    const branchId = row.staffProfile?.branchId;
+    if (!branchId || !branches.some(b => b.id === branchId) || !row.branches.some(b => b.branchId === branchId)
+      || store.doctorPortfolios[row.id]?.showOnWebsite === false) return [];
+    return [{ id: row.id, name: row.fullName, branchId }];
+  });
+  return { branches, services, doctors };
 }
 
 export async function submitPublicRequest(input: z.infer<typeof publicRequestSchema>) {
@@ -36,9 +51,18 @@ export async function submitPublicRequest(input: z.infer<typeof publicRequestSch
   return prisma.$transaction(async (tx) => {
     // Serialize retries and per-phone abuse checks across application instances.
     await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${`public-request:${input.idempotencyKey}`}, 0))`;
+    const doctor = input.doctor ? await tx.doctorDirectory.findFirst({
+      where: { id: input.doctor, active: true, appointmentEligible: true, consultationAvailable: true,
+        branches: { some: { branchId: input.branch } },
+        staffProfile: { branchId: input.branch, active: true, user: { active: true, role: { active: true, code: "DENTIST" } } } },
+      select: { staffProfileId: true },
+    }) : null;
+    if (input.doctor && (!doctor?.staffProfileId || (await readOperations()).doctorPortfolios[input.doctor]?.showOnWebsite === false))
+      throw new SchedulingError("This dentist is unavailable at the selected branch. Choose another dentist.");
+    const doctorId = doctor?.staffProfileId ?? null;
     const existing = await tx.appointmentRequest.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
     if (existing) {
-      if (existing.branchId !== input.branch || existing.serviceId !== input.service ||
+      if (existing.doctorId !== doctorId || existing.branchId !== input.branch || existing.serviceId !== input.service ||
           existing.preferredDate.toISOString().slice(0, 10) !== input.date || existing.timePreference !== input.time ||
           existing.patientName !== input.name || existing.patientPhone !== input.phone || (existing.note ?? "") !== input.note) {
         throw new SchedulingError("This request reference was already used with different details. Start a new request.", 409);
@@ -55,7 +79,7 @@ export async function submitPublicRequest(input: z.infer<typeof publicRequestSch
     if (recent >= 5) throw new SchedulingError("Too many requests for this phone number. Please contact the clinic or try again later.", 429);
     const row = await tx.appointmentRequest.create({ data: {
       reference: `REQ-${randomUUID().toUpperCase()}`, idempotencyKey: input.idempotencyKey,
-      branchId: input.branch, serviceId: input.service, preferredDate: new Date(`${input.date}T00:00:00Z`),
+      branchId: input.branch, doctorId, serviceId: input.service, preferredDate: new Date(`${input.date}T00:00:00Z`),
       timePreference: input.time, patientName: input.name, patientPhone: input.phone, note: input.note || null,
     } });
     await tx.auditEvent.create({ data: { branchId: row.branchId, action: "appointment-request.submitted", subject: "appointment-request", subjectId: row.id } });
@@ -70,10 +94,10 @@ export async function listPendingRequests(access: AccessContext) {
   const where = { status: "PENDING" as const, ...(access.branchId ? { branchId: access.branchId } : {}) };
   const [total, rows] = await Promise.all([
     prisma.appointmentRequest.count({ where }),
-    prisma.appointmentRequest.findMany({ where, include: { branch: { select: { name: true } }, service: { select: { name: true } } }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 100 }),
+    prisma.appointmentRequest.findMany({ where, include: { doctor: { select: { user: { select: { name: true } } } }, branch: { select: { name: true } }, service: { select: { name: true } } }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 100 }),
   ]);
   return { total, requests: rows.map((row) => ({ id: row.id, reference: row.reference, branchId: row.branchId, branchName: row.branch.name,
-    serviceId: row.serviceId, serviceName: row.service?.name ?? "Service no longer available", date: row.preferredDate.toISOString().slice(0, 10),
+    doctorId: row.doctorId, doctorName: row.doctor?.user.name ?? null, serviceId: row.serviceId, serviceName: row.service?.name ?? "Service no longer available", date: row.preferredDate.toISOString().slice(0, 10),
     timePreference: row.timePreference, name: row.patientName, phone: row.patientPhone, note: row.note,
     createdAt: row.createdAt.toISOString() })) };
 }

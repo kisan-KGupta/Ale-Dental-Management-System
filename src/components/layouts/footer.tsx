@@ -42,24 +42,6 @@ export function Footer() {
             <Link href="/contact">{ne ? "सम्पर्क गर्नुहोस्" : "Get in touch"}</Link>
             <Link href="/#questions">{ne ? "सामान्य प्रश्नहरू" : "Common questions"}</Link>
           </div>
-          <div className="footer-note">
-            <span className="overline">{ne ? "जोडिएको सेवाको लागि निर्मित" : "MADE FOR CONNECTED CARE"}</span>
-            <p>
-              {ne ? (
-                <>
-                  एउटै बिरामी यात्रा।
-                  <br />
-                  हरेक शाखामा।
-                </>
-              ) : (
-                <>
-                  One patient journey.
-                  <br />
-                  Across every branch.
-                </>
-              )}
-            </p>
-          </div>
         </div>
         <div className="footer-bottom">
           <span>

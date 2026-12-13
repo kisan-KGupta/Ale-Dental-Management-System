@@ -7,6 +7,7 @@ import { StaffAdminError } from "./administration";
 export const createDoctorDirectorySchema = z.object({
   fullName: z.string().trim().min(2).max(120),
   specialty: z.string().trim().max(150),
+  postGraduation: z.string().trim().max(300).optional(),
   qualifications: z.string().trim().max(300),
   licenseNumber: z.string().trim().max(100),
   contact: z.string().trim().max(120),
@@ -14,13 +15,14 @@ export const createDoctorDirectorySchema = z.object({
   consultationAvailable: z.boolean(),
   appointmentEligible: z.boolean(),
   staffProfileId: z.string().min(1).nullable(),
-  branchIds: z.array(z.string().min(1)).max(20),
+  branchIds: z.array(z.string().min(1)).max(1, "Choose one clinic for this doctor."),
 }).strict();
 
 export const doctorDirectorySchema = z.object({
   id: z.string().min(1),
   fullName: z.string().trim().min(2).max(120),
   specialty: z.string().trim().max(150),
+  postGraduation: z.string().trim().max(300).optional(),
   qualifications: z.string().trim().max(300),
   licenseNumber: z.string().trim().max(100),
   contact: z.string().trim().max(120),
@@ -28,7 +30,7 @@ export const doctorDirectorySchema = z.object({
   consultationAvailable: z.boolean(),
   appointmentEligible: z.boolean(),
   staffProfileId: z.string().min(1).nullable(),
-  branchIds: z.array(z.string().min(1)).max(20),
+  branchIds: z.array(z.string().min(1)).max(1, "Choose one clinic for this doctor."),
   expectedUpdatedAt: z.iso.datetime(),
 }).strict();
 
@@ -37,7 +39,7 @@ export async function listDoctorDirectory(access: AccessContext) {
   const [rows, store] = await Promise.all([
     prisma.doctorDirectory.findMany({
       where: access.isCentral ? {} : { branches: { some: { branchId: access.branchId! } } },
-      include: { branches: { include: { branch: { select: { name: true } } } }, staffProfile: { select: { userId: true, branchId: true, user: { select: { name: true, active: true } } } } },
+      include: { branches: { where: access.branchId ? { branchId: access.branchId } : {}, include: { branch: { select: { name: true } } } }, staffProfile: { select: { userId: true, branchId: true, user: { select: { name: true, active: true } } } } },
       orderBy: { fullName: "asc" },
     }),
     readOperations(),
@@ -45,7 +47,7 @@ export async function listDoctorDirectory(access: AccessContext) {
   return rows.map(row => {
     const portfolio = store.doctorPortfolios[row.id];
     return {
-      id: row.id, fullName: row.fullName, specialty: row.specialty, qualifications: row.qualifications,
+      id: row.id, fullName: row.fullName, specialty: row.specialty, qualifications: row.qualifications, postGraduation: row.postGraduation,
       licenseNumber: row.licenseNumber, contact: row.contact, active: row.active,
       consultationAvailable: row.consultationAvailable, appointmentEligible: row.appointmentEligible,
       staffProfileId: row.staffProfileId, linkedStaffName: row.staffProfile?.user.name ?? null,
@@ -67,7 +69,7 @@ export async function listDoctorDirectory(access: AccessContext) {
 
 export async function createDoctorDirectory(access: AccessContext, input: z.infer<typeof createDoctorDirectorySchema>) {
   if (!access.isCentral || !access.permissions.has("staff.manage")) throw new AccessError(403, "Central staff management is required.");
-  if (new Set(input.branchIds).size !== input.branchIds.length) throw new StaffAdminError("Choose each branch only once.");
+  if (input.branchIds.length > 1) throw new StaffAdminError("Choose one clinic for this doctor.");
   return prisma.$transaction(async tx => {
     const existing = await tx.doctorDirectory.findUnique({ where: { fullName: input.fullName } });
     if (existing) throw new StaffAdminError("A doctor with this full name already exists.", 409);
@@ -88,7 +90,7 @@ export async function createDoctorDirectory(access: AccessContext, input: z.infe
       data: {
         fullName: input.fullName,
         specialty: input.specialty || null,
-        qualifications: input.qualifications || null,
+        qualifications: input.qualifications || null, postGraduation: input.postGraduation === undefined ? undefined : input.postGraduation || null,
         licenseNumber: input.licenseNumber || null,
         contact: input.contact || null,
         active: input.active,
@@ -107,7 +109,7 @@ export async function createDoctorDirectory(access: AccessContext, input: z.infe
 
 export async function updateDoctorDirectory(access: AccessContext, input: z.infer<typeof doctorDirectorySchema>) {
   if (!access.isCentral || !access.permissions.has("staff.manage")) throw new AccessError(403, "Central staff management is required.");
-  if (new Set(input.branchIds).size !== input.branchIds.length) throw new StaffAdminError("Choose each branch only once.");
+  if (input.branchIds.length > 1) throw new StaffAdminError("Choose one clinic for this doctor.");
   return prisma.$transaction(async tx => {
     const current = await tx.doctorDirectory.findUnique({ where: { id: input.id } });
     if (!current) throw new StaffAdminError("Doctor directory record not found.", 404);
@@ -120,7 +122,7 @@ export async function updateDoctorDirectory(access: AccessContext, input: z.infe
     }
     if (input.appointmentEligible && (!input.staffProfileId || !input.consultationAvailable || !input.active)) throw new StaffAdminError("Booking eligibility requires an active linked dentist who is available for consultation.");
     const result = await tx.doctorDirectory.updateMany({ where: { id: input.id, updatedAt: new Date(input.expectedUpdatedAt) }, data: {
-      fullName: input.fullName, specialty: input.specialty || null, qualifications: input.qualifications || null,
+      fullName: input.fullName, specialty: input.specialty || null, qualifications: input.qualifications || null, postGraduation: input.postGraduation === undefined ? undefined : input.postGraduation || null,
       licenseNumber: input.licenseNumber || null, contact: input.contact || null,
       active: input.active, consultationAvailable: input.consultationAvailable,
       appointmentEligible: input.appointmentEligible, staffProfileId: input.staffProfileId,

@@ -12,7 +12,7 @@ export const runtime = "nodejs";
 const querySchema = z.object({
   branchId: z.string().min(1).max(100).optional(),
   search: z.string().max(100).optional(),
-  take: z.coerce.number().min(1).max(2000).optional(),
+  take: z.coerce.number().int().min(1).max(2000).optional(),
 });
 
 export async function GET(request: Request) {
@@ -28,7 +28,10 @@ export async function GET(request: Request) {
       "patients.read",
       branchId,
     );
-    const patients = await listPatients(access, { search, take });
+    const inactive = url.searchParams.get("inactive") === "1";
+    if (inactive && !access.isCentral) return Response.json({ error: "Owner access required." }, { status: 403 });
+    const skip = z.coerce.number().int().min(0).parse(url.searchParams.get("skip") ?? 0);
+    const patients = await listPatients(access, { search, take, skip, inactive });
     return Response.json(
       { patients },
       { headers: { "Cache-Control": "no-store" } },

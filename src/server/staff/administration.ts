@@ -42,7 +42,7 @@ const staffSelect = {
 } satisfies Prisma.UserSelect;
 function serialize(row: Prisma.UserGetPayload<{ select: typeof staffSelect }>) {
   return { id: row.id, name: row.name, email: row.email, phone: row.phone, isTraining: row.isTraining, active: row.active, branchId: row.branchId,
-    branchName: row.branch?.name ?? (row.homeBranch ? `${row.homeBranch.name} · all branches access` : "All branches"), role: row.role, profile: row.staffProfile,
+    branchName: row.branch?.name ?? (row.role.code === "SUPER_ADMIN" && row.id === process.env.ALE_OWNER_USER_ID?.trim() ? "All branches" : "Branch assignment required"), role: row.role, profile: row.staffProfile,
     updatedAt: row.updatedAt.toISOString(), setupStatus: row.accounts.length ? "READY" : row.setupTokens[0] ? (row.setupTokens[0].expiresAt > new Date() ? "PENDING" : "EXPIRED") : "NOT_ISSUED" };
 }
 export async function listStaff(access: AccessContext) {
@@ -65,6 +65,8 @@ export async function updateStaff(access: AccessContext, id: string, input: z.in
       const current = await tx.user.findUnique({ where: { id }, include: { role: true, staffProfile: { include: { _count: { select: { appointments: true, visits: true, clinicalNotes: true, treatmentPlans: true, prescriptions: true, followUps: true, testRequests: true } } } } } });
       if (!current) throw new StaffAdminError("Staff account not found.", 404);
       checkStaffScope(access, current);
+      if (!access.isCentral && (current.role.code === "DENTIST" || input.roleCode === "DENTIST")) throw new AccessError(403, "Only the clinic owner can manage doctors.");
+      if (input.roleCode !== current.role.code && ["SUPER_ADMIN", "ADMIN_ASSISTANT"].includes(input.roleCode)) throw new StaffAdminError("Choose a branch role for this account.");
       if (current.updatedAt.toISOString() !== input.expectedUpdatedAt) throw new StaffAdminError("This account changed. Refresh and try again.", 409);
       const role = await assignment(access, input.roleCode, input.branchId, tx);
       const roleChanged = current.roleId !== role.id, branchChanged = current.branchId !== input.branchId, activeChanged = current.active !== input.active;
@@ -77,6 +79,22 @@ export async function updateStaff(access: AccessContext, id: string, input: z.in
       await tx.user.update({ where: { id }, data: { name: input.name, ...(input.phone !== undefined ? { phone: input.phone || null } : {}), roleId: role.id, branchId: input.branchId, active: input.active } });
       if (input.branchId) await tx.staffProfile.upsert({ where: { userId: id }, create: { userId: id, branchId: input.branchId, designation: input.profile?.designation ?? role.name, specialty: input.profile?.specialty || null, licenseNumber: input.profile?.licenseNumber || null, active: input.active }, update: { active: input.active, ...(input.profile ? { designation: input.profile.designation, specialty: input.profile.specialty || null, licenseNumber: input.profile.licenseNumber || null } : {}) } });
       if (roleChanged || branchChanged || activeChanged) {
+        if (current.staffProfile && current.role.code === "DENTIST") {
+          const directory = await tx.doctorDirectory.findUnique({ where: { staffProfileId: current.staffProfile.id } });
+          if (directory && roleChanged) {
+            await tx.doctorDirectory.update({ where: { id: directory.id }, data: {
+              staffProfileId: null, appointmentEligible: false, consultationAvailable: false,
+            } });
+          } else if (directory && branchChanged && input.branchId) {
+            await tx.doctorAffiliation.deleteMany({ where: { doctorId: directory.id } });
+            await tx.doctorAffiliation.create({ data: { doctorId: directory.id, branchId: input.branchId } });
+          }
+          if (directory && !input.active) {
+            await tx.doctorDirectory.update({ where: { id: directory.id }, data: {
+              appointmentEligible: false, consultationAvailable: false,
+            } });
+          }
+        }
         await tx.session.deleteMany({ where: { userId: id } });
         await tx.staffSetupToken.deleteMany({ where: { userId: id, usedAt: null } });
       }
