@@ -26,6 +26,7 @@ import {
   FileText,
   Send,
 } from "lucide-react";
+import { playNotificationSound } from "./notification-sound";
 import "./prescription-dispense-notifications.css";
 
 export type DispenseMedicine = {
@@ -103,6 +104,7 @@ export function usePrescriptionDispense(branchId?: string) {
         const newlyArrived = pending.find((it) => !seenIds.current.has(it.id));
         if (newlyArrived) {
           setAnnouncement(newlyArrived);
+          playNotificationSound("prescription-" + newlyArrived.id);
         }
       }
 

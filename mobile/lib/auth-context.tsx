@@ -97,6 +97,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setProfiles(parsed.profiles ?? []);
           setStaff(parsed.staff ?? null);
         }
+      } catch {
+        // An unreadable or outdated saved session should return to sign-in.
+        setMode("none");
+        setToken(null);
+        setPatient(null);
+        setProfiles([]);
+        setStaff(null);
       } finally {
         setReady(true);
       }

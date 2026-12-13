@@ -1,3 +1,4 @@
+import clinicLogo from "../../assets/images/ale-dental-logo.jpg";
 import { useRouter } from "expo-router";
 import { BadgeCheck, Building2, QrCode } from "lucide-react-native";
 import QRCode from "qrcode";
@@ -74,7 +75,8 @@ export default function MyDigitalCardScreen() {
           <View style={styles.cardTopRow}>
             <View style={styles.brandRow}>
               <Image
-                source={require("../../assets/images/ale-dental-logo.jpg")}
+                source={clinicLogo}
+                alt="Ale Dental"
                 style={styles.logoSmall}
               />
               <View>

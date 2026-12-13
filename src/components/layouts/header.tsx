@@ -11,7 +11,7 @@ import { useLanguage } from "@/lib/i18n/language-context";
 export function Header() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   const links = [
     { href: "/", label: t.home },
@@ -19,6 +19,7 @@ export function Header() {
     { href: "/branches", label: t.branches },
     { href: "/about", label: t.aboutUs },
     { href: "/contact", label: t.contact },
+    { href: "/download", label: language === "ne" ? "एन्ड्रोइड एप" : "Android app" },
   ];
 
   return (

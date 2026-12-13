@@ -30,7 +30,7 @@ export default function StaffCardPhotoScreen() {
     if (!token) return;
     apiFetch<StaffOverviewResponse>("/api/mobile/staff/overview", { token })
       .then((res) => setQueue(res.queue))
-      .catch(() => {});
+      .catch(() => setStatusMsg("Unable to load the patient queue. Reopen this screen to retry."));
   }, [token]);
 
   const currentPatient = queue[selectedIndex];
@@ -139,7 +139,7 @@ export default function StaffCardPhotoScreen() {
 
           <View style={styles.previewBox}>
             {photoUri ? (
-              <Image source={{ uri: photoUri }} style={styles.previewImage} resizeMode="cover" />
+              <Image alt="Captured patient card" source={{ uri: photoUri }} style={styles.previewImage} resizeMode="cover" />
             ) : (
               <View style={styles.placeholderBox}>
                 <Camera size={36} color={Colors.muted} />

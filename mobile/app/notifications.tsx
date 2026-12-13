@@ -73,13 +73,10 @@ export default function NotificationsInboxScreen() {
   const router = useRouter();
   const { mode, token, t } = useAuth();
   const [items, setItems] = useState<PatientNotificationItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(mode === "patient" && Boolean(token));
 
   useEffect(() => {
-    if (mode !== "patient" || !token) {
-      setLoading(false);
-      return;
-    }
+    if (mode !== "patient" || !token) return;
     apiFetch<{ notifications: PatientNotificationItem[] }>(
       "/api/mobile/patient/notifications",
       { token }

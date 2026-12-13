@@ -24,31 +24,26 @@ export default function PatientRecordsScreen() {
   const { mode, token, patient, t } = useAuth();
   const [activeTab, setActiveTab] = useState<RecordTab>("followups");
   const [records, setRecords] = useState<PatientRecordsResponse | null>(null);
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [previewPhoto, setPreviewPhoto] = useState<string | null>(null);
 
-  const loadRecords = useCallback(async () => {
-    if (mode !== "patient" || !token) {
-      setLoading(false);
-      setRefreshing(false);
-      return;
-    }
-    try {
-      const res = await apiFetch<PatientRecordsResponse>("/api/mobile/patient/records", {
-        token,
+  const loadRecords = useCallback((signal?: AbortSignal) => {
+    if (mode !== "patient" || !token) return;
+    return apiFetch<PatientRecordsResponse>("/api/mobile/patient/records", { token, signal })
+      .then(result => { if (!signal?.aborted) { setRecords(result); setError(""); } })
+      .catch(err => {
+        if (!signal?.aborted) setError(err instanceof Error ? err.message : "Unable to load records. Pull down to retry.");
+      }).finally(() => {
+        if (!signal?.aborted) { setLoading(false); setRefreshing(false); }
       });
-      setRecords(res);
-    } catch {
-      // Keep previous data
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
   }, [mode, token]);
 
   useEffect(() => {
-    loadRecords();
+    const controller = new AbortController();
+    void loadRecords(controller.signal);
+    return () => controller.abort();
   }, [loadRecords]);
 
   if (mode !== "patient" || !patient) {
@@ -119,6 +114,7 @@ export default function PatientRecordsScreen() {
           />
         }
       >
+        {error ? <Text accessibilityRole="alert" style={styles.cardMuted}>{error}</Text> : null}
         {loading ? (
           <ActivityIndicator color={Colors.primary} style={{ marginVertical: 24 }} />
         ) : null}
@@ -203,7 +199,7 @@ export default function PatientRecordsScreen() {
                   </View>
                   {photoUri ? (
                     <>
-                      <Image source={{ uri: photoUri }} style={styles.cardImage} />
+                      <Image alt="Prescription card" source={{ uri: photoUri }} style={styles.cardImage} />
                       <Pressable
                         style={styles.secondaryBtn}
                         onPress={() => setPreviewPhoto(photoUri)}
@@ -336,6 +332,7 @@ export default function PatientRecordsScreen() {
           <View style={styles.modalBox}>
             {previewPhoto ? (
               <Image
+                alt="Prescription card preview"
                 source={{ uri: previewPhoto }}
                 style={styles.modalImage}
                 resizeMode="contain"

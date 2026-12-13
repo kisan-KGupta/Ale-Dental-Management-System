@@ -33,6 +33,7 @@ import { Logo } from "@/components/brand/logo";
 import { authClient } from "@/lib/auth-client";
 import { LanguageToggle } from "@/lib/i18n/language-toggle";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { NotificationSoundButton } from "./notification-sound";
 import { AppointmentNotificationBell } from "./appointment-requests";
 import { PrescriptionNotificationBell } from "./prescription-dispense-notifications";
 import { UnifiedShellProvider } from "./unified-shell-context";
@@ -444,6 +445,7 @@ export function UnifiedWorkspaceShell({
               </span>
             )}
 
+            <NotificationSoundButton />
             {/* Appointment request bell */}
             {allowedPermissions.has("appointments.write") && (
               <AppointmentNotificationBell

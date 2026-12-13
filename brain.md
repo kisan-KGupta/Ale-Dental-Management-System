@@ -2,6 +2,14 @@
 
 Last updated: 2026-12-13 (Asia/Kathmandu)
 
+## 13 December 2026 dashboard sound and Android release
+
+New appointment, doctor request and prescription dispensing alerts play a short chime after browser interaction. The header has a persistent mute preference. The first queue load stays quiet, notification IDs suppress duplicate chimes, and a short cooldown groups arrivals. Chrome verified the chime, repeated refresh and mute with synthetic requests.
+
+The mobile app is linked to the user-approved Expo account @aledental/ale-dental, project 454bcc52-cd64-465a-80b1-45617934dbba. The production EAS profile generates a signed APK for np.com.aledental.app using the live HTTPS API and Expo-managed signing credentials. SDK 58 packages and the square PNG launcher icon pass all 20 Expo Doctor checks. Mobile lint and type checks pass. The Android bundle exported. Preview tests covered guest booking and service filtering, password sign-in and saved-session reload, and patient card-ID SMS entry, digital card and records using synthetic API responses. Physical barcode scanning and carrier SMS remain device verification items.
+
+The app handles unreadable saved sessions and displays loading failures. Guest clinic information comes from the live public catalogue, replacing old hard-coded contacts. The SDK 58 HTML wrapper now includes generated head and body nodes so scripts and styles load correctly in the mobile web preview. The website has a download page linked from navigation and footer. The final APK cloud build is in progress. Publish its verified release asset and checksum through src/data/mobile-release.ts after completion. All 69 root tests passed.
+
 ## 13 December 2026 requested login and public page simplification
 
 The user requested suspending authenticator login throughout the system. Staff use email and password on web and Expo. The Better Auth two-factor plugin and access requirement were removed, and patient app verification returns disabled while SMS supports previously enrolled patients. Existing authentication tables stay in place, so this release needs no database migration. Branch scope and the owner ID still apply.

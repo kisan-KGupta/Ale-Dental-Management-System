@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Bell, RefreshCw, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { playNotificationSound } from "./notification-sound";
 import "./appointment-requests.css";
 
 export type WebsiteRequest = { doctorId: string | null; doctorName: string | null; id: string; reference: string; branchId: string; branchName: string; serviceId: string | null; serviceName: string; date: string; timePreference: string; name: string; phone: string; note: string | null; createdAt: string };
@@ -29,7 +30,13 @@ function useRequests(branchId?: string) {
         const body = await response.json();
         if (!response.ok) throw new Error(body.error || "Could not load website requests.");
         if (active) {
-          if (seen.current && body.requests.some((item: WebsiteRequest) => !seen.current!.has(item.id))) setAnnouncement("A new website appointment request has arrived. Review the pending queue.");
+          if (seen.current) {
+            const arrivals = body.requests.filter((item: WebsiteRequest) => !seen.current!.has(item.id));
+            if (arrivals.length) {
+              setAnnouncement("A new website appointment request has arrived. Review the pending queue.");
+              for (const item of arrivals) playNotificationSound("appointment-" + item.id);
+            }
+          }
           seen.current = new Set(body.requests.map((item: WebsiteRequest) => item.id));
           setData(body); setError(""); setLoading(false);
         }

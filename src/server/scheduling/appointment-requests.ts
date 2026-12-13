@@ -24,7 +24,7 @@ export const publicRequestSchema = z.object({
 
 export async function publicBookingOptions() {
   const [branches, services, directory, store] = await Promise.all([
-    prisma.branch.findMany({ where: { active: true, publicListed: true }, select: { id: true, code: true, name: true, district: true }, orderBy: { code: "asc" } }),
+    prisma.branch.findMany({ where: { active: true, publicListed: true }, select: { id: true, code: true, name: true, district: true, address: true, phone: true }, orderBy: { code: "asc" } }),
     prisma.service.findMany({ where: { active: true }, select: { id: true, code: true, name: true }, orderBy: { name: "asc" } }),
     prisma.doctorDirectory.findMany({
       where: { active: true, appointmentEligible: true, consultationAvailable: true,

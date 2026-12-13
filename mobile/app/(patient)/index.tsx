@@ -11,6 +11,7 @@ import {
 import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Linking,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -30,45 +31,49 @@ export default function PatientHomeScreen() {
   const [publicNotices, setPublicNotices] = useState<
     Array<{ id: string; title: string; content: string; branchName: string }>
   >([]);
+  const [publicBranches, setPublicBranches] = useState<PatientDashboardResponse["branches"]>([]);
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  const loadData = useCallback(async () => {
-    try {
-      if (mode === "patient" && token) {
-        const res = await apiFetch<PatientDashboardResponse>(
-          "/api/mobile/patient/dashboard",
-          { token }
-        );
-        setDashboard(res);
-      } else {
-        const noticesRes = await apiFetch<{
-          notices: Array<{ id: string; title: string; content: string; branchName: string }>;
-        }>("/api/public/notices").catch(() => ({ notices: [] }));
-        setPublicNotices(noticesRes.notices.slice(0, 4));
-      }
-    } catch {
-      // Keep graceful UI if offline
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
+  const loadData = useCallback((signal?: AbortSignal) => {
+    const request = mode === "patient" && token
+      ? apiFetch<PatientDashboardResponse>("/api/mobile/patient/dashboard", { token, signal })
+          .then(result => { if (!signal?.aborted) setDashboard(result); })
+      : Promise.all([
+          apiFetch<{ notices: Array<{ id: string; title: string; content: string; branchName: string }> }>(
+            "/api/public/notices", { signal }),
+          apiFetch<{ branches: Array<{ id: string; name: string; address?: string | null; phone?: string | null }> }>(
+            "/api/public/appointment-requests", { signal }),
+        ]).then(([notices, catalogue]) => {
+          if (!signal?.aborted) {
+            setPublicNotices(notices.notices.slice(0, 4));
+            setPublicBranches(catalogue.branches.map(branch => ({
+              ...branch, address: branch.address ?? "", phone: branch.phone ?? "",
+            })));
+          }
+        });
+    return request.then(() => { if (!signal?.aborted) setError(""); })
+      .catch(err => {
+        if (!signal?.aborted) setError(err instanceof Error ? err.message : "Unable to load your clinic. Pull down to retry.");
+      }).finally(() => {
+        if (!signal?.aborted) { setLoading(false); setRefreshing(false); }
+      });
   }, [mode, token]);
 
   useEffect(() => {
-    loadData();
+    const controller = new AbortController();
+    void loadData(controller.signal);
+    return () => controller.abort();
   }, [loadData]);
 
   const firstName =
     (dashboard?.patient.name ?? patient?.name)?.split(" ")[0] || "Guest";
   const branchName =
-    dashboard?.patient.branchName ?? patient?.branchName ?? "Butwal Head Office";
+    dashboard?.patient.branchName ?? patient?.branchName ?? "Ale Dental Clinics";
   const unreadCount = dashboard?.unreadNotificationCount ?? 0;
   const notices = dashboard?.notices ?? publicNotices;
-  const branches = dashboard?.branches ?? [
-    { id: "butwal", name: "Butwal Head Office", address: "Traffic Chowk, Butwal", phone: "071-540123" },
-    { id: "tansen", name: "Tansen (Palpa) Branch", address: "Tansen, Palpa", phone: "075-520123" },
-  ];
+  const branches = dashboard?.branches ?? publicBranches;
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -143,6 +148,7 @@ export default function PatientHomeScreen() {
           </View>
         </Pressable>
 
+        {error ? <Text accessibilityRole="alert" style={styles.cardMuted}>{error}</Text> : null}
         {loading ? (
           <ActivityIndicator color={Colors.primary} style={{ marginVertical: 16 }} />
         ) : null}
@@ -279,10 +285,12 @@ export default function PatientHomeScreen() {
                 <Text style={styles.noticeTitle}>{branch.name}</Text>
                 <Text style={styles.cardMuted}>{branch.address}</Text>
               </View>
-              <View style={styles.phoneBadge}>
+              {branch.phone ? <Pressable accessibilityRole="button" accessibilityLabel={"Call " + branch.name}
+                onPress={() => void Linking.openURL("tel:" + branch.phone).catch(() => setError("Unable to open your phone app."))}
+                style={styles.phoneBadge}>
                 <Phone size={12} color={Colors.primary} />
                 <Text style={styles.phoneText}>{branch.phone}</Text>
-              </View>
+              </Pressable> : null}
             </View>
           ))}
         </View>

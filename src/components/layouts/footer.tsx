@@ -38,6 +38,7 @@ export function Footer() {
           </div>
           <div>
             <h3>{ne ? "तपाईंको आगामी भेट" : "Your next visit"}</h3>
+            <Link href="/download">{ne ? "एन्ड्रोइड एप" : "Download Android app"}</Link>
             <Link href="/book">{ne ? "अपोइन्टमेन्ट अनुरोध गर्नुहोस्" : "Request an appointment"}</Link>
             <Link href="/contact">{ne ? "सम्पर्क गर्नुहोस्" : "Get in touch"}</Link>
             <Link href="/#questions">{ne ? "सामान्य प्रश्नहरू" : "Common questions"}</Link>

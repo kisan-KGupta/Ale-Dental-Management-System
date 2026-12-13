@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import {
   Stethoscope,
   Clock,
@@ -25,6 +25,7 @@ import {
 import { adToBs } from "@/lib/bikram-sambat";
 import { DoctorConsultationModal } from "./doctor-consultation-modal";
 import { PatientProfileView, type PatientProfileData } from "./patient-profile-view";
+import { playNotificationSound } from "./notification-sound";
 import "./doctor-dashboard-view.css";
 
 export type DoctorQueueItem = {
@@ -106,6 +107,17 @@ export function DoctorDashboardView({
   onDoctorChange: (doctorId: string) => void;
 }) {
   const router = useRouter();
+  const previousRequests = useRef<{ doctor: string | null; ids: Set<string> } | null>(null);
+  useEffect(() => {
+    const current = data.pendingRequests ?? [];
+    const previous = previousRequests.current;
+    if (previous?.doctor === data.selectedDoctorId) {
+      for (const request of current) {
+        if (!previous.ids.has(request.id)) playNotificationSound("appointment-" + request.id);
+      }
+    }
+    previousRequests.current = { doctor: data.selectedDoctorId, ids: new Set(current.map(item => item.id)) };
+  }, [data.pendingRequests, data.selectedDoctorId]);
   useEffect(() => {
     const refresh = () => { if (document.visibilityState === "visible") router.refresh(); };
     const timer = window.setInterval(refresh, 15000);

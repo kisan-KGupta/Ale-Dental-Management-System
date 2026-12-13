@@ -38,7 +38,7 @@ export default function StaffFollowUpsScreen() {
     if (!token) return;
     apiFetch<StaffOverviewResponse>("/api/mobile/staff/overview", { token })
       .then((res) => setFollowUps(res.followUps))
-      .catch(() => {});
+      .catch(() => setSentNotice("Unable to load follow-ups. Reopen this screen to retry."));
   }, [token]);
 
   const target = followUps[selectedIndex];
