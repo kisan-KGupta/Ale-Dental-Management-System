@@ -3,6 +3,7 @@
 import { maxCardBytes } from "@/lib/card-image";
 
 import { ProfilePdf } from "./profile-pdf";
+import { PatientPhoneLink } from "./patient-phone-link";
 import Link from "next/link";
 import Image from "next/image";
 import { useState, useEffect, useRef } from "react";
@@ -15,7 +16,6 @@ import {
   Pill,
   Printer,
   QrCode,
-  ShieldCheck,
   Stethoscope,
   User,
   ZoomIn,
@@ -23,7 +23,6 @@ import {
   Clock,
   Image as ImageIcon,
   X,
-  Camera,
   Smartphone,
   Upload,
   ExternalLink,
@@ -34,6 +33,7 @@ import { SendPatientNotificationModal } from "./send-patient-notification-modal"
 import "./patient-profile-view.css";
 
 export type PatientProfileData = {
+  canLinkPhone?: boolean;
   patient: {
     id: string;
     patientNumber: string;
@@ -1032,7 +1032,8 @@ export function PatientProfileView({
       {/* TAB CONTENT: QR CODE */}
       {activeTab === "qr" && (
         <div className="prof-tab-content">
-          <div className="patient-qr-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "20px" }}>
+          <div className="patient-qr-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: "20px" }}>
+            {data.canLinkPhone && <PatientPhoneLink key={patient.id} id={patient.id} number={patient.patientNumber} />}
             {/* CARD 1: OFFICIAL PATIENT IDENTITY QR */}
             <div className="prof-card qr-card-center">
               <h3>Official Patient Identity QR Card</h3>

@@ -23,7 +23,7 @@ export type Portfolio = {
 export type OperationsStore = { parties: Party[]; inventory: InventoryEntry[]; transfers: StockTransfer[]; usage: StockUse[]; attendance: Attendance[]; branchPortfolios: Record<string, Portfolio>; doctorPortfolios: Record<string, Portfolio> };
 export class OperationsInputError extends Error { constructor(message: string) { super(message); } }
 
-const file = path.join(process.cwd(), "src/data/operations.json");
+const file = process.env.ALE_OPERATIONS_PATH || path.join(process.cwd(), "src/data/operations.json");
 const empty = (): OperationsStore => ({ parties: [], inventory: [], transfers: [], usage: [], attendance: [], branchPortfolios: {}, doctorPortfolios: {} });
 let writeQueue = Promise.resolve();
 

@@ -68,6 +68,7 @@ export default async function PatientSummaryPage({
     qrSvgDataUri: svg ? `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}` : null,
     scanPath,
     permissions: [...access.permissions],
+    canLinkPhone: access.permissions.has("patients.write") && (access.isCentral || ["RECEPTIONIST", "BRANCH_ADMIN"].includes(access.roleCode)),
   };
 
   return (

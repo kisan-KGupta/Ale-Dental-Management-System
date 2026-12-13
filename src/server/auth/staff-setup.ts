@@ -12,12 +12,13 @@ export class StaffSetupError extends Error {
 }
 
 export const createStaffSchema = z.object({
-  name: z.string().trim().min(2).max(80),
+  name: z.string().trim().min(2).max(120),
   email: z.email().trim().toLowerCase().max(254),
   phone: z.string().trim().max(30).optional(),
   isTraining: z.boolean().optional(),
   roleCode: z.string().min(1).max(60),
   branchId: z.string().min(1).max(100).optional(),
+  doctorId: z.string().min(1).max(100).optional(),
 }).strict();
 
 export const setPasswordSchema = z.object({
@@ -79,6 +80,8 @@ export async function createStaff(access: AccessContext, input: CreateStaffInput
   if (!role?.active) throw new StaffSetupError("Choose an active role.");
   if (role.scope === "CENTRAL") throw new StaffSetupError("Choose a branch role for this account.");
   if (role.code === "DENTIST" && !access.isCentral) throw new AccessError(403, "Only the clinic owner can invite doctors.");
+  if (input.doctorId && role.code !== "DENTIST") throw new StaffSetupError("Choose the dentist role for this profile.");
+  if (role.code === "DENTIST" && input.email.endsWith("@aledental.invalid")) throw new StaffSetupError("Enter the doctor's personal email.");
   if (role.code === "CASHIER") throw new StaffSetupError("Use Receptionist for new reception and billing accounts.");
   if (role.scope === "BRANCH" && !input.branchId) {
     throw new StaffSetupError("Choose a branch for this role.");
@@ -105,10 +108,18 @@ export async function createStaff(access: AccessContext, input: CreateStaffInput
     const staff = await prisma.$transaction(async (tx) => {
       const setup = { tokenHash: hashToken(token), expiresAt: new Date(Date.now() + 30 * 60 * 1000) };
       // Give the existing roster profile a personal login, retaining appointment history.
+      // Serialize invitations from both Portfolios and Manage staff for the same profile.
+      if (role.code === "DENTIST") {
+        if (input.doctorId) await tx.$queryRaw`SELECT "id" FROM "DoctorDirectory" WHERE "id" = ${input.doctorId} FOR UPDATE`;
+        else await tx.$queryRaw`SELECT "id" FROM "DoctorDirectory" WHERE "fullName" = ${input.name} FOR UPDATE`;
+      }
       const directory = role.code === "DENTIST" ? await tx.doctorDirectory.findUnique({
-        where: { fullName: input.name },
+        where: input.doctorId ? { id: input.doctorId } : { fullName: input.name },
         include: { branches: true, staffProfile: { include: { user: true } } },
       }) : null;
+      if (input.doctorId && (!directory?.active || directory.fullName !== input.name)) {
+        throw new StaffSetupError("Doctor profile changed. Refresh and select the doctor again.", 409);
+      }
       if (directory?.branches.length && !directory.branches.some(b => b.branchId === branch?.id)) {
         throw new StaffSetupError("Choose the doctor's assigned clinic.");
       }
@@ -120,10 +131,13 @@ export async function createStaff(access: AccessContext, input: CreateStaffInput
         }
         const claimed = await tx.user.updateMany({ where: { id: linked.userId,
           email: linked.user.email, accounts: { none: {} }, active: true },
-          data: { email: input.email, phone: input.phone || null } });
+          data: { email: input.email, ...(input.phone ? { phone: input.phone } : {}) } });
         if (!claimed.count) throw new StaffSetupError("This doctor already has a sign-in account.", 409);
         await tx.staffSetupToken.deleteMany({ where: { userId: linked.userId } });
         await tx.staffSetupToken.create({ data: { userId: linked.userId, ...setup } });
+        if (!directory.branches.length) {
+          await tx.doctorAffiliation.create({ data: { doctorId: directory.id, branchId: linked.branchId } });
+        }
         await tx.auditEvent.create({ data: { actorId: access.userId, branchId: linked.branchId,
           action: "staff.invited", subject: "user", subjectId: linked.userId } });
         return { id: linked.userId, name: input.name, email: input.email };

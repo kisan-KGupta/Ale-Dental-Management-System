@@ -53,6 +53,7 @@ export default async function LiveSettingsPage({
       viewer={viewer ? { name: viewer.name, role: viewer.role?.name } : undefined}
     >
       <LiveSettings
+        smsTokenPresent={access.isCentral && Boolean(process.env.SPARROW_SMS_TOKEN?.trim())}
         initialSettings={settings}
         isCentral={access.isCentral}
         canManage={access.isCentral && access.permissions.has("settings.manage")}

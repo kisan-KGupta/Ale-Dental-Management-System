@@ -22,33 +22,33 @@ export async function POST(request: Request) {
   try {
     const input = schema.parse(await request.json());
     const access = await requireAccess(request.headers, ["patients.read", "settings.manage"]);
+    const managesDoctors = access.isCentral && access.permissions.has("staff.manage");
     if (input.photo && !/^data:image\/(jpeg|png|webp);base64,[a-zA-Z0-9+/=]+$/.test(input.photo)) return Response.json({ error: "Upload a JPEG, PNG or WebP image." }, { status: 400 });
     if (input.kind === "branch") {
       const branch = await prisma.branch.findUnique({ where: { id: input.id }, select: { id: true } });
       if (!branch) return Response.json({ error: "Branch not found." }, { status: 404 });
       if (!access.permissions.has("settings.manage") || (!access.isCentral && access.branchId !== input.id)) throw new AccessError(403, "You cannot edit this branch portfolio.");
     } else {
-      const doctor = await prisma.doctorDirectory.findUnique({ where: { id: input.id }, select: { id: true, staffProfile: { select: { userId: true } } } });
+      const doctor = await prisma.doctorDirectory.findUnique({ where: { id: input.id }, select: { id: true, staffProfile: { select: { userId: true, branchId: true, active: true } } } });
       if (!doctor) return Response.json({ error: "Doctor not found." }, { status: 404 });
-      if (!(access.isCentral && access.permissions.has("staff.manage")) && doctor.staffProfile?.userId !== access.userId) throw new AccessError(403, "You cannot edit this doctor portfolio.");
+      if (!managesDoctors && (doctor.staffProfile?.userId !== access.userId || !doctor.staffProfile.active || doctor.staffProfile.branchId !== access.branchId)) throw new AccessError(403, "You cannot edit this doctor portfolio.");
+      if (!managesDoctors && (input.verificationStatus !== undefined || input.showOnWebsite !== undefined || input.featureOnHomepage !== undefined)) {
+        throw new AccessError(403, "Only the clinic owner can change verification or website visibility.");
+      }
     }
-    const portfolio = {
-      description: input.description,
-      services: input.services,
-      photo: input.photo,
-      ...(input.kind === "doctor"
-        ? {
-            experience: input.experience ?? "",
-            verificationStatus: input.verificationStatus ?? "PENDING",
-            languages: input.languages ?? "",
-            availableDays: input.availableDays ?? "",
-            consultationHours: input.consultationHours ?? "",
-            showOnWebsite: input.showOnWebsite ?? true,
-            featureOnHomepage: input.featureOnHomepage ?? false,
-          }
-        : {}),
-    };
-    await changeOperations((store) => { if (input.kind === "branch") store.branchPortfolios[input.id] = portfolio; else store.doctorPortfolios[input.id] = portfolio; });
+    const portfolio = await changeOperations((store) => {
+      const { kind, id, ...fields } = input;
+      const profiles = kind === "branch" ? store.branchPortfolios : store.doctorPortfolios;
+      const { description, services, photo, languages, availableDays, consultationHours } = fields;
+      const current = profiles[id];
+      // Preserve omitted settings, including owner-only fields on a doctor's self-edit.
+      profiles[id] = kind === "doctor" ? { ...current, ...fields } : {
+        description, services, photo, languages: languages ?? current?.languages,
+        availableDays: availableDays ?? current?.availableDays,
+        consultationHours: consultationHours ?? current?.consultationHours,
+      };
+      return profiles[id];
+    });
     return Response.json({ portfolio });
   } catch (error) { return errorResponse(error); }
 }

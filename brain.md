@@ -2,6 +2,24 @@
 
 Last updated: 2026-12-13 (Asia/Kathmandu)
 
+## 13 December 2026 Card ID linked-phone login, Sparrow SMS check, and Android 1.0.1
+
+Existing patients can sign in on the Android app using their Card ID (`patientNumber` or `qrToken`) without SMS OTP once their personal phone is linked at reception. Authorised receptionists or branch/central admins issue a single-use 5-minute setup QR (`ALE-LINK:<ticket>`) from the patient profile (`src/features/workspace/patient-phone-link.tsx` -> `/api/patients/[id]/card-access`), which stores a hashed device key in PostgreSQL (`src/server/mobile/card-access.ts`) and `SecureStore` on the phone (`mobile/app/sign-in.tsx` -> `/api/mobile/auth/card`). Re-linking or disconnecting replaces/revokes the previous phone and invalidates its session.
+
+Mobile-number sign-in continues to use 6-digit SMS OTP (`/api/mobile/auth/request-otp` and `verify-otp`). System Settings (`src/features/workspace/live-settings.tsx`) now reports whether `SPARROW_SMS_TOKEN` is configured on the server alongside Live mode, SMS enabled, and approved sender ID checks without exposing the token.
+
+Expo production Android build 4 (`be260f45-2bf4-4f2a-a7fa-aac5e764d8b0`, version `1.0.1`) finished, and its signed APK (`123,723,830` bytes, SHA-256 `73c3f700e26c9f05287a982c64d5e080c43904741425ff0b6351ad83b56a18ea`) is configured in `.github/workflows/android-apk-release.yml` (`android-v1.0.1`) and `src/data/mobile-release.ts`. Root `npm run typecheck`, `npm run lint` (0 errors, 57 existing warnings), `npm test` (69/69 tests), `mobile` `npx tsc --noEmit`, and `git diff --check` passed.
+
+## 13 December 2026 portfolio management and dentist invitations
+
+Portfolios has searchable doctor and branch lists, a selected profile with PDF and public profile actions, appointment and visibility indicators, and modal editors. Branches show their assigned team. The owner can add a doctor, choose a clinic, link an unused dentist account at that clinic or continue to Create account. Existing roster entries support personal email setup and pending link renewal. The administrator privately shares the single-use 30-minute link and the doctor chooses their own password. No invitation email is sent. Linked login transfers remain in Manage staff.
+
+Invitations from Portfolios use the directory ID, validate the current name and clinic, and serialize competing invitations. Existing linked staff IDs and phone numbers are retained. Doctors can update their personal portfolio without overwriting owner-only verification or website settings. Branch portfolio editors can set opening days, hours and languages. ALE_OPERATIONS_PATH allows isolated test storage and defaults to the existing operations file.
+
+The disposable PostgreSQL test passed simultaneous invitation, wrong branch and wrong doctor rejection, link renewal, single use, password sign-in, branch isolation and denial of self-verification. Headless Chrome tested the component with synthetic responses at desktop and phone widths, including search, branch edits, team selection and both invitation paths. The full local Next.js browser run and full lint run were interrupted by host memory pressure. No production accounts were created or changed.
+
+Project TypeScript, ESLint for all changed TypeScript files, the repeated desktop and mobile component checks, and git diff --check passed. Pending link status uses the server query for unused, unexpired tokens.
+
 ## 13 December 2026 dashboard sound and Android release
 
 New appointment, doctor request and prescription dispensing alerts play a short chime after browser interaction. The header has a persistent mute preference. The first queue load stays quiet, notification IDs suppress duplicate chimes, and a short cooldown groups arrivals. Chrome verified the chime, repeated refresh and mute with synthetic requests.

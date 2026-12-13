@@ -89,7 +89,20 @@ In `.env`, set:
 - `BETTER_AUTH_URL="https://YOUR_DOMAIN"`
 - `BETTER_AUTH_SECRET="<output from openssl rand -base64 32>"`
 - Set `ALE_OWNER_USER_ID` to the existing database user ID for Amit Kurmi. Verify his account email and Super Admin role before restarting the server. Without this setting, all-branch access is closed. Assign previous central assistants an appropriate branch role in **Manage staff**.
-- For patient sign-in, set `SPARROW_SMS_TOKEN` on the server. Enable SMS, set the approved sender ID and select **LIVE** in notification settings. The Expo release defaults to `https://aledental.com.np`.
+- Card ID sign-in works independently of SMS from Android 1.0.1. See mobile/README.md for in-person linking, expiry and revocation. No additional database migration is needed. Keep the existing mobile signing secret stable.
+- For **Mobile No.** sign-in, obtain Sparrow SMS API access, credits and an approved sender. Add `SPARROW_SMS_TOKEN` privately to the VPS `.env`. Keep this value out of Git, Expo and chat. Recreate the app container after changing the environment. With the automatic deployer, let the next successful deployment recreate it, or use the running image as shown below when no rollout is in progress.
+
+  ```bash
+  cd /var/www/ale-dental
+  sudo nano .env
+  # Add SPARROW_SMS_TOKEN=... and save. Confirm the active release before recreating.
+  test "$(cat /var/lib/ale-dental-deploy/live)" = "$(git rev-parse HEAD)" &&
+    test ! -s /var/lib/ale-dental-deploy/blocked &&
+    docker compose -f compose.prod.yaml -f /var/lib/ale-dental-deploy/image.yaml up -d --no-deps --no-build --pull never --force-recreate app
+  docker compose -f compose.prod.yaml exec -T app sh -c 'test -n "$SPARROW_SMS_TOKEN" && echo "SMS token present" || echo "SMS token missing"'
+  ```
+
+  In **System Settings → Communications & Gateways**, choose Live delivery, enable individual SMS, set the exact approved sender ID and save. Test Mobile No. with a consenting, registered test number. The token presence indicator does not verify validity, sender approval or delivery. If sending fails, check the provider account, credits and any VPS outbound IP restrictions. See [Sparrow SMS API responses](https://docs.sparrowsms.com/sms/outgoing_sendsms/).
 
 ### December login, booking and patient visibility update
 

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/server/db/prisma";
 import { errorResponse } from "@/server/http/errors";
 import { loadSystemSettings } from "@/server/settings/settings";
+import { authorizeCard, checkCardSession, type cardLoginSchema } from "./card-access";
 import {
   MobileAuthError,
   hashOtp,
@@ -42,6 +43,7 @@ interface OtpChallengePayload {
 }
 
 export interface PatientSessionPayload {
+  cardVersion?: string;
   authenticator?: boolean;
   smsVerifiedAt?: number;
   kind: "patient-v2";
@@ -96,46 +98,38 @@ async function fetchProfilesByIds(ids: string[]): Promise<MobilePatientProfile[]
   }));
 }
 
+export async function loginPatientCard(input: z.infer<typeof cardLoginSchema>) {
+  const { id, version, deviceKey } = await authorizeCard(input);
+  const [patient] = await fetchProfilesByIds([id]);
+  if (!patient) throw new MobileAuthError(401, "Patient unavailable.");
+  const token = signToken({
+    kind: "patient-v2", patientId: id, allowedPatientIds: [id], cardVersion: version,
+    phone: normalizePhone(patient.phone ?? ""), exp: Date.now() + SESSION_TTL_MS,
+  } satisfies PatientSessionPayload);
+  return { token, patient, profiles: [patient], ...(deviceKey && { deviceKey }) };
+}
+
 export async function requestPatientOtp(input: z.infer<typeof requestOtpSchema>) {
-  let matchedPatients: Array<{ id: string; phone: string | null }> = [];
-
   if (input.identifierType === "cardId") {
-    const normalizedCard = input.identifier.trim().toUpperCase();
-    matchedPatients = await prisma.patient.findMany({
-      where: {
-        active: true,
-        OR: [
-          { patientNumber: { equals: normalizedCard, mode: "insensitive" } },
-          { qrToken: input.identifier.trim() },
-        ],
-      },
-      select: { id: true, phone: true },
-      take: 5,
-    });
-  } else {
-    const phone = normalizePhone(input.identifier);
-    if (!/^9\d{9}$/.test(phone)) throw new MobileAuthError(400, "Enter a full Nepal mobile number.");
-    // Older registration forms accepted punctuation and an optional country prefix.
-    matchedPatients = await prisma.$queryRaw`
-      SELECT id, phone FROM "Patient"
-      WHERE active AND regexp_replace(phone, '[^0-9]', '', 'g') IN (${phone}, ${"977" + phone})
-      ORDER BY id
-    `;
+    throw new MobileAuthError(400, "Update Ale Dental for Card ID login or choose Mobile No. for SMS.");
   }
-
-  const phone = normalizePhone(matchedPatients[0]?.phone ?? "");
-  const challengeToken = randomUUID();
-  const response = { challengeToken, maskedPhone: "your registered phone", expiresInSeconds: OTP_TTL_MS / 1000 };
-  if (!/^9\d{9}$/.test(phone) || (input.identifierType === "cardId" && matchedPatients.length !== 1)) {
-    return response;
-  }
+  const phone = normalizePhone(input.identifier);
+  if (!/^9\d{9}$/.test(phone)) throw new MobileAuthError(400, "Enter a full Nepal mobile number.");
 
   const { notifications } = await loadSystemSettings();
   const simulated = process.env.NODE_ENV !== "production" && notifications.providerMode === "SIMULATED";
-  const smsToken = process.env.SPARROW_SMS_TOKEN;
-  if (!simulated && (notifications.providerMode !== "LIVE" || !notifications.sms.enabled || !smsToken)) {
-    throw new MobileAuthError(503, "SMS sign-in is unavailable. Please contact reception.");
+  const smsToken = process.env.SPARROW_SMS_TOKEN?.trim();
+  if (!simulated && (notifications.providerMode !== "LIVE" || !notifications.sms.enabled || !smsToken || !notifications.sms.senderId.trim())) {
+    throw new MobileAuthError(503, "SMS sign-in is unavailable. Use Card ID on a linked phone or contact reception.");
   }
+  const matchedPatients = await prisma.$queryRaw<Array<{ id: string }>>`
+    SELECT id FROM "Patient"
+    WHERE active AND regexp_replace(phone, '[^0-9]', '', 'g') IN (${phone}, ${"977" + phone})
+    ORDER BY id
+  `;
+  const challengeToken = randomUUID();
+  const response = { challengeToken, maskedPhone: "your registered phone", expiresInSeconds: OTP_TTL_MS / 1000 };
+  if (!matchedPatients.length) return response;
 
   const code = String(randomInt(100000, 1000000));
   const id = "patient-otp:" + hashOtp(phone, "phone");
@@ -159,7 +153,7 @@ export async function requestPatientOtp(input: z.infer<typeof requestOtpSchema>)
   try {
     const sent = await fetch("https://api.sparrowsms.com/v2/sms/", {
       method: "POST", redirect: "error", signal: AbortSignal.timeout(8000),
-      body: new URLSearchParams({ token: smsToken!, from: notifications.sms.senderId, to: phone,
+      body: new URLSearchParams({ token: smsToken!, from: notifications.sms.senderId.trim(), to: phone,
         text: `Your Ale Dental sign-in code is ${code}. It expires in 10 minutes.` }),
     });
     if (!sent.ok || (await sent.json()).response_code !== 200) throw new Error("SMS was not accepted");
@@ -233,6 +227,7 @@ export async function switchPatientProfile(
     patientId: chosen.id,
     allowedPatientIds: profiles.map((p) => p.id),
     phone: session.phone,
+    cardVersion: session.cardVersion,
     authenticator: session.authenticator,
     smsVerifiedAt: session.smsVerifiedAt,
     exp: session.exp,
@@ -251,7 +246,11 @@ export async function requirePatientSession(headers: Headers): Promise<PatientSe
   if (payload.kind !== "patient-v2" || !payload.patientId || Date.now() >= payload.exp) {
     throw new MobileAuthError(401, "Patient session expired. Please sign in again.");
   }
-  const patient = await prisma.patient.findFirst({ where: { id: payload.patientId, active: true }, select: { phone: true, authenticator: { select: { enabled: true } } } });
+  const patient = await prisma.patient.findFirst({ where: { id: payload.patientId, active: true }, select: { phone: true } });
+  if (payload.cardVersion && patient) {
+    await checkCardSession(payload.patientId, payload.cardVersion);
+    return { ...payload, allowedPatientIds: [payload.patientId], phone: normalizePhone(patient.phone ?? "") };
+  }
   if (!patient?.phone || normalizePhone(patient.phone) !== payload.phone) throw new MobileAuthError(401, "Please verify your registered phone again.");
   return payload;
 }

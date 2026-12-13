@@ -38,12 +38,14 @@ type SettingsTab =
   | "notices";
 
 export function LiveSettings({
+  smsTokenPresent,
   initialSettings,
   isCentral,
   canManage,
   canInstallReportTemplate,
   canManageProcedures,
 }: {
+  smsTokenPresent?: boolean;
   initialSettings: SystemSettings;
   isCentral: boolean;
   canManage: boolean;
@@ -755,7 +757,14 @@ export function LiveSettings({
         <div className="settings-card">
           <div className="settings-card-header">
             <h2>Patient Communication Gateways</h2>
-            <p>Configure Email, SMS, and WhatsApp dispatch parameters without hard-coding credentials</p>
+            <p>Mobile number sign-in uses Sparrow SMS. Card ID sign-in works on a linked phone without SMS.</p>
+            {canManage && <p role="status">
+              {smsTokenPresent ? "Server token present. " : "Missing SPARROW_SMS_TOKEN on the app server. "}
+              {settings.notifications.providerMode !== "LIVE" && "Select Live delivery. "}
+              {!settings.notifications.sms.enabled && "Enable SMS notifications. "}
+              {!settings.notifications.sms.senderId.trim() && "Enter your approved sender ID. "}
+              Save changes and test with a registered phone. Carrier delivery and credits are checked separately.
+            </p>}
           </div>
           <div className="settings-form-grid">
             <div className="settings-field-group full-width">

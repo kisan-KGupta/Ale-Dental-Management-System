@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function DownloadPage() {
   return <>
     <PageIntro eyebrow="ALE DENTAL FOR ANDROID" title="Your clinic, on your phone.">
-      Scan your patient card to sign in, request an appointment and view your clinic records.
+      Use your existing patient card to sign in, request an appointment and view your clinic records.
     </PageIntro>
     <article className="container prose section-after-intro">
       {mobileRelease.apkUrl ? <>
@@ -21,8 +21,10 @@ export default function DownloadPage() {
         <ol>
           <li>Download and open the APK on your Android phone.</li>
           <li>If Android asks, allow your browser to install this app.</li>
-          <li>Open Ale Dental and sign in with your patient card and the code sent to your registered phone. Staff use their clinic email and password.</li>
+          <li>At reception, enter or scan your Card ID, tap <strong>Link this phone</strong> and scan the private setup QR shown by staff. Use your own phone.</li>
+          <li>After setup, enter your Card ID or scan its barcode to sign in without SMS. If you change or lose your phone, ask reception to disconnect it.</li>
         </ol>
+        <p>Mobile No. sign-in requires an SMS code when the clinic has enabled SMS. Staff use their clinic email and password.</p>
         {mobileRelease.sha256 && <details><summary>Verify the download</summary>
           <p>SHA-256</p><code style={{ overflowWrap: "anywhere" }}>{mobileRelease.sha256}</code>
         </details>}
