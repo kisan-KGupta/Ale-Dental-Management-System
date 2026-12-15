@@ -1,6 +1,16 @@
 # Ale Dental — project brain
 
-Last updated: 2026-12-13 (Asia/Kathmandu)
+Last updated: 2026-12-15 (Asia/Kathmandu)
+
+## 15 December 2026 login cleanup and Android package review
+
+The VPS timer lost anonymous Git access. Keep repository history private. The deployer now supports a host-only token for workflow checks and downloads, verifies the APK against a pinned SHA-256, and packages it for the website. All 13 deployment tests and 69 unit tests passed. VPS credential setup, service installation and public download verification remain pending.
+
+Removed the unused authenticator enrollment and recovery module, retired mobile route, client and dashboard flags, and obsolete Better Auth session fields. Existing database tables are preserved. Staff still sign in by email and password. Patient Card ID uses a reception-linked device and Mobile No. uses Sparrow SMS. The mobile staff screen now describes both patient options.
+
+Verified matching Android v2 signatures, application ID and versions on the 1.0.0 and 1.0.1 archives. See mobile/README.md for measured native sizes. Expo's profile resolver validated the optional android-arm profile. Its size estimate has not been verified by a new cloud build. Root and mobile type checks, mobile lint and both synthetic PostgreSQL tests passed, including doctor password login, branch isolation, device revocation and mocked Sparrow acceptance. Real SMS remains pending provider enrollment.
+
+GitHub release android-v1.0.1 and CI for 74a497d succeeded. At inspection the public download still linked 1.0.0 and OPTIONS on /api/mobile/auth/card returned 404. Check the VPS deployment journal and live page before telling patients to upgrade.
 
 ## 13 December 2026 Card ID linked-phone login, Sparrow SMS check, and Android 1.0.1
 

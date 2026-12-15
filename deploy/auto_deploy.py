@@ -1,15 +1,17 @@
 """Run under ale-dental-deploy.service in the existing Compose checkout."""
 import json
+import hashlib
 import os
 from pathlib import Path
 import re
 import signal
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 from urllib.parse import urlencode
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 
 REPO = "kisan-KGupta/Ale-Dental-Management-System"
@@ -42,10 +44,21 @@ def remote_tip():
     return result[0]
 
 
+def github(path, binary=False):
+    request = Request(f"https://api.github.com/repos/{REPO}/{path}",
+                      headers={"Accept": "application/octet-stream" if binary else "application/vnd.github+json"})
+    token_file = STATE / "github-token"
+    if token_file.exists():
+        if os.name == "posix" and token_file.stat().st_mode & 0o077:
+            raise RuntimeError("Restrict github-token permissions to 0600")
+        # Do not pass the GitHub token to the release CDN on redirects.
+        request.add_unredirected_header("Authorization", "Bearer " + token_file.read_text().strip())
+    return urlopen(request, timeout=90 if binary else 20)
+
+
 def approved(sha):
     query = urlencode(dict(branch=BRANCH, event="push", head_sha=sha, per_page=1))
-    url = f"https://api.github.com/repos/{REPO}/actions/workflows/ale-vps.yml/runs?{query}"
-    with urlopen(url, timeout=20) as response:
+    with github(f"actions/workflows/ale-vps.yml/runs?{query}") as response:
         runs = json.load(response)["workflow_runs"]
     if not runs:
         print("Waiting for the GitHub workflow.")
@@ -90,10 +103,45 @@ def backup(directory):
         old.rmdir()
 
 
+def include_apk(archive):
+    # Use the manifest in the tested commit, never the current checkout's version.
+    with tarfile.open(archive, "r") as bundle:
+        manifest = json.load(bundle.extractfile("src/lib/android-release.json"))
+    with tarfile.open(archive, "a") as bundle:
+        version, digest = manifest["version"], manifest["sha256"]
+        if not re.fullmatch(r"\d+\.\d+\.\d+", version) or not re.fullmatch(r"[a-f0-9]{64}", digest):
+            raise RuntimeError("Invalid Android release manifest")
+        cached = STATE / (digest + ".apk")
+        if not cached.exists() or apk_hash(cached) != digest:
+            with github(f"releases/tags/android-v{version}") as response:
+                asset = next(a for a in json.load(response)["assets"] if a["name"] == "ale-dental.apk")
+            with tempfile.TemporaryDirectory(dir=STATE) as tmp:
+                staging = Path(tmp) / "release.apk"
+                with github(f"releases/assets/{int(asset['id'])}", binary=True) as source, staging.open("wb") as out:
+                    while chunk := source.read(1024 * 1024):
+                        out.write(chunk)
+                if apk_hash(staging) != digest:
+                    raise RuntimeError("Android download failed SHA-256 verification")
+                staging.replace(cached)
+        info = tarfile.TarInfo(f"public/ale-dental-{version}.apk")
+        info.size, info.mode = cached.stat().st_size, 0o644
+        with cached.open("rb") as source:
+            bundle.addfile(info, source)
+
+
+def apk_hash(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        while chunk := source.read(1024 * 1024):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def build(sha, work):
     # A Git archive contains the requested commit, never the VPS .env or local records.
     archive = work / "source.tar"
     run("git", "archive", "--format=tar", "--output=" + str(archive), sha)
+    include_apk(archive)
     with archive.open("rb") as source:
         run("docker", "build", "--label", "org.opencontainers.image.revision=" + sha,
             "-t", CANDIDATE, "-", stdin=source)

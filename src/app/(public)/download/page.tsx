@@ -15,7 +15,7 @@ export default function DownloadPage() {
     </PageIntro>
     <article className="container prose section-after-intro">
       {mobileRelease.apkUrl ? <>
-        <p><a className="button" href={mobileRelease.apkUrl}>Download Android APK</a></p>
+        <p><a className="button" download href={mobileRelease.apkUrl}>Download Android APK</a></p>
         <p>Version {mobileRelease.version}</p>
         <h2>Install the app</h2>
         <ol>

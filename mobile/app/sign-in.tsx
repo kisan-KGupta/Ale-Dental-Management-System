@@ -627,7 +627,7 @@ export default function SignInScreen() {
           >
             <Stethoscope size={14} color={Colors.muted} />
             <Text style={styles.footerText}>
-              {staffMode ? "Are you a patient? Sign in with OTP" : t.staffLink}
+              {staffMode ? "Patient sign-in · Card ID or mobile number" : t.staffLink}
             </Text>
           </Pressable>
         </ScrollView>

@@ -95,7 +95,6 @@ export async function GET(request: Request) {
       {
         patient: {
           id: patient.id,
-          authenticatorEnabled: false,
           patientNumber: patient.patientNumber,
           qrToken: patient.qrToken,
           name: patient.name,

@@ -8,7 +8,6 @@ import { staffBranchScope } from "@/server/access/staff-scope";
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "postgresql" }),
   plugins: [bearer()],
-  disabledPaths: ["/two-factor/disable", "/two-factor/get-totp-uri"],
 
   emailAndPassword: {
     enabled: true,
@@ -16,7 +15,6 @@ export const auth = betterAuth({
     minPasswordLength: 12,
   },
   session: {
-    additionalFields: { verifiedFactor: { type: "boolean", input: false, defaultValue: false } },
     expiresIn: 60 * 60 * 8,
     updateAge: 60 * 30,
   },
@@ -41,8 +39,7 @@ export const auth = betterAuth({
           } catch {
             throw new APIError("FORBIDDEN", { message: "Ask the clinic administrator to confirm your branch assignment." });
           }
-          const verifiedFactor = false;
-          return { data: { ...session, verifiedFactor } };
+          return { data: session };
         },
       },
     },

@@ -4,6 +4,12 @@
     "appVersionSource": "remote"
   },
   "build": {
+    "android-arm": {
+      "extends": "production",
+      "android": {
+        "gradleCommand": ":app:assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a"
+      }
+    },
     "production": {
       "distribution": "internal",
       "autoIncrement": true,

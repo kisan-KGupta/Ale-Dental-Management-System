@@ -103,6 +103,34 @@ class DeploymentTests(unittest.TestCase):
 
 
 class ReleaseCommands(unittest.TestCase):
+    def test_private_release_headers_and_verified_public_asset(self):
+        apk = b"synthetic Android file"
+        digest = release.hashlib.sha256(apk).hexdigest()
+        with tempfile.TemporaryDirectory() as tmp, patch.object(release, "STATE", Path(tmp)):
+            token = Path(tmp) / "github-token"
+            token.write_text("fake-token")
+            token.chmod(0o600)
+            archive = Path(tmp) / "app.tar"
+            with release.tarfile.open(archive, "w") as bundle:
+                manifest = json.dumps({"version": "1.0.1", "sha256": digest}).encode()
+                info = release.tarfile.TarInfo("src/lib/android-release.json")
+                info.size = len(manifest)
+                bundle.addfile(info, io.BytesIO(manifest))
+            def mock_api(content):
+                return [io.BytesIO(b'{"assets":[{"id":12,"name":"ale-dental.apk"}]}'), io.BytesIO(content)]
+            with patch.object(release, "urlopen", side_effect=mock_api(b"wrong")):
+                with self.assertRaisesRegex(RuntimeError, "SHA-256"):
+                    release.include_apk(archive)
+            with patch.object(release, "urlopen", side_effect=mock_api(apk)) as get:
+                release.include_apk(archive)
+                request = get.call_args.args[0]
+                self.assertEqual(request.get_header("Authorization"), "Bearer fake-token")
+                self.assertNotIn("Authorization", request.headers)
+                self.assertEqual(request.get_header("Accept"), "application/octet-stream")
+            with release.tarfile.open(archive) as bundle:
+                self.assertEqual(bundle.extractfile("public/ale-dental-1.0.1.apk").read(), apk)
+                self.assertNotIn("github-token", bundle.getnames())
+
     def test_missing_parent_image_can_be_recovered_without_commit(self):
         config = {"WorkingDir": "/app", "User": "nextjs",
                   "Entrypoint": ["docker-entrypoint.sh"],

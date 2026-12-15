@@ -44,7 +44,6 @@ interface OtpChallengePayload {
 
 export interface PatientSessionPayload {
   cardVersion?: string;
-  authenticator?: boolean;
   smsVerifiedAt?: number;
   kind: "patient-v2";
   patientId: string;
@@ -228,7 +227,6 @@ export async function switchPatientProfile(
     allowedPatientIds: profiles.map((p) => p.id),
     phone: session.phone,
     cardVersion: session.cardVersion,
-    authenticator: session.authenticator,
     smsVerifiedAt: session.smsVerifiedAt,
     exp: session.exp,
   } satisfies PatientSessionPayload);

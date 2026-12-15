@@ -4,7 +4,27 @@ This guide covers deploying Ale Dental on an Ubuntu/Debian Linux VPS using eithe
 
 ## Automatic updates on the existing Docker VPS
 
-Push to `feat/antigravity-erp-ui-completion`. The [VPS checks workflow](https://github.com/kisan-KGupta/Ale-Dental-Management-System/actions/workflows/ale-vps.yml) runs tests and builds the web application. The VPS polls the public GitHub repository every 90 seconds and deploys only a successful push for the current branch tip. A green workflow means the checks passed. The server journal records deployment and rollback results. Expo app store releases are separate.
+Push to `feat/antigravity-erp-ui-completion`. The [VPS checks workflow](https://github.com/kisan-KGupta/Ale-Dental-Management-System/actions/workflows/ale-vps.yml) runs tests and builds the web application. The VPS polls GitHub every 90 seconds and deploys only a successful push for the current branch tip. A green workflow means the checks passed. The server journal records deployment and rollback results. Expo app store releases are separate.
+
+Keep the repository private. For the existing root-owned HTTPS checkout, generate a fine-grained GitHub token limited to this repository with read-only Contents and Actions. Run this first block and paste the token only at the hidden prompt. Renew it before expiry.
+
+```bash
+cd /var/www/ale-dental
+umask 077
+install -d -m 700 /var/lib/ale-dental-deploy
+read -rsp 'GitHub token (hidden): ' token && test -n "$token" && printf '%s\n' "$token" > /var/lib/ale-dental-deploy/github-token; unset token; echo
+```
+
+Configure this checkout once. Keep the token outside Git, Docker and the web root.
+
+```bash
+chmod 600 /var/lib/ale-dental-deploy/github-token
+git config --local credential.https://github.com.username kisan-KGupta
+git config --local --replace-all credential.https://github.com.helper ''
+git config --local --add credential.https://github.com.helper '!f() { if test "$1" = get; then printf "password="; cat /var/lib/ale-dental-deploy/github-token; fi; }; f'
+```
+
+The deployment service reads the same token for workflow checks and release downloads. It verifies the APK against the tested commit's `src/lib/android-release.json` before including it in the public directory. For manual builds supply the matching verified APK in `public/ale-dental-VERSION.apk` or the download link will be unavailable.
 
 ### One-time setup
 
@@ -20,7 +40,7 @@ sudo bash deploy/install-auto-deploy.sh
 sudo journalctl -u ale-dental-deploy.service -f
 ```
 
-Press Ctrl+C to exit the log viewer. The timer stays enabled after logout and reboot. Re-run the installer when the installed release script or systemd units change. No VPS SSH key or database password belongs in GitHub. A private repository would need a new authenticated workflow-status lookup.
+Press Ctrl+C to exit the log viewer. The timer stays enabled after logout and reboot. Re-run the installer when the installed release script or systemd units change. No VPS SSH key or database password belongs in GitHub.
 
 ### Release behaviour
 

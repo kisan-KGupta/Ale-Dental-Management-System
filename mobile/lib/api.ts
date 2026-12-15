@@ -53,7 +53,6 @@ export async function apiFetch<T>(
 }
 
 export interface MobilePatientProfile {
-  authenticatorEnabled?: boolean;
   id: string;
   patientNumber: string;
   qrToken?: string;
