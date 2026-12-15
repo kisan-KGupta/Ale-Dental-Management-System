@@ -21,8 +21,7 @@ export default function DownloadPage() {
         <ol>
           <li>Download and open the APK on your Android phone.</li>
           <li>If Android asks, allow your browser to install this app.</li>
-          <li>At reception, enter or scan your Card ID, tap <strong>Link this phone</strong> and scan the private setup QR shown by staff. Use your own phone.</li>
-          <li>After setup, enter your Card ID or scan its barcode to sign in without SMS. If you change or lose your phone, ask reception to disconnect it.</li>
+          <li>Enter your Patient Card ID or scan your patient barcode to sign in directly.</li>
         </ol>
         <p>Staff sign in using their clinic email and password.</p>
         {mobileRelease.sha256 && <details><summary>Verify the download</summary>

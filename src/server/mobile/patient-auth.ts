@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { prisma } from "@/server/db/prisma";
 import { errorResponse } from "@/server/http/errors";
-import { authorizeCard, checkCardSession, type cardLoginSchema } from "./card-access";
+import { authorizeCard, type cardLoginSchema } from "./card-access";
 import {
   MobileAuthError,
   normalizePhone,
@@ -76,14 +76,14 @@ async function fetchProfilesByIds(ids: string[]): Promise<MobilePatientProfile[]
 }
 
 export async function loginPatientCard(input: z.infer<typeof cardLoginSchema>) {
-  const { id, version, deviceKey } = await authorizeCard(input);
+  const { id, version } = await authorizeCard(input);
   const [patient] = await fetchProfilesByIds([id]);
   if (!patient) throw new MobileAuthError(401, "Patient unavailable.");
   const token = signToken({
     kind: "patient-v2", patientId: id, allowedPatientIds: [id], cardVersion: version,
     phone: normalizePhone(patient.phone ?? ""), exp: Date.now() + SESSION_TTL_MS,
   } satisfies PatientSessionPayload);
-  return { token, patient, profiles: [patient], ...(deviceKey && { deviceKey }) };
+  return { token, patient, profiles: [patient] };
 }
 
 export async function switchPatientProfile(
@@ -123,8 +123,7 @@ export async function requirePatientSession(headers: Headers): Promise<PatientSe
   }
   const patient = await prisma.patient.findFirst({ where: { id: payload.patientId, active: true }, select: { phone: true } });
   if (!payload.cardVersion || !patient) {
-    throw new MobileAuthError(401, "Please sign in with your linked Patient Card ID.");
+    throw new MobileAuthError(401, "Please sign in with your Patient Card ID.");
   }
-  await checkCardSession(payload.patientId, payload.cardVersion);
   return { ...payload, allowedPatientIds: [payload.patientId], phone: normalizePhone(patient.phone ?? "") };
 }

@@ -1,6 +1,5 @@
 import { useRouter } from "expo-router";
 import { CameraView, useCameraPermissions } from "expo-camera";
-import * as SecureStore from "expo-secure-store";
 import {
   ArrowRight,
   CalendarPlus,
@@ -12,7 +11,6 @@ import {
 import React, { useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -29,19 +27,13 @@ import { Colors, Radii, Spacing } from "@/constants/theme";
 import { apiFetch, type MobilePatientProfile } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 
-const CARD_KEY = "ale_card_device_v1";
-
 export default function SignInScreen() {
   const router = useRouter();
   const { t, completePatientLogin, enterGuestMode, signInStaff } = useAuth();
 
   const [staffMode, setStaffMode] = useState(false);
   const [permission, requestPermission] = useCameraPermissions();
-  const [scanning, setScanning] = useState<false | "card" | "link">(false);
-  const [hasLink, setHasLink] = useState(false);
-  React.useEffect(() => {
-    if (Platform.OS !== "web") SecureStore.getItemAsync(CARD_KEY).then(key => setHasLink(Boolean(key))).catch(() => {});
-  }, []);
+  const [scanning, setScanning] = useState(false);
   const scanHandled = useRef(false);
   const [identifier, setIdentifier] = useState("");
 
@@ -51,46 +43,41 @@ export default function SignInScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleCard = async (cardId: string, ticket?: string) => {
+  const handleCard = async (cardId: string) => {
     if (busy) return;
     setError(null);
     if (!cardId.trim()) return setError("Enter your patient Card ID first.");
-    if (Platform.OS === "web") return setError("Use the Android app for Card ID login.");
     setBusy(true);
     setScanning(false);
     try {
-      const deviceKey = ticket ? null : await SecureStore.getItemAsync(CARD_KEY);
-      if (!ticket && !deviceKey) {
-        setError("Tap Link this phone and scan the private setup QR at reception. You only need to do this once.");
-        return;
-      }
       const result = await apiFetch<{
-        token: string; patient: MobilePatientProfile; profiles: MobilePatientProfile[]; deviceKey?: string;
-      }>("/api/mobile/auth/card", { method: "POST", body: JSON.stringify({
-        cardId: cardId.trim(), ...(ticket ? { action: "link", ticket } : { action: "login", deviceKey }),
-      }) });
-      if (ticket && !result.deviceKey) throw new Error("Phone setup failed. Ask reception for a fresh setup QR.");
-      if (result.deviceKey) {
-        await SecureStore.setItemAsync(CARD_KEY, result.deviceKey, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
-        setHasLink(true);
-      }
+        token: string;
+        patient: MobilePatientProfile;
+        profiles: MobilePatientProfile[];
+      }>("/api/mobile/auth/card", {
+        method: "POST",
+        body: JSON.stringify({ cardId: cardId.trim() }),
+      });
       await completePatientLogin(result);
       router.replace("/(patient)");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Card sign-in failed.");
-    } finally { setBusy(false); }
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const startScanner = async (mode: "link" | "card") => {
+  const toggleScanner = async () => {
     setError(null);
     if (scanning) return setScanning(false);
-    if (mode === "link" && !identifier.trim()) return setError("Enter or scan your Card ID before linking.");
     try {
       const granted = permission?.granted || (await requestPermission()).granted;
-      if (!granted) return setError("Allow camera access to scan your card or the setup QR.");
+      if (!granted) return setError("Allow camera access to scan your patient card.");
       scanHandled.current = false;
-      setScanning(mode);
-    } catch { setError("Camera unavailable. Check camera permissions."); }
+      setScanning(true);
+    } catch {
+      setError("Camera unavailable. Enter the ID printed on your card.");
+    }
   };
 
   const resetStaff = () => { setStaffPassword(""); setError(null); };
@@ -179,15 +166,13 @@ export default function SignInScreen() {
                   />
                 </View>
                 <Text style={styles.helperText}>
-                  {hasLink
-                    ? "Enter or scan your existing patient card to sign in."
-                    : "Enter or scan your Card ID. Link your personal phone once at reception."}
+                  Enter your Patient Card ID or scan your card barcode to sign in.
                 </Text>
 
                 {scanning && <CameraView
                   style={{ height: 190, width: "100%" }}
                   facing="back"
-                  barcodeScannerSettings={{ barcodeTypes: scanning === "link" ? ["qr"] : ["code128", "qr"] }}
+                  barcodeScannerSettings={{ barcodeTypes: ["code128", "qr"] }}
                   onMountError={() => {
                     setScanning(false);
                     setError("Camera unavailable. Enter the ID printed on your card.");
@@ -196,52 +181,33 @@ export default function SignInScreen() {
                     if (scanHandled.current) return;
                     scanHandled.current = true;
                     setScanning(false);
-                    if (scanning === "link") {
-                      const ticket = /^ALE-LINK:([a-zA-Z0-9_-]{43})$/.exec(data.trim())?.[1];
-                      if (!ticket) return setError("Scan the private setup QR shown by reception.");
-                      void handleCard(identifier, ticket);
-                      return;
-                    }
                     const value = data.trim().replace(/^https?:\/\/[^/]+\/patients\/scan\//i, "");
                     if (!/^[A-Za-z0-9_-]{3,64}$/.test(value)) {
                       setError("Scan your Ale Dental patient card or enter its ID.");
                       return;
                     }
                     setIdentifier(value);
-                    if (hasLink) void handleCard(value);
+                    void handleCard(value);
                   }}
                 />}
-                <Pressable disabled={busy} style={styles.segmentBtn} onPress={() => startScanner("card")}>
+                <Pressable disabled={busy} style={styles.segmentBtn} onPress={toggleScanner}>
                   <Text style={styles.segmentText}>{scanning ? "Close scanner" : "Scan patient barcode"}</Text>
                 </Pressable>
-                {scanning === "link" && <Text style={styles.helperText}>Point your camera at the private setup QR on the reception screen.</Text>}
 
                 <Pressable
                   style={[styles.primaryBtn, busy && styles.disabledBtn]}
-                  onPress={() => hasLink ? handleCard(identifier) : startScanner("link")}
-                  disabled={busy || Boolean(scanning)}
+                  onPress={() => handleCard(identifier)}
+                  disabled={busy || scanning}
                 >
                   {busy ? (
                     <ActivityIndicator color={Colors.onPrimary} />
                   ) : (
                     <>
-                      <Text style={styles.primaryBtnText}>
-                        {hasLink ? "Sign in with Card ID" : "Link this phone"}
-                      </Text>
+                      <Text style={styles.primaryBtnText}>Sign in</Text>
                       <ArrowRight size={16} color={Colors.onPrimary} />
                     </>
                   )}
                 </Pressable>
-                {!scanning && (hasLink ? <>
-                  <Pressable disabled={busy} onPress={() => startScanner("link")}><Text style={styles.secondarySmall}>Scan a new setup QR</Text></Pressable>
-                  <Pressable disabled={busy} onPress={() => Alert.alert("Forget this phone?", "You’ll need to link it again at reception for Card ID sign-in.", [
-                    { text: "Cancel", style: "cancel" },
-                    { text: "Forget", style: "destructive", onPress: async () => {
-                      try { await SecureStore.deleteItemAsync(CARD_KEY); setHasLink(false); setError(null); }
-                      catch { setError("Could not remove the saved phone link."); }
-                    } },
-                  ])}><Text style={styles.secondarySmall}>Forget this phone</Text></Pressable>
-                </> : <Text style={styles.helperText}>Scan the private setup QR shown by reception. Anyone using this phone with your ID could sign in, so avoid shared devices.</Text>)}
               </View>
             </View>
           ) : (
