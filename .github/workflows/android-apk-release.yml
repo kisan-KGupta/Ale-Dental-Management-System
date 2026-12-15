@@ -19,10 +19,10 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      APK_URL: https://expo.dev/artifacts/eas/s9CgTToN2cyzgtpRMPTUD_Jxpsw1IBrqzCXVY_4doZ4.apk
-      APK_SHA256: 73c3f700e26c9f05287a982c64d5e080c43904741425ff0b6351ad83b56a18ea
-      RELEASE_TAG: android-v1.0.1
-      APP_VERSION: 1.0.1
+      APK_URL: https://expo.dev/artifacts/eas/zNyMdNaIzj0K3JshgxcLkDpBbr5Yu53OI1mijGUuYYg.apk
+      APK_SHA256: 6661bb7c4eae3915dfabf7c3ff4e0395f4e9354295cde1de4337e470955ffddc
+      RELEASE_TAG: android-v1.0.2
+      APP_VERSION: 1.0.2
     steps:
       - name: Download and verify signed APK
         run: |

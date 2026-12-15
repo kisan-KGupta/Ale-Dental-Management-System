@@ -4,7 +4,7 @@ Last updated: 2026-12-15 (Asia/Kathmandu)
 
 ## 15 December 2026 direct Card ID and barcode login
 
-Simplified patient mobile login to direct Card ID entry or barcode/QR scan without phone linking or setup QR (`src/server/mobile/card-access.ts`, `src/server/mobile/patient-auth.ts`, `mobile/app/sign-in.tsx`). Updated `tests/integration/patient-card-login.test.ts`, `src/app/(public)/download/page.tsx`, and `mobile/README.md`.
+Simplified patient mobile login to direct Card ID entry or barcode/QR scan without phone linking or setup QR (`src/server/mobile/card-access.ts`, `src/server/mobile/patient-auth.ts`, `mobile/app/sign-in.tsx`). Updated `tests/integration/patient-card-login.test.ts`, `src/app/(public)/download/page.tsx`, and `mobile/README.md`. Built signed `android-arm` APK `1.0.2` (build `b6e18cf8-87a5-4242-aa92-85731dba946d`, versionCode `5`, `61,904,034` bytes, SHA-256 `6661bb7c4eae3915dfabf7c3ff4e0395f4e9354295cde1de4337e470955ffddc`) and updated `.github/workflows/android-apk-release.yml` (`android-v1.0.2`) and `src/lib/android-release.json`.
 
 ## 15 December 2026 remove patient SMS OTP login (Card ID & Scan only)
 
