@@ -24,7 +24,7 @@ export default function DownloadPage() {
           <li>At reception, enter or scan your Card ID, tap <strong>Link this phone</strong> and scan the private setup QR shown by staff. Use your own phone.</li>
           <li>After setup, enter your Card ID or scan its barcode to sign in without SMS. If you change or lose your phone, ask reception to disconnect it.</li>
         </ol>
-        <p>Mobile No. sign-in requires an SMS code when the clinic has enabled SMS. Staff use their clinic email and password.</p>
+        <p>Staff sign in using their clinic email and password.</p>
         {mobileRelease.sha256 && <details><summary>Verify the download</summary>
           <p>SHA-256</p><code style={{ overflowWrap: "anywhere" }}>{mobileRelease.sha256}</code>
         </details>}
