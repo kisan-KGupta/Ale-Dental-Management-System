@@ -6,10 +6,7 @@ export const STRINGS: Record<
     clinicName: string;
     tagline: string;
     patientSignIn: string;
-    phoneTab: string;
     cardIdTab: string;
-    sendOtp: string;
-    verifyContinue: string;
     browseGuest: string;
     staffLink: string;
     home: string;
@@ -33,10 +30,7 @@ export const STRINGS: Record<
     clinicName: "Ale Dental Clinic",
     tagline: "Healthy Smiles. Happier Lives.",
     patientSignIn: "Patient Sign In",
-    phoneTab: "Mobile No.",
     cardIdTab: "Card ID",
-    sendOtp: "Send OTP",
-    verifyContinue: "Verify & Continue",
     browseGuest: "Browse as Guest / Book Appointment",
     staffLink: "Doctor or Staff? Sign in here",
     home: "Home",
@@ -59,10 +53,7 @@ export const STRINGS: Record<
     clinicName: "आले डेन्टल क्लिनिक",
     tagline: "स्वस्थ मुस्कान। सुखी जीवन।",
     patientSignIn: "बिरामी लगइन",
-    phoneTab: "मोबाइल नं.",
     cardIdTab: "कार्ड ID",
-    sendOtp: "OTP पठाउनुहोस्",
-    verifyContinue: "प्रमाणित गर्नुहोस्",
     browseGuest: "अतिथि / अपोइन्टमेन्ट बुक गर्नुहोस्",
     staffLink: "डाक्टर वा स्टाफ? यहाँ लगइन गर्नुहोस्",
     home: "गृहपृष्ठ",

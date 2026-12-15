@@ -2,6 +2,10 @@
 
 Last updated: 2026-12-15 (Asia/Kathmandu)
 
+## 15 December 2026 remove patient SMS OTP login (Card ID & Scan only)
+
+Removed the mobile patient SMS OTP sign-in flow (`/api/mobile/auth/request-otp`, `/api/mobile/auth/verify-otp`, `requestPatientOtp`, `verifyPatientOtp`, and the phone/OTP UI in `mobile/app/sign-in.tsx`). Patient mobile login now uses Card ID and barcode/QR scan with reception-linked phone authorization (`cardVersion` required on patient sessions). Staff login remains email and password; Guest browsing remains available. Updated `tests/integration/patient-card-login.test.ts` and `mobile/README.md`. Root `npm run typecheck`, `npm test` (69/69 tests), `mobile` `npx tsc --noEmit`, and `git diff --check` passed.
+
 ## 15 December 2026 login cleanup and Android package review
 
 The VPS timer lost anonymous Git access. Keep repository history private. The deployer now supports a host-only token for workflow checks and downloads, verifies the APK against a pinned SHA-256, and packages it for the website. All 13 deployment tests and 69 unit tests passed. VPS credential setup, service installation and public download verification remain pending.

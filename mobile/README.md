@@ -15,7 +15,7 @@ npx expo-doctor
 
 Card ID sign-in needs no SMS. At reception, verify the patient in person. In Patients → patient profile → Patient Card / QR, choose Show setup QR. The patient enters or scans their existing Card ID in the Android app and taps Link this phone to scan that private QR. The setup QR expires after five minutes and works once. The printed patient barcode and public lookup QR identify a patient but cannot authorize a new phone. One phone per patient can be linked for up to a year. A replacement link takes effect when scanned. Disconnect phone revokes card access, including active card sessions. Sign-out retains the phone link until the patient chooses Forget this phone on the sign-in screen.
 
-Mobile No. uses SMS to the registered phone. Staff sign in using their clinic email and password.
+Staff sign in using their clinic email and password.
 
 ## Build an APK
 

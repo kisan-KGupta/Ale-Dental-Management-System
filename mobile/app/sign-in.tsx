@@ -4,11 +4,8 @@ import * as SecureStore from "expo-secure-store";
 import {
   ArrowRight,
   CalendarPlus,
-  CheckCircle2,
-  Circle,
   CreditCard,
   LogIn,
-  Phone,
   ShieldCheck,
   Stethoscope,
 } from "lucide-react-native";
@@ -39,7 +36,6 @@ export default function SignInScreen() {
   const { t, completePatientLogin, enterGuestMode, signInStaff } = useAuth();
 
   const [staffMode, setStaffMode] = useState(false);
-  const [identifierType, setIdentifierType] = useState<"phone" | "cardId">("cardId");
   const [permission, requestPermission] = useCameraPermissions();
   const [scanning, setScanning] = useState<false | "card" | "link">(false);
   const [hasLink, setHasLink] = useState(false);
@@ -48,17 +44,6 @@ export default function SignInScreen() {
   }, []);
   const scanHandled = useRef(false);
   const [identifier, setIdentifier] = useState("");
-  const [challengeToken, setChallengeToken] = useState<string | null>(null);
-  const [maskedPhone, setMaskedPhone] = useState<string | null>(null);
-  const [simulatedOtp, setSimulatedOtp] = useState<string | null>(null);
-  const [otpCode, setOtpCode] = useState("");
-
-  const [verifiedData, setVerifiedData] = useState<{
-    token: string;
-    patient: MobilePatientProfile;
-    profiles: MobilePatientProfile[];
-  } | null>(null);
-  const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
 
   const [staffEmail, setStaffEmail] = useState("");
   const [staffPassword, setStaffPassword] = useState("");
@@ -70,7 +55,7 @@ export default function SignInScreen() {
     if (busy) return;
     setError(null);
     if (!cardId.trim()) return setError("Enter your patient Card ID first.");
-    if (Platform.OS === "web") return setError("Use the Android app for Card ID login or choose Mobile No. for SMS.");
+    if (Platform.OS === "web") return setError("Use the Android app for Card ID login.");
     setBusy(true);
     setScanning(false);
     try {
@@ -106,104 +91,6 @@ export default function SignInScreen() {
       scanHandled.current = false;
       setScanning(mode);
     } catch { setError("Camera unavailable. Check camera permissions."); }
-  };
-
-  const handleRequestOtp = async () => {
-    setError(null);
-    if (identifierType !== "phone" || !identifier.trim()) {
-      setError("Please enter your mobile number.");
-      return;
-    }
-    setBusy(true);
-    setChallengeToken(null);
-    setVerifiedData(null);
-    setOtpCode("");
-    try {
-      const res = await apiFetch<{
-        challengeToken: string;
-        maskedPhone: string;
-        simulatedOtp?: string;
-      }>("/api/mobile/auth/request-otp", {
-        method: "POST",
-        body: JSON.stringify({
-          identifierType: "phone",
-          identifier: identifier.trim(),
-        }),
-      });
-      setChallengeToken(res.challengeToken);
-      setMaskedPhone(res.maskedPhone);
-      setSimulatedOtp(res.simulatedOtp ?? null);
-      if (res.simulatedOtp) {
-        setOtpCode(res.simulatedOtp);
-      }
-      setVerifiedData(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send OTP.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleVerifyOtp = async () => {
-    if (!challengeToken) return;
-    setError(null);
-    if (!/^\d{6}$/.test(otpCode.trim())) {
-      setError("Enter the 6-digit verification code.");
-      return;
-    }
-    setBusy(true);
-    try {
-      const res = await apiFetch<{
-        token: string;
-        patient: MobilePatientProfile;
-        profiles: MobilePatientProfile[];
-      }>("/api/mobile/auth/verify-otp", {
-        method: "POST",
-        body: JSON.stringify({
-          challengeToken,
-          code: otpCode.trim(),
-        }),
-      });
-
-      if (res.profiles.length > 1) {
-        setVerifiedData(res);
-        setSelectedProfileId(res.patient.id);
-      } else {
-        await completePatientLogin(res);
-        router.replace("/(patient)");
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Verification failed.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleConfirmFamilyProfile = async () => {
-    if (!verifiedData || !selectedProfileId) return;
-    setBusy(true);
-    setError(null);
-    try {
-      if (selectedProfileId !== verifiedData.patient.id) {
-        const switched = await apiFetch<{
-          token: string;
-          patient: MobilePatientProfile;
-          profiles: MobilePatientProfile[];
-        }>("/api/mobile/auth/select-profile", {
-          method: "POST",
-          token: verifiedData.token,
-          body: JSON.stringify({ patientId: selectedProfileId }),
-        });
-        await completePatientLogin(switched);
-      } else {
-        await completePatientLogin(verifiedData);
-      }
-      router.replace("/(patient)");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not open profile.");
-    } finally {
-      setBusy(false);
-    }
   };
 
   const resetStaff = () => { setStaffPassword(""); setError(null); };
@@ -261,7 +148,6 @@ export default function SignInScreen() {
           ) : null}
 
           {!staffMode ? (
-            /* Only phone sign-in requests SMS. */
             <View style={styles.card}>
               <View style={styles.cardHeaderRow}>
                 <View>
@@ -270,163 +156,83 @@ export default function SignInScreen() {
                 </View>
                 <View style={styles.badgePill}>
                   <ShieldCheck size={14} color={Colors.onPrimaryContainer} />
-                  <Text style={styles.badgePillText}>{identifierType === "phone" ? "SMS OTP" : "Card login"}</Text>
+                  <Text style={styles.badgePillText}>{t.cardIdTab}</Text>
                 </View>
               </View>
 
-              {/* Phone vs Card ID Toggle */}
-              <View style={styles.segmentWrap}>
-                <Pressable
-                  disabled={busy}
-                  onPress={() => {
-
-                    setIdentifierType("phone");
-                    setScanning(false);
-                    setIdentifier("");
-                    setChallengeToken(null);
-                    setVerifiedData(null);
-                    setError(null);
-                  }}
-                  style={[
-                    styles.segmentBtn,
-                    identifierType === "phone" && styles.segmentBtnActive,
-                  ]}
-                >
-                  <Phone
-                    size={15}
-                    color={identifierType === "phone" ? Colors.onPrimary : Colors.muted}
-                  />
-                  <Text
-                    style={[
-                      styles.segmentText,
-                      identifierType === "phone" && styles.segmentTextActive,
-                    ]}
-                  >
-                    {t.phoneTab}
-                  </Text>
-                </Pressable>
-
-                <Pressable
-                  disabled={busy}
-                  onPress={() => {
-                    setIdentifierType("cardId");
-                    setScanning(false);
-                    setIdentifier("");
-                    setChallengeToken(null);
-                    setVerifiedData(null);
-                    setError(null);
-                  }}
-                  style={[
-                    styles.segmentBtn,
-                    identifierType === "cardId" && styles.segmentBtnActive,
-                  ]}
-                >
-                  <CreditCard
-                    size={15}
-                    color={identifierType === "cardId" ? Colors.onPrimary : Colors.muted}
-                  />
-                  <Text
-                    style={[
-                      styles.segmentText,
-                      identifierType === "cardId" && styles.segmentTextActive,
-                    ]}
-                  >
-                    {t.cardIdTab}
-                  </Text>
-                </Pressable>
-              </View>
-
-              {/* Step 1: Phone or Card ID Input */}
+              {/* Card ID Input & Scanner */}
               <View style={styles.fieldGroup}>
-                <Text style={styles.label}>
-                  {identifierType === "phone" ? "Mobile Number" : "Patient Card ID"}
-                </Text>
+                <Text style={styles.label}>Patient Card ID</Text>
                 <View style={styles.inputWrap}>
-                  {identifierType === "phone" ? (
-                    <View style={styles.prefixBox}>
-                      <Text style={styles.prefixText}>+977</Text>
-                    </View>
-                  ) : (
-                    <View style={styles.prefixBox}>
-                      <Text style={styles.prefixText}>ID</Text>
-                    </View>
-                  )}
+                  <View style={styles.prefixBox}>
+                    <CreditCard size={15} color={Colors.primary} />
+                  </View>
                   <TextInput
                     style={styles.input}
                     value={identifier}
                     editable={!busy && !scanning}
-                    onChangeText={value => {
-                      setIdentifier(value);
-                      setChallengeToken(null);
-                      setVerifiedData(null);
-                    }}
-                    placeholder={
-                      identifierType === "phone" ? "98XXXXXXXX" : "ALE-000000"
-                    }
+                    onChangeText={setIdentifier}
+                    placeholder="ALE-000000"
                     placeholderTextColor={Colors.muted}
-                    keyboardType={identifierType === "phone" ? "phone-pad" : "default"}
-                    autoCapitalize={identifierType === "cardId" ? "characters" : "none"}
+                    keyboardType="default"
+                    autoCapitalize="characters"
                   />
                 </View>
                 <Text style={styles.helperText}>
-                  {identifierType === "phone"
-                    ? "We will send a 6-digit verification code via SMS."
-                    : hasLink ? "Enter or scan your existing card. No SMS needed." : "Enter your existing Card ID. Link your personal phone once at reception."}
+                  {hasLink
+                    ? "Enter or scan your existing patient card to sign in."
+                    : "Enter or scan your Card ID. Link your personal phone once at reception."}
                 </Text>
 
-                {identifierType === "cardId" && (
-                  <>
-                    {scanning && <CameraView
-                      style={{ height: 190, width: "100%" }}
-                      facing="back"
-                      barcodeScannerSettings={{ barcodeTypes: scanning === "link" ? ["qr"] : ["code128", "qr"] }}
-                      onMountError={() => {
-                        setScanning(false);
-                        setError("Camera unavailable. Enter the ID printed on your card.");
-                      }}
-                      onBarcodeScanned={({ data }) => {
-                        if (scanHandled.current) return;
-                        scanHandled.current = true;
-                        setScanning(false);
-                        if (scanning === "link") {
-                          const ticket = /^ALE-LINK:([a-zA-Z0-9_-]{43})$/.exec(data.trim())?.[1];
-                          if (!ticket) return setError("Scan the private setup QR shown by reception.");
-                          void handleCard(identifier, ticket);
-                          return;
-                        }
-                        const value = data.trim().replace(/^https?:\/\/[^/]+\/patients\/scan\//i, "");
-                        if (!/^[A-Za-z0-9_-]{3,64}$/.test(value)) {
-                          setError("Scan your Ale Dental patient card or enter its ID.");
-                          return;
-                        }
-                        setIdentifier(value);
-                        if (hasLink) void handleCard(value);
-                      }}
-                    />}
-                    <Pressable disabled={busy} style={styles.segmentBtn} onPress={() => startScanner("card")}>
-                      <Text style={styles.segmentText}>{scanning ? "Close scanner" : "Scan patient barcode"}</Text>
-                    </Pressable>
-                    {scanning === "link" && <Text style={styles.helperText}>Point your camera at the private setup QR on the reception screen.</Text>}
-                  </>
-                )}
+                {scanning && <CameraView
+                  style={{ height: 190, width: "100%" }}
+                  facing="back"
+                  barcodeScannerSettings={{ barcodeTypes: scanning === "link" ? ["qr"] : ["code128", "qr"] }}
+                  onMountError={() => {
+                    setScanning(false);
+                    setError("Camera unavailable. Enter the ID printed on your card.");
+                  }}
+                  onBarcodeScanned={({ data }) => {
+                    if (scanHandled.current) return;
+                    scanHandled.current = true;
+                    setScanning(false);
+                    if (scanning === "link") {
+                      const ticket = /^ALE-LINK:([a-zA-Z0-9_-]{43})$/.exec(data.trim())?.[1];
+                      if (!ticket) return setError("Scan the private setup QR shown by reception.");
+                      void handleCard(identifier, ticket);
+                      return;
+                    }
+                    const value = data.trim().replace(/^https?:\/\/[^/]+\/patients\/scan\//i, "");
+                    if (!/^[A-Za-z0-9_-]{3,64}$/.test(value)) {
+                      setError("Scan your Ale Dental patient card or enter its ID.");
+                      return;
+                    }
+                    setIdentifier(value);
+                    if (hasLink) void handleCard(value);
+                  }}
+                />}
+                <Pressable disabled={busy} style={styles.segmentBtn} onPress={() => startScanner("card")}>
+                  <Text style={styles.segmentText}>{scanning ? "Close scanner" : "Scan patient barcode"}</Text>
+                </Pressable>
+                {scanning === "link" && <Text style={styles.helperText}>Point your camera at the private setup QR on the reception screen.</Text>}
 
                 <Pressable
                   style={[styles.primaryBtn, busy && styles.disabledBtn]}
-                  onPress={() => identifierType === "phone" ? handleRequestOtp() : hasLink ? handleCard(identifier) : startScanner("link")}
+                  onPress={() => hasLink ? handleCard(identifier) : startScanner("link")}
                   disabled={busy || Boolean(scanning)}
                 >
-                  {busy && !challengeToken ? (
+                  {busy ? (
                     <ActivityIndicator color={Colors.onPrimary} />
                   ) : (
                     <>
                       <Text style={styles.primaryBtnText}>
-                        {identifierType === "cardId" ? (hasLink ? "Sign in with Card ID" : "Link this phone") : challengeToken ? "Resend OTP" : t.sendOtp}
+                        {hasLink ? "Sign in with Card ID" : "Link this phone"}
                       </Text>
                       <ArrowRight size={16} color={Colors.onPrimary} />
                     </>
                   )}
                 </Pressable>
-                {identifierType === "cardId" && !scanning && (hasLink ? <>
+                {!scanning && (hasLink ? <>
                   <Pressable disabled={busy} onPress={() => startScanner("link")}><Text style={styles.secondarySmall}>Scan a new setup QR</Text></Pressable>
                   <Pressable disabled={busy} onPress={() => Alert.alert("Forget this phone?", "You’ll need to link it again at reception for Card ID sign-in.", [
                     { text: "Cancel", style: "cancel" },
@@ -437,121 +243,6 @@ export default function SignInScreen() {
                   ])}><Text style={styles.secondarySmall}>Forget this phone</Text></Pressable>
                 </> : <Text style={styles.helperText}>Scan the private setup QR shown by reception. Anyone using this phone with your ID could sign in, so avoid shared devices.</Text>)}
               </View>
-
-              {/* Step 2: OTP Verification */}
-              {challengeToken && !verifiedData ? (
-                <View style={styles.otpSection}>
-                  <View style={styles.cardHeaderRow}>
-                    <Text style={styles.label}>Enter 6-Digit OTP</Text>
-                    {maskedPhone ? (
-                      <Text style={styles.secondarySmall}>Sent to {maskedPhone}</Text>
-                    ) : null}
-                  </View>
-
-                  {simulatedOtp ? (
-                    <View style={styles.simBanner}>
-                      <Text style={styles.simText}>
-                        Test Mode OTP: {simulatedOtp}
-                      </Text>
-                    </View>
-                  ) : null}
-
-                  <TextInput
-                    style={styles.otpInput}
-                    value={otpCode}
-                    onChangeText={setOtpCode}
-                    placeholder="• • • • • •"
-                    placeholderTextColor={Colors.muted}
-                    keyboardType="number-pad"
-                    maxLength={6}
-                  />
-
-                  <Pressable
-                    style={[styles.accentBtn, busy && styles.disabledBtn]}
-                    onPress={handleVerifyOtp}
-                    disabled={busy}
-                  >
-                    {busy ? (
-                      <ActivityIndicator color={Colors.onAccent} />
-                    ) : (
-                      <Text style={styles.accentBtnText}>{t.verifyContinue}</Text>
-                    )}
-                  </Pressable>
-                </View>
-              ) : null}
-
-              {/* Step 3: Family Profile Picker (when shared phone has 2+ patients) */}
-              {verifiedData && verifiedData.profiles.length > 1 ? (
-                <View style={styles.otpSection}>
-                  <Text style={styles.label}>Who is signing in?</Text>
-                  <View style={{ gap: 8 }}>
-                    {verifiedData.profiles.map((prof) => {
-                      const active = selectedProfileId === prof.id;
-                      const initials = prof.name
-                        .split(" ")
-                        .slice(0, 2)
-                        .map((n) => n[0])
-                        .join("")
-                        .toUpperCase();
-                      return (
-                        <Pressable
-                          key={prof.id}
-                          onPress={() => setSelectedProfileId(prof.id)}
-                          style={[
-                            styles.profileRow,
-                            active && styles.profileRowActive,
-                          ]}
-                        >
-                          <View style={styles.profileLeft}>
-                            <View
-                              style={[
-                                styles.avatarCircle,
-                                active
-                                  ? { backgroundColor: Colors.primary }
-                                  : { backgroundColor: Colors.accentContainer },
-                              ]}
-                            >
-                              <Text
-                                style={[
-                                  styles.avatarText,
-                                  {
-                                    color: active
-                                      ? Colors.onPrimary
-                                      : Colors.onAccentContainer,
-                                  },
-                                ]}
-                              >
-                                {initials}
-                              </Text>
-                            </View>
-                            <View>
-                              <Text style={styles.profileName}>{prof.name}</Text>
-                              <Text style={styles.profileMeta}>
-                                ID: {prof.patientNumber}
-                                {prof.age ? ` · ${prof.age} yrs` : ""}
-                              </Text>
-                            </View>
-                          </View>
-                          {active ? (
-                            <CheckCircle2 size={18} color={Colors.primary} />
-                          ) : (
-                            <Circle size={18} color={Colors.muted} />
-                          )}
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-
-                  <Pressable
-                    style={[styles.primaryBtn, busy && styles.disabledBtn]}
-                    onPress={handleConfirmFamilyProfile}
-                    disabled={busy}
-                  >
-                    <Text style={styles.primaryBtnText}>Continue</Text>
-                    <ArrowRight size={16} color={Colors.onPrimary} />
-                  </Pressable>
-                </View>
-              ) : null}
             </View>
           ) : (
             /* Staff & Doctor Sign-In Card */

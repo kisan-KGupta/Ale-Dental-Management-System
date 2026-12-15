@@ -72,17 +72,6 @@ export function maskPhone(phone: string): string {
   return `${digits.slice(0, 3)}****${digits.slice(-3)}`;
 }
 
-export const requestOtpSchema = z.object({
-  identifierType: z.enum(["phone", "cardId"]),
-  identifier: z.string().trim().min(3, "Enter a valid phone number or Card ID.").max(64),
-});
-
-export const verifyOtpSchema = z.object({
-  challengeToken: z.uuid(),
-  code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit OTP code."),
-  selectedPatientId: z.string().trim().optional(),
-});
-
 export const selectProfileSchema = z.object({
   patientId: z.string().trim().min(1),
 });
