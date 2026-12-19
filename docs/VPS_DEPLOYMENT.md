@@ -50,6 +50,20 @@ Press Ctrl+C to exit the log viewer. The timer stays enabled after logout and re
 - Before replacing the app, the service saves a PostgreSQL dump and archives `private/` and `src/data/`. It checks that the archives can be listed and keeps seven snapshots in `/var/lib/ale-dental-deploy/backups/`. Protect this directory as patient data. Keep independent off-server backups and test restores. Monitor free disk space and Docker build cache.
 - Compose replaces only the app container. A short interruption is possible. The service checks the booking API on port 3000, then fast-forwards the VPS checkout. A failed switch or health check triggers a restart of the previous image. Database changes are never rolled back automatically.
 
+### December booking and direct lab migration
+
+For the root-owned checkout, wait until CI passes and the timer has built the candidate. Check the service journal for a stop at migration `202612190001_direct_lab_booking`. Run the following in the VPS console as root, substituting the full SHA from the successful workflow. This uses the reviewed helper from that commit without switching the running checkout.
+
+```bash
+cd /var/www/ale-dental
+sha=FULL_REVIEWED_COMMIT_SHA
+git fetch --no-tags origin refs/heads/feat/antigravity-erp-ui-completion &&
+test "$(git rev-parse FETCH_HEAD)" = "$sha" &&
+git show "$sha:deploy/release_booking_lab.py" | python3 -B - "$sha"
+```
+
+The helper checks the blocked revision, remote tip, workflow, image label, migration list and SQL checksum. It uses the installed service's verified backup routine before applying the migration. It then retries the normal service and checks its live revision. If the migration already succeeded, the helper skips the database write. Stop and review any unexpected status. The timer itself remains read-only during preflight.
+
 ### Check status or retry a failed release
 
 ```bash
