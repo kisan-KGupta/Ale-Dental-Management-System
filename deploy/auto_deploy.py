@@ -52,7 +52,8 @@ def remote_tip():
 
 def github(path, binary=False):
     request = Request(f"https://api.github.com/repos/{REPO}/{path}",
-                      headers={"Accept": "application/octet-stream" if binary else "application/vnd.github+json"})
+                      headers={"Accept": "application/octet-stream" if binary and not path.endswith("/zip")
+                               else "application/vnd.github+json"})
     token_file = STATE / "github-token"
     if token_file.exists():
         if os.name == "posix" and token_file.stat().st_mode & 0o077:

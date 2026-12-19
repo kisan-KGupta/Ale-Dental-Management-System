@@ -116,6 +116,13 @@ class DeploymentTests(unittest.TestCase):
 
 
 class ReleaseCommands(unittest.TestCase):
+    def test_artifact_download_uses_github_json_accept_header(self):
+        with patch.object(release, "urlopen", return_value=io.BytesIO(b"zip")) as fetch:
+            with release.github("actions/artifacts/12/zip", binary=True):
+                pass
+            self.assertEqual(fetch.call_args.args[0].get_header("Accept"),
+                             "application/vnd.github+json")
+
     def test_private_release_headers_and_verified_public_asset(self):
         apk = b"synthetic Android file"
         digest = release.hashlib.sha256(apk).hexdigest()
