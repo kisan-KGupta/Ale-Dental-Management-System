@@ -1,4 +1,6 @@
 "use client";
+import {BsDate} from "@/components/bs-date";
+
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { InventoryReport } from "@/server/operations/inventory-report";
 import { expiringStock } from "@/lib/inventory-expiry";
@@ -87,6 +89,7 @@ function Field({
   type?: string;
   min?: number;
 }) {
+  if(type==="date")return <label>{label}<BsDate name={name} defaultValue={initial} required={required}/></label>;
   return (
     <label>
       {label}
@@ -639,7 +642,7 @@ export function InventoryWorkspace({
                     </label>
                     <label>
                       Expiry (optional)
-                      <input
+                      <BsDate
                         type="date"
                         value={line.expiry}
                         onChange={(e) => update({ expiry: e.target.value })}

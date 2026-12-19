@@ -54,7 +54,7 @@ export async function staffDetails(access: AccessContext, id: string) {
   if (!row) throw new StaffAdminError("Staff account not found.", 404);
   checkStaffScope(access, row);
   const audit = await prisma.auditEvent.findMany({ where: { subject: "user", subjectId: id, action: { startsWith: "staff." }, ...(access.isCentral ? {} : { branchId: access.branchId }) }, select: { id: true, action: true, createdAt: true, actor: { select: { name: true } } }, orderBy: { createdAt: "desc" }, take: 20 });
-  return { staff: serialize(row), audit: audit.map((event) => ({ id: event.id, action: event.action, createdAt: event.createdAt.toISOString(), actorName: event.actor?.name ?? "System" })), passwordRecoveryAvailable: false };
+  return { staff: serialize(row), audit: audit.map((event) => ({ id: event.id, action: event.action, createdAt: event.createdAt.toISOString(), actorName: event.actor?.name ?? "System" })), passwordRecoveryAvailable: access.isCentral && access.roleCode==="SUPER_ADMIN" && access.userId!==id && row.active && !!row.accounts.length };
 }
 
 export async function updateStaff(access: AccessContext, id: string, input: z.infer<typeof updateStaffSchema>) {

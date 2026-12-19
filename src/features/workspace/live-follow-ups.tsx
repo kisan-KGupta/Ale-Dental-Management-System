@@ -1,4 +1,7 @@
 "use client";
+import {formatDate as displayBs} from "@/lib/dates";
+import {BsDate} from "@/components/bs-date";
+
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
@@ -56,7 +59,7 @@ export function LiveFollowUps({ visitId, canWrite }: { visitId: string; canWrite
   }
 
   const render = (followUp: FollowUp, historical = false) => <article className="live-clinical-note" key={followUp.id}>
-    <p><strong>{followUp.date} · {followUp.status}</strong> · Dentist {followUp.doctorName} · Recorded by {followUp.authorName}</p>
+    <p><strong>{displayBs(followUp.date)} · {followUp.status}</strong> · Dentist {followUp.doctorName} · Recorded by {followUp.authorName}</p>
     <p>{followUp.reason}</p>
     {followUp.instructions && <p>{followUp.instructions}</p>}
     {!historical && canWrite && followUp.status === "SCHEDULED" && <>
@@ -70,7 +73,7 @@ export function LiveFollowUps({ visitId, canWrite }: { visitId: string; canWrite
     {error && <p className="live-patients-error" role="alert">{error}</p>}
     {notice && <p className="live-patients-notice" role="status">{notice}</p>}
     {canWrite && <form onSubmit={save}>
-      <label>Follow-up date<input required type="date" value={date} onChange={(event) => setDate(event.target.value)} /></label>
+      <label>Follow-up date<BsDate required type="date" value={date} onChange={(event) => setDate(event.target.value)} /></label>
       <label>Reason<input required maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} /></label>
       <label>Instructions (optional)<textarea maxLength={4000} value={instructions} onChange={(event) => setInstructions(event.target.value)} /></label>
       <button type="submit" disabled={saving}>{saving ? "Saving…" : "Save follow-up"}</button>

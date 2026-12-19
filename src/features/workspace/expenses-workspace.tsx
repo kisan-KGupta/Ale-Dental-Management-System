@@ -1,4 +1,6 @@
 "use client";
+import {BsDate} from "@/components/bs-date";
+
 import { useRef, useState, type FormEvent } from "react";
 import { expenseCategories, type ExpenseRow } from "@/lib/expenses";
 import "./operations.css";
@@ -84,7 +86,7 @@ export function ExpensesWorkspace({
             </label>
             <label>
               Date
-              <input
+              <BsDate
                 type="date"
                 name="date"
                 required

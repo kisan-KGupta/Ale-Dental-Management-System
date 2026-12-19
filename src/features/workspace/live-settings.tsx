@@ -248,6 +248,9 @@ export function LiveSettings({
             <h2>Clinic &amp; Organization Profile</h2>
             <p>Clinic branding, PAN registration, head office contact, and legal details</p>
           </div>
+          {canManage && <fieldset className="settings-form-grid"><legend>Public landing page</legend>
+{(["landingTitle","landingIntro","landingServices"] as const).map((key,i)=><label className="settings-field-group" key={key}>{["Headline","Introduction","Featured services · one per line"][i]}<textarea rows={i===0?2:5} maxLength={[110,500,1600][i]} placeholder="Leave blank for the original content" value={settings.clinic[key]} onChange={e=>updateSection("clinic",key,e.target.value)}/></label>)}
+<p>Custom text appears in both languages. Save to publish.</p></fieldset>}
           <div className="settings-form-grid">
             <div className="settings-field-group">
               <label>Clinic Operating Name *</label>

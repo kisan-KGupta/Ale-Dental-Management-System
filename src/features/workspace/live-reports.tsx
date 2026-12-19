@@ -1,4 +1,8 @@
 "use client";
+import {formatDate as displayBs,formatNepalStamp} from "@/lib/dates";
+
+import {BsDate} from "@/components/bs-date";
+
 
 import { SavedWorkspaceHeader } from "./saved-workspace-header";
 import "./live-patients.css";
@@ -23,8 +27,8 @@ export function LiveReports({ options, reports, events, canAudit, auditFilters, 
     <div className="live-patients-content live-reports-content">
       <div className="live-patients-heading"><div><p className="live-patients-kicker">PERSISTENT WORKSPACE · OPERATIONAL REPORTS</p><h1>Reports and audit</h1><p>Authoritative records for the selected branch and period. Money is shown as invoiced, collected, and outstanding separately.</p></div></div>
       <form className="live-patients-card live-report-filters" method="get">
-        <label>From<input name="from" type="date" defaultValue={reports.scope.from} required /></label>
-        <label>To<input name="to" type="date" defaultValue={reports.scope.to} required /></label>
+        <label>From<BsDate name="from" type="date" defaultValue={reports.scope.from} required /></label>
+        <label>To<BsDate name="to" type="date" defaultValue={reports.scope.to} required /></label>
         <label>Branch<select name="branchId" defaultValue={selectedBranch}><option value="">All permitted branches</option>{options.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label>
         <label>Dentist<select name="doctorId" defaultValue={reports.scope.doctorId ?? ""}><option value="">All dentists</option>{doctors.map((doctor) => <option key={doctor.id} value={doctor.id}>{doctor.name}</option>)}</select></label>
         {canAudit && <><label>Audit actor<select name="actorId" defaultValue={auditFilters.actorId ?? ""}><option value="">All actors</option>{options.actors.map((actor) => <option key={actor.id} value={actor.id}>{actor.name}</option>)}</select></label><label>Audit action<input name="action" defaultValue={auditFilters.action ?? ""} placeholder="e.g. payment" /></label><label>Audit entity<select name="subject" defaultValue={auditFilters.subject ?? ""}><option value="">All entities</option>{["patient", "appointment", "visit", "invoice", "payment", "user"].map((subject) => <option key={subject}>{subject}</option>)}</select></label></>}
@@ -36,11 +40,11 @@ export function LiveReports({ options, reports, events, canAudit, auditFilters, 
         <article><span>Invoiced</span><strong>{money(reports.finance.invoicedPaisa)}</strong></article><article><span>Collected</span><strong>{money(reports.finance.collectedPaisa)}</strong></article><article><span>Outstanding</span><strong>{money(reports.finance.outstandingPaisa)}</strong></article>
       </section>
 
-      <ReportTable title="Patient report" empty="No patients were registered in this period." headers={["Patient ID", "Patient", "Branch registration", "Visits", "Last visit", "Outstanding"]} rows={reports.patients.map((row) => [row.patientNumber, row.name, `${row.branchName} · ${row.registeredAt.slice(0, 10)}`, String(row.visitCount), row.lastVisitDate ?? "—", money(row.outstandingPaisa)])} />
+      <ReportTable title="Patient report" empty="No patients were registered in this period." headers={["Patient ID", "Patient", "Branch registration", "Visits", "Last visit", "Outstanding"]} rows={reports.patients.map((row) => [row.patientNumber, row.name, `${row.branchName} · ${formatNepalStamp(row.registeredAt,false)}`, String(row.visitCount), row.lastVisitDate ? displayBs(row.lastVisitDate) : "—", money(row.outstandingPaisa)])} />
       <ReportTable title="Doctor activity" empty="No dentists are available in this scope." headers={["Doctor", "Branch", "Appointments", "Completed visits", "Completed procedures"]} rows={reports.doctors.map((row) => [row.name, row.branchName, String(row.appointmentCount), String(row.completedVisits), String(row.proceduresPerformed)])} />
       <ReportTable title="Branch summary" empty="No branches are available." headers={["Branch", "Patients", "Appointments", "Completed visits", "Invoiced", "Collected", "Outstanding"]} rows={reports.branches.map((row) => [row.name, String(row.patientCount), String(row.appointmentCount), String(row.completedVisits), money(row.invoicedPaisa), money(row.collectedPaisa), money(row.outstandingPaisa)])} />
       <ReportTable title="Patient outstanding balances" empty="No outstanding issued invoices in this period." headers={["Patient ID", "Patient", "Outstanding"]} rows={reports.finance.patients.map((row) => [row.patientNumber, row.name, money(row.outstandingPaisa)])} />
-      {canAudit && <section className="live-patients-card live-report-table" aria-labelledby="audit-title"><h2 id="audit-title">Audit events</h2><p>Read-only administrative activity for the same period and branch filter.</p><div className="live-report-scroll"><table><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th><th>Branch</th></tr></thead><tbody>{events.map((event) => <tr key={event.id}><td>{new Date(event.createdAt).toLocaleString()}</td><td>{event.actorName}</td><td>{event.action}</td><td>{event.subject} · {event.subjectId}</td><td>{event.branchName}</td></tr>)}{events.length === 0 && <tr><td colSpan={5}>No audit events match these filters.</td></tr>}</tbody></table></div></section>}
+      {canAudit && <section className="live-patients-card live-report-table" aria-labelledby="audit-title"><h2 id="audit-title">Audit events</h2><p>Read-only administrative activity for the same period and branch filter.</p><div className="live-report-scroll"><table><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th><th>Branch</th></tr></thead><tbody>{events.map((event) => <tr key={event.id}><td>{formatNepalStamp(event.createdAt)}</td><td>{event.actorName}</td><td>{event.action}</td><td>{event.subject} · {event.subjectId}</td><td>{event.branchName}</td></tr>)}{events.length === 0 && <tr><td colSpan={5}>No audit events match these filters.</td></tr>}</tbody></table></div></section>}
     </div>
   </main>;
 }

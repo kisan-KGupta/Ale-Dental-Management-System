@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { nepalToday } from "../../src/lib/dates";
 
 const browserErrors = new WeakMap<Page, string[]>();
 test.beforeEach(async ({ page }) => {
@@ -92,12 +91,16 @@ test("public booking validates, preserves edits, and produces an explicit demo r
   await expect(
     page.getByRole("alert").filter({ hasText: "Please check" }),
   ).toContainText("Choose a valid date.");
-  await page.getByLabel("Preferred date").fill(nepalToday());
+  await page.getByRole("button",{name:"Choose Nepali date"}).click();
+  await page.getByRole("button",{name:"आज · Today"}).click();
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "A little about you." }),
   ).toBeVisible();
   await page.getByLabel("Full name").fill("Sample Patient");
+  await page.locator("#age").fill("28");
+  await page.locator("#address").fill("Test town");
+  await page.locator("#note").fill("Checkup");
   await page.getByLabel("Nepal mobile number").fill("123");
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(
@@ -109,6 +112,8 @@ test("public booking validates, preserves edits, and produces an explicit demo r
   await expect(
     page.getByRole("heading", { name: "Everything look right?" }),
   ).toBeVisible();
+  await expect(page.getByText("Test town",{exact:true})).toBeVisible();
+  await expect(page.getByText("Checkup",{exact:true})).toBeVisible();
   await page.getByRole("button", { name: "Edit details" }).click();
   await expect(page.getByLabel("Full name")).toHaveValue("Sample Patient");
   await page.getByRole("button", { name: "Continue", exact: true }).click();

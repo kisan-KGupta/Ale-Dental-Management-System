@@ -1,4 +1,6 @@
 "use client";
+import {formatNepalStamp} from "@/lib/dates";
+
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
@@ -51,7 +53,7 @@ export function LiveClinicalNotes({ visitId, canWrite }: { visitId: string; canW
   }
 
   const renderNote = (note: Note) => <article className="live-clinical-note" key={note.id}>
-    <p><strong>{note.authorName}</strong> · {new Date(note.createdAt).toLocaleString("en-NP", { timeZone: "Asia/Kathmandu" })}</p>
+    <p><strong>{note.authorName}</strong> · {formatNepalStamp(note.createdAt)}</p>
     <dl>{note.chiefComplaint && <><dt>Chief complaint</dt><dd>{note.chiefComplaint}</dd></>}{note.clinicalFindings && <><dt>Findings</dt><dd>{note.clinicalFindings}</dd></>}{note.diagnosis && <><dt>Diagnosis</dt><dd>{note.diagnosis}</dd></>}<dt>Clinical note</dt><dd>{note.noteText}</dd></dl>
   </article>;
 

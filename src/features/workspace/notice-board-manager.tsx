@@ -1,4 +1,6 @@
 "use client";
+import {BsDate} from "@/components/bs-date";
+
 
 import { useState, useEffect } from "react";
 import {
@@ -396,7 +398,7 @@ export function NoticeBoardManager({
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
                   <div className="settings-field">
                     <label>Optional Expiry Date</label>
-                    <input
+                    <BsDate
                       type="date"
                       className="settings-input"
                       value={expiresAt}

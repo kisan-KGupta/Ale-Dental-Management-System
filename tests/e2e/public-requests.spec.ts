@@ -4,7 +4,6 @@ import { randomUUID } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
 import { expect, test } from "@playwright/test";
 import { Client } from "pg";
-import { nepalToday } from "../../src/lib/dates";
 
 const id = randomUUID();
 const email = `${id}@example.invalid`;
@@ -57,7 +56,8 @@ test("website request reaches branch dashboard, alerts staff and becomes a saved
   const baseline = Number((await bell.getAttribute("aria-label"))?.match(/(\d+) pending/)?.[1]);
   const publicPage = await context.newPage();
   await publicPage.goto(`/book?branch=${branchId}&service=${serviceId}`);
-  await publicPage.getByLabel("Preferred date").fill(nepalToday());
+  await publicPage.getByRole("button",{name:"Choose Nepali date"}).click();
+  await publicPage.getByRole("button",{name:"आज · Today"}).click();
   await publicPage.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(publicPage.getByRole("heading", { name: "A little about you." })).toBeVisible();
   await publicPage.getByLabel("Full name").fill(name);

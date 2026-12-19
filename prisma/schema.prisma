@@ -537,6 +537,8 @@ model AppointmentRequest {
   timePreference String
   patientName    String
   patientPhone   String
+  age            Int?
+  address        String?
   note           String?
   status         AppointmentRequestStatus @default(PENDING)
   createdAt      DateTime                 @default(now()) @db.Timestamptz(3)
@@ -1013,4 +1015,13 @@ model SupplierPayment {
   method String
   bill SupplierBill @relation(fields: [billId], references: [id])
   command InventoryCommand @relation(fields: [id], references: [id])
+}
+
+model DirectLabReport {
+  id        String @id @default(uuid())
+  branchId  String
+  actorId   String
+  createdAt DateTime @default(now())
+  payload   Json
+  @@index([branchId, createdAt])
 }

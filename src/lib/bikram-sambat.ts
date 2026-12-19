@@ -1,7 +1,7 @@
 /**
  * Bikram Sambat (BS) to Gregorian (AD) Date Conversion Adapter
  * 
- * Calendar data is available for Bikram Sambat years 2070 BS to 2085 BS.
+ * Calendar data is available for Bikram Sambat years 2000 BS to 2090 BS.
  * Verify the full month-length table against approved calendar sources before
  * using BS dates on legal or clinical documents.
  * 
@@ -71,38 +71,21 @@ export function toNepaliDigits(input: string | number): string {
     .join("");
 }
 
-// Days in each BS month (Baisakh to Chaitra) for BS years 2070 to 2085 (the active operational range)
-// The 2083 BS year boundary and Kartik 1 were checked against Nepal government
-// calendar publications. The complete month-length table still needs review.
-export const BS_CALENDAR_DATA: Record<number, number[]> = {
-  2070: [31, 31, 31, 32, 31, 31, 30, 29, 30, 29, 30, 30],
-  2071: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30],
-  2072: [31, 32, 31, 32, 31, 30, 30, 29, 30, 29, 30, 30],
-  2073: [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31],
-  2074: [31, 31, 31, 32, 31, 31, 30, 29, 30, 29, 30, 30],
-  2075: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30],
-  2076: [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 30],
-  2077: [31, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31],
-  2078: [31, 31, 31, 32, 31, 31, 30, 29, 30, 29, 30, 30],
-  2079: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30],
-  2080: [31, 31, 32, 32, 31, 30, 30, 29, 30, 29, 30, 30],
-  2081: [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31], // 2081 BS (Current Year ~ 2024-2025 AD)
-  2082: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30],
-  2083: [31, 31, 32, 32, 31, 30, 30, 29, 30, 29, 30, 30], // 2083 BS (~ 2026-2027 AD)
-  2084: [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31],
-  2085: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30],
-};
+import { dateConfigMap } from "nepali-date-converter";
+export const BS_CALENDAR_DATA: Record<number, number[]> = Object.fromEntries(
+ Object.entries(dateConfigMap).map(([year,months])=>[year,Object.values(months)])
+);
 
-// Reference point: 2070-01-01 BS = 2013-04-14 AD (Gregorian)
+// Reference point: 2000-01-01 BS = 1943-04-14 AD (Gregorian)
 export const BS_REFERENCE = {
-  bsYear: 2070,
+  bsYear: 2000,
   bsMonth: 1,
   bsDay: 1,
-  adDate: new Date(Date.UTC(2013, 3, 14)), // April 14, 2013 UTC
+  adDate: new Date(Date.UTC(1943, 3, 14)), // April 14, 1943 UTC
 };
 
-export const MIN_SUPPORTED_BS_YEAR = 2070;
-export const MAX_SUPPORTED_BS_YEAR = 2085;
+export const MIN_SUPPORTED_BS_YEAR = 2000;
+export const MAX_SUPPORTED_BS_YEAR = 2090;
 
 export type BsDate = {
   year: number;
@@ -119,7 +102,7 @@ export type BsDate = {
 
 /**
  * Converts a Gregorian (AD) Date string (YYYY-MM-DD) or Date object to Bikram Sambat (BS).
- * Returns null if outside supported range (2070 BS - 2085 BS, ~2013 AD - 2029 AD).
+ * Returns null if outside supported range (2000 BS - 2090 BS, ~1943 AD - 2034 AD).
  */
 export function adToBs(dateInput: Date | string): BsDate | null {
   if (typeof dateInput === "string" && !/^\d{4}-\d{2}-\d{2}$/.test(dateInput)) return null;
@@ -135,7 +118,7 @@ export function adToBs(dateInput: Date | string): BsDate | null {
   const refUtc = BS_REFERENCE.adDate.getTime();
 
   let diffDays = Math.round((targetUtc - refUtc) / 86400000);
-  if (diffDays < 0) return null; // Pre-2070 BS
+  if (diffDays < 0) return null; // Before the available BS calendar
 
   let curYear = BS_REFERENCE.bsYear;
   let curMonth = BS_REFERENCE.bsMonth;
@@ -202,7 +185,7 @@ export function bsToAd(year: number, month: number, day: number): string | null 
 
   let totalDays = 0;
 
-  // Add days for completed years from 2070
+  // Add days for completed years from 2000
   for (let y = BS_REFERENCE.bsYear; y < year; y++) {
     const yearData = BS_CALENDAR_DATA[y];
     if (!yearData) return null;

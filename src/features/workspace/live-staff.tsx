@@ -1,4 +1,6 @@
 "use client";
+import {formatNepalStamp} from "@/lib/dates";
+
 
 import { ProfilePdf } from "./profile-pdf";
 import { SavedWorkspaceHeader } from "./saved-workspace-header";
@@ -74,6 +76,7 @@ export function LiveStaff({ roles, branches, initialStaff, currentUserId, naviga
   }
 
   async function openStaff(id: string) {
+    setSetupPath("");
     setBusy(true); setError(""); setNotice("");
     try {
       const response = await fetch(`/api/staff/${encodeURIComponent(id)}`, { cache: "no-store" });
@@ -107,7 +110,7 @@ export function LiveStaff({ roles, branches, initialStaff, currentUserId, naviga
     finally { setBusy(false); }
   }
 
-  async function reissue() {
+  async function reissue(resetEmail?:string) {
     setBusy(true);
     setError("");
     setNotice("");
@@ -117,7 +120,7 @@ export function LiveStaff({ roles, branches, initialStaff, currentUserId, naviga
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email:resetEmail??email,reset:!!resetEmail }),
       });
       if (response.status === 401) {
         router.replace("/login");
@@ -126,7 +129,8 @@ export function LiveStaff({ roles, branches, initialStaff, currentUserId, naviga
       const body = (await response.json()) as { setupPath?: string; error?: string };
       if (!response.ok) throw new Error(body.error || "Could not renew setup link.");
       setSetupPath(body.setupPath ?? "");
-      setNotice("New link issued. The previous link no longer works.");
+      setNotice("New one-time link issued for "+(resetEmail??email)+". Copy it below. It expires in 30 minutes.");
+      requestAnimationFrame(()=>document.querySelector<HTMLInputElement>(".live-staff-link input")?.focus());
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not renew setup link.");
     } finally {
@@ -158,7 +162,7 @@ export function LiveStaff({ roles, branches, initialStaff, currentUserId, naviga
             {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
           </select></label>}
           <button type="submit" disabled={busy || !roles.length}>Create account</button>
-          <button type="button" className="live-staff-secondary" onClick={reissue} disabled={busy || !email}>Renew setup link for this email</button>
+          <button type="button" className="live-staff-secondary" onClick={()=>reissue()} disabled={busy || !email}>Renew setup link for this email</button>
         </form>
         {error && <p role="alert" className="live-patients-error">{error}</p>}
         {notice && <p role="status" className="live-patients-notice">{notice}</p>}
@@ -204,9 +208,9 @@ export function LiveStaff({ roles, branches, initialStaff, currentUserId, naviga
           {detail.staff.id !== currentUserId && <button type="button" className="live-staff-secondary" disabled={busy} onClick={() => saveStaff(!detail.staff.active)}>{detail.staff.active ? "Deactivate account" : "Reactivate account"}</button>}
         </form>
         <p>Permissions: {roles.find((role) => role.code === editRole)?.permissions.join(", ") || "No permissions"}</p>
-        <p>Password recovery by email is not configured. Pending accounts can receive a renewed setup link from the form above.</p>
+        {detail.passwordRecoveryAvailable && <button type="button" className="live-staff-secondary" disabled={busy} onClick={()=>{if(confirm("Create a single-use reset link for "+detail.staff.email+"? Previous links will expire.")) void reissue(detail.staff.email)}}>Reset password</button>}
         <h3>Recent staff changes</h3>
-        {detail.audit.length ? <ul>{detail.audit.map((event) => <li key={event.id}>{event.action.replaceAll("_", " ")} · {event.actorName} · {new Date(event.createdAt).toLocaleString()}</li>)}</ul> : <p>No recorded staff changes.</p>}
+        {detail.audit.length ? <ul>{detail.audit.map((event) => <li key={event.id}>{event.action.replaceAll("_", " ")} · {event.actorName} · {formatNepalStamp(event.createdAt)}</li>)}</ul> : <p>No recorded staff changes.</p>}
       </section>}
     </div>
   </main>;

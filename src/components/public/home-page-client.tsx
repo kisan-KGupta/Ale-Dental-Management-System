@@ -40,7 +40,7 @@ const faqsNe = [
   },
 ];
 
-export function HomePageClient({ doctors }: { doctors: PublicDoctorProfile[] }) {
+export function HomePageClient({ doctors,landing }: { landing?:{landingTitle:string;landingIntro:string;landingServices:string};doctors: PublicDoctorProfile[] }) {
   const { language } = useLanguage();
   const ne = language === "ne";
 
@@ -95,7 +95,7 @@ export function HomePageClient({ doctors }: { doctors: PublicDoctorProfile[] }) 
                 : "CEREC CAD/CAM DIGITAL RESTORATIVE DENTISTRY"}
             </span>
           </div>
-          <h1>
+          <h1>{landing?.landingTitle||<>
             {ne ? (
               <>
                 आले डेण्टलमा
@@ -133,12 +133,11 @@ export function HomePageClient({ doctors }: { doctors: PublicDoctorProfile[] }) 
                 </span>
               </>
             )}
-          </h1>
-          <p>
+          </>}</h1><p>{landing?.landingIntro||<>
             {ne
               ? "बुटवलस्थित आले डेण्टल क्लिनिकमा एकै दिनमा तयार हुने आधुनिक सिरामिक क्राउन, थ्रीडी डिजिटल स्क्यान र विश्वस्तरीय दन्त उपचारको अनुभव लिनुहोस्।"
               : "Experience modern single-visit ceramic restorations, precision 3D digital impressions, and chairside crowns at Ale Dental in Butwal. No messy impression trays, no weeks of waiting—just precision digital smiles in a single appointment."}
-          </p>
+          </>}</p>
           <div className="hero-actions">
             <Link href="/book" className="button hero-btn-primary">
               {ne ? "अपोइन्टमेन्ट बुक गर्नुहोस्" : "Book Appointment"} <Icon name="outward" />
@@ -212,14 +211,14 @@ export function HomePageClient({ doctors }: { doctors: PublicDoctorProfile[] }) 
             <p>
               {ne
                 ? "हाम्रा विशेषज्ञ दन्त सेवाहरू अवलोकन गर्नुहोस्।"
-                : "Explore our specialized services. Seamless automatic marquee - hover to pause."}
+                : "Explore our specialized services."}
             </p>
           </div>
           <Link className="text-link" href="/services">
             {ne ? "सबै सेवाहरू हेर्नुहोस्" : "View all services"} <Icon name="outward" />
           </Link>
         </div>
-        <ServicesInfiniteMarquee />
+        {landing?.landingServices?<ul className="container featured-treatments">{landing.landingServices.split("\n").filter(s=>s.trim()).map((s,i)=><li key={i}><Link href="/book">{s}</Link></li>)}</ul>:<ServicesInfiniteMarquee />}
       </section>
 
       <MeetOurDentists doctors={doctors} ne={ne} />

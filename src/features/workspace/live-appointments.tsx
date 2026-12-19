@@ -1,4 +1,7 @@
 "use client";
+import {nepalToday} from "@/lib/dates";
+import {BsDate} from "@/components/bs-date";
+
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -83,7 +86,7 @@ export function LiveAppointments({
   initialAppointments: Appointment[];
   initialOptions: Options;
   initialDoctorId?: string;
-  initialRequest?: Pick<WebsiteRequest, "doctorId" | "id" | "name" | "phone" | "date" | "serviceName" | "serviceId" | "timePreference"> | null;
+  initialRequest?: Pick<WebsiteRequest, "doctorId" | "id" | "name" | "phone" | "age" | "address" | "note" | "date" | "serviceName" | "serviceId" | "timePreference"> | null;
   initialPatient?: Patient | null;
   canWrite: boolean;
   canReadVisits: boolean;
@@ -126,10 +129,7 @@ export function LiveAppointments({
   const [filterDoctorId, setFilterDoctorId] = useState("ALL");
   const [filterStatus, setFilterStatus] = useState("ALL");
 
-  // Bikram Sambat Date conversion
-  const bsInfo = useMemo(() => {
-    return adToBs(date);
-  }, [date]);
+
 
   // Appointment counts
   const stats = useMemo(() => {
@@ -227,16 +227,14 @@ export function LiveAppointments({
   }
 
   function setToday() {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = nepalToday();
     setDate(today);
     setEditingId("");
     void loadAppointments(branchId, today);
   }
 
   function setTomorrow() {
-    const tom = new Date();
-    tom.setDate(tom.getDate() + 1);
-    const next = tom.toISOString().slice(0, 10);
+    const next = nepalToday(new Date(Date.now()+86400000));
     setDate(next);
     setEditingId("");
     void loadAppointments(branchId, next);
@@ -485,9 +483,9 @@ export function LiveAppointments({
                 </button>
                 <div className="apt-date-display">
                   <CalendarIcon size={15} className="text-blue" />
-                  <input
+                  <BsDate
                     id="apt-schedule-date-input"
-                    aria-label="Filter schedule date (AD)"
+                    required aria-label="Filter schedule date (BS)"
                     type="date"
                     value={date}
                     onChange={(e) => {
@@ -497,11 +495,7 @@ export function LiveAppointments({
                     }}
                     className="apt-date-input"
                   />
-                  {bsInfo && (
-                    <span className="apt-bs-badge">
-                      {bsInfo.formattedNp} ({bsInfo.dayNameNp})
-                    </span>
-                  )}
+
                 </div>
                 <button type="button" onClick={() => stepDate(1)} className="apt-nav-btn" title="Next Day">
                   <ChevronRight size={16} />
@@ -778,10 +772,10 @@ export function LiveAppointments({
                 <div className="request-review-context">
                   <strong>Reviewing {websiteRequest.name}</strong>
                   <p>
-                    {websiteRequest.phone} · {websiteRequest.date} · {websiteRequest.timePreference}
+                    {websiteRequest.phone} · {adToBs(websiteRequest.date)?.formattedNp??websiteRequest.date} · {websiteRequest.timePreference}
                   </p>
                   <p>
-                    {websiteRequest.serviceName}. Confirm the attending doctor and time.
+                    {websiteRequest.serviceName} · Age {websiteRequest.age??"—"} · {websiteRequest.address} · {websiteRequest.note}. Confirm the attending doctor and time.
                   </p>
                   <button
                     type="button"
@@ -998,8 +992,8 @@ export function LiveAppointments({
                 )}
 
                 <div className="form-group">
-                  <label htmlFor="apt-booking-date-input">Appointment Date (AD) *</label>
-                  <input
+                  <label htmlFor="apt-booking-date-input">Appointment Date (BS) *</label>
+                  <BsDate
                     id="apt-booking-date-input"
                     type="date"
                     required

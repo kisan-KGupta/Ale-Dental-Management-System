@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
@@ -164,7 +165,7 @@ const REPORT_PRESETS: ReportPreset[] = [
     signatories: {
       assistant: { name: "Mr. Rabindra Raman Puri / Prisa Lamichhane", title: "Lab Technician", sign: "R.R. Puri" },
       technologist: { name: "Kapil Mani Gyawali / Srijana Gaha", title: "Lab Technician", sign: "K.M. Gyawali" },
-      pathologist: { name: "Consultant Pathologist / Dr. Manoj Ale", title: "Pathologist", sign: "Verified" },
+      pathologist: { name: "", title: "Pathologist", sign: "" },
     },
     pages: [
       {
@@ -294,7 +295,7 @@ const REPORT_PRESETS: ReportPreset[] = [
   },
 ];
 
-export function FunctionalLabReport({ returnUrl = "/app/live-lab" }: { returnUrl?: string }) {
+export function FunctionalLabReport({signature, returnUrl = "/app/live-lab" }: { signature:string;returnUrl?: string }) {
   const [selectedPresetId, setSelectedPresetId] = useState<string>("lph-official-report");
   const current = REPORT_PRESETS.find((p) => p.id === selectedPresetId) ?? REPORT_PRESETS[0];
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>("");
@@ -605,11 +606,7 @@ export function FunctionalLabReport({ returnUrl = "/app/live-lab" }: { returnUrl
 
               <div className="hospital-sig-box">
                 <div className="sig-line-area">
-                  <span className="sig-verified-badge">✓ Verified &amp; Signed</span>
-                </div>
-                <strong className="sig-role">Pathologist</strong>
-                <span className="sig-name">{current.signatories?.pathologist?.name || "Consultant Pathologist / Dr. Manoj Ale"}</span>
-                <small className="sig-sub">Authorized Consultant Pathologist</small>
+                  {signature && <Image unoptimized alt="Authorized signature" width={120} height={42} src={signature} style={{objectFit:"contain"}}/>}</div><strong className="sig-role">Authorized signature</strong>
               </div>
             </footer>
 

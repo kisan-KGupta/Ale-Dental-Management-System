@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Logo } from "@/components/brand/logo";
 import { Icon } from "@/components/ui/icon";
+import {ThemeToggle} from "@/components/theme-toggle";
 import { LanguageToggle } from "@/lib/i18n/language-toggle";
 import { useLanguage } from "@/lib/i18n/language-context";
 
@@ -38,7 +39,8 @@ export function Header() {
               </Link>
             ))}
           </nav>
-          <div className="header-actions">
+          <ThemeToggle/>
+            <div className="header-actions">
             <LanguageToggle compact />
             <Link href="/book" className="button button-small header-cta">
               {t.onlineAppointment} <Icon name="outward" size={17} />

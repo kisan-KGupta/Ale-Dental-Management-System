@@ -1,3 +1,5 @@
+
+import {BsDate} from "@/components/bs-date";
 import { useState } from "react";
 import { parseNpr, paymentMethods } from "@/lib/money";
 
@@ -36,11 +38,11 @@ export function SupplierBillFields({ today }: { today: string }) {
         </label>
         <label>
           Bill date
-          <input type="date" name="billDate" required defaultValue={today} />
+          <BsDate type="date" name="billDate" required defaultValue={today} />
         </label>
         <label>
           Due date (optional)
-          <input type="date" name="due" />
+          <BsDate type="date" name="due" />
         </label>
         {(["subtotal", "tax", "discount"] as const).map((key) => (
           <label key={key}>

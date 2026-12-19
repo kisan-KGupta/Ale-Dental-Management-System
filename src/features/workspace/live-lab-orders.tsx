@@ -1,4 +1,8 @@
 "use client";
+import {formatNepalStamp} from "@/lib/dates";
+
+import {BsDate} from "@/components/bs-date";
+
 
 import { labFlag } from "@/lib/lab-flag";
 import Link from "next/link";
@@ -346,7 +350,7 @@ export function LiveLabOrders({
                         <td>
                           <span className="lims-order-ref">{order.reference}</span>
                           <span className="lims-order-date">
-                            {new Date(order.requestedAt).toLocaleDateString("en-NP")}
+                            {formatNepalStamp(order.requestedAt,false)}
                           </span>
                         </td>
                         <td>
@@ -537,7 +541,7 @@ export function LiveLabOrders({
               <div className="lims-form-row">
                 <label>
                   Planned collection date
-                  <input
+                  <BsDate
                     type="date"
                     value={collectionDate}
                     onChange={(event) => setCollectionDate(event.target.value)}

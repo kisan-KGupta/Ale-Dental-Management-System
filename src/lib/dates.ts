@@ -1,3 +1,4 @@
+import { adToBs } from "./bikram-sambat";
 export function nepalToday(now = new Date()): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kathmandu",
@@ -11,11 +12,20 @@ export function nepalToday(now = new Date()): string {
 }
 
 export function formatDate(date: string): string {
-  const [year, month, day] = date.split("-").map(Number);
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(year, month - 1, day)));
+  return adToBs(date)?.formattedNp ?? date;
+}
+
+export function formatNepalStamp(stamp: string, includeTime = true) {
+  const d = new Date(stamp);
+  return (
+    formatDate(nepalToday(d)) +
+    (includeTime
+      ? " · " +
+        d.toLocaleTimeString("en-NP", {
+          timeZone: "Asia/Kathmandu",
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      : "")
+  );
 }

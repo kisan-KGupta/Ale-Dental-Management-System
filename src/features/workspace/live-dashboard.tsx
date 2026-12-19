@@ -273,8 +273,7 @@ export function LiveDashboard({
 
                     <span className="dashboard-hero-pill date-pill" aria-label="Current operational date">
                       <CalendarDays size={14} className="hero-pill-icon" />
-                      <strong>{summary.scope.date} AD</strong>
-                      {bsDate && <small>({bsDate.formattedEn} BS preview)</small>}
+                      <strong>{bsDate?.formattedNp??summary.scope.date}</strong>
                     </span>
                   </div>
                 </div>

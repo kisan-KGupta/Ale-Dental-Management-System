@@ -1,4 +1,6 @@
 "use client";
+import {BsDate} from "@/components/bs-date";
+
 
 import { useId, useState, type FormEvent } from "react";
 import { Pill, Plus, Printer, Trash2 } from "lucide-react";
@@ -165,7 +167,7 @@ export function PrescriptionEditor({
           </label>
           <label htmlFor={`${id}-date`}>
             Prescription date
-            <input
+            <BsDate
               id={`${id}-date`}
               type="date"
               value={date}

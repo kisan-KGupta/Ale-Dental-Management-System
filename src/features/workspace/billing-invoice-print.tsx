@@ -113,15 +113,9 @@ export function ProfessionalInvoicePrint({ invoice, branchId, onClose }: Profess
               <strong className="meta-value">{invoice.reference}</strong>
             </div>
             <div className="meta-row">
-              <span className="meta-label">Issue Date (AD):</span>
-              <span className="meta-value">{invoice.invoiceDate}</span>
+              <span className="meta-label">Issue Date {bsDate?"(BS)":"(AD)"}</span>
+              <span className="meta-value">{bsDate?.formattedNp??invoice.invoiceDate}</span>
             </div>
-            {bsDate && (
-              <div className="meta-row">
-                <span className="meta-label">Issue Date (BS):</span>
-                <span className="meta-value">{bsDate.formattedEn} BS ({bsDate.formattedNp})</span>
-              </div>
-            )}
             <div className="meta-row">
               <span className="meta-label">Invoice Category:</span>
               <span className="meta-value category-pill">{invoice.category ?? "DENTAL"} CARE</span>
@@ -165,7 +159,7 @@ export function ProfessionalInvoicePrint({ invoice, branchId, onClose }: Profess
                 {invoice.receipts.map((rcpt) => (
                   <div key={rcpt.id} className="receipt-entry">
                     <span>
-                      <CheckCircle size={13} className="text-emerald" /> Ref: {rcpt.reference} · {rcpt.method} ({rcpt.paidDate})
+                      <CheckCircle size={13} className="text-emerald" /> Ref: {rcpt.reference} · {rcpt.method} ({adToBs(rcpt.paidDate)?.formattedNp??rcpt.paidDate})
                     </span>
                     <strong>{formatNpr(rcpt.amountPaisa)}</strong>
                   </div>

@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { authClient } from "@/lib/auth-client";
+import {ThemeToggle} from "@/components/theme-toggle";
 import { LanguageToggle } from "@/lib/i18n/language-toggle";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { NotificationSoundButton } from "./notification-sound";
@@ -461,6 +462,7 @@ export function UnifiedWorkspaceShell({
             />}
 
             {/* Language Toggle */}
+            <ThemeToggle/>
             <LanguageToggle compact />
 
             {/* User pill */}

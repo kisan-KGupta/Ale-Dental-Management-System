@@ -1,4 +1,6 @@
 "use client";
+import {BsDate} from "@/components/bs-date";
+
 
 import React, { useState, useMemo } from "react";
 import {
@@ -237,13 +239,13 @@ export function MediMasterSampleCollection({
 
           <div className="mm-sc-date-range">
             <span>Date:</span>
-            <input
+            <BsDate
               type="date"
               value={dateFrom}
               onChange={(e) => setDateFrom(e.target.value)}
               aria-label="From date"
             />
-            <input
+            <BsDate
               type="date"
               value={dateTo}
               onChange={(e) => setDateTo(e.target.value)}

@@ -1,3 +1,4 @@
+import {loadSystemSettings} from "@/server/settings/settings";
 import { HomePageClient } from "@/components/public/home-page-client";
 
 export const dynamic = "force-dynamic";
@@ -47,5 +48,6 @@ export default async function HomePage() {
       };
     });
   } catch { console.error("Public doctor directory could not be loaded."); }
-  return <HomePageClient doctors={doctors} />;
+  const {clinic:{landingTitle,landingIntro,landingServices}}=await loadSystemSettings();
+  return <HomePageClient landing={{landingTitle,landingIntro,landingServices}} doctors={doctors} />;
 }

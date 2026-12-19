@@ -16,6 +16,8 @@ export interface AppointmentInput {
   time: string;
   name: string;
   phone: string;
+  age?: string;
+  address?: string;
   note: string;
   acknowledged: boolean;
   website?: string;

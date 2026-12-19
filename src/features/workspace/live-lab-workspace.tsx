@@ -1,4 +1,8 @@
 "use client";
+import {formatNepalStamp} from "@/lib/dates";
+
+import {BsDate} from "@/components/bs-date";
+
 
 import Link from "next/link";
 import { labFlag } from "@/lib/lab-flag";
@@ -624,6 +628,7 @@ export function LiveLabWorkspace({
             <span>Result Entry</span>
             <span className="lab-tab-badge">{metrics.inAnalysis}</span>
           </button>
+          {permissions.some(p=>["lab.result","lab.write"].includes(p)) && <Link className="lab-tab" href={"/app/live-lab/direct?branchId="+encodeURIComponent(branchId)}>Direct lab entry</Link>}
           <Link href={reportRegister} className="lab-tab"><Printer size={15} />Lab Report Print</Link>
           <button
             type="button"
@@ -780,7 +785,7 @@ export function LiveLabWorkspace({
                         <tr key={ord.id}>
                           <td>
                             <strong>{ord.reference}</strong>
-                            <small>{new Date(ord.requestedAt).toLocaleDateString("en-NP")}</small>
+                            <small>{formatNepalStamp(ord.requestedAt,false)}</small>
                           </td>
                           <td>{ord.patientName}</td>
                           <td>{ord.items.length} {ord.items.length === 1 ? "item" : "items"}</td>
@@ -918,7 +923,7 @@ export function LiveLabWorkspace({
                         >
                           <td>
                             <strong>{ord.reference}</strong>
-                            <small>{new Date(ord.requestedAt).toLocaleDateString("en-NP")}</small>
+                            <small>{formatNepalStamp(ord.requestedAt,false)}</small>
                           </td>
                           <td>{ord.patientName}</td>
                           <td>{ord.referringDoctorName}</td>
@@ -1123,7 +1128,7 @@ export function LiveLabWorkspace({
                                 onClick={() => {
                                   setSelectedSpecimenData({
                                     voucherNo: ord.reference,
-                                    miti: new Date(ord.requestedAt).toLocaleDateString("en-NP", { timeZone: "Asia/Kathmandu" }),
+                                    miti: formatNepalStamp(ord.requestedAt,false),
                                     patientName: ord.patientName,
                                     patientNumber: ord.patientNumber || "—",
                                     age: ord.age == null ? "" : String(ord.age),
@@ -1652,7 +1657,7 @@ export function LiveLabWorkspace({
               <div className="form-row">
                 <div className="form-group">
                   <label>Planned Collection Date</label>
-                  <input
+                  <BsDate
                     type="date"
                     value={collectionDate}
                     onChange={(e) => setCollectionDate(e.target.value)}

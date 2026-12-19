@@ -1,4 +1,6 @@
 "use client";
+import {BsDate} from "@/components/bs-date";
+
 import { useMemo, useState, type FormEvent } from "react";
 import type { Attendance } from "@/server/operations/store";
 import { nepalToday } from "@/lib/dates";
@@ -65,7 +67,7 @@ export function AttendanceWorkspace({ initial, branches, staff, initialBranchId 
     } catch (error) { setFeedback(error instanceof Error ? error.message : "Attendance could not be saved."); }
     finally { setBusy(false); }
   }
-  return <div className="operations-stack"><section className="operations-card"><h2>Attendance management</h2><div className="operations-grid"><label>Branch<select value={branchId} onChange={(event) => { setBranchId(event.target.value); setDoctorId(""); setStaffId(""); }}>{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label><label>Doctor filter<select value={doctorId} onChange={(event) => setDoctorId(event.target.value)}><option value="">All staff</option>{permittedStaff.filter((person) => person.role === "DENTIST").map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label><label>Date filter<input type="date" value={date} onChange={(event) => setDate(event.target.value)} /></label></div></section>
+  return <div className="operations-stack"><section className="operations-card"><h2>Attendance management</h2><div className="operations-grid"><label>Branch<select value={branchId} onChange={(event) => { setBranchId(event.target.value); setDoctorId(""); setStaffId(""); }}>{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label><label>Doctor filter<select value={doctorId} onChange={(event) => setDoctorId(event.target.value)}><option value="">All staff</option>{permittedStaff.filter((person) => person.role === "DENTIST").map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label><label>Date filter<BsDate type="date" value={date} onChange={(event) => setDate(event.target.value)} /></label></div></section>
     <section className="operations-card">
       <div className="operations-title">
         <h2>{monthly ? "Monthly attendance" : "Daily staff roster"}</h2>

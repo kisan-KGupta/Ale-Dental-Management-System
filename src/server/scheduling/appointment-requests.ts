@@ -16,6 +16,8 @@ export const publicRequestSchema = z.object({
   time: z.enum(["morning", "afternoon", "flexible"]),
   name: z.string().trim().min(2).max(80),
   phone: z.string().max(24).transform(normalizePhone).refine((value) => /^9[78]\d{8}$/.test(value), "Enter a valid Nepal mobile number."),
+  age: z.union([z.literal(""), z.string().regex(/^\d{1,3}$/).refine(v=>Number(v)<=130)]).optional().transform(v=>v ? Number(v):null),
+  address: z.string().trim().max(200).optional().transform(v=>v||null),
   note: z.string().trim().max(300).default(""),
   acknowledged: z.literal(true),
   idempotencyKey: z.uuid(),
@@ -64,7 +66,7 @@ export async function submitPublicRequest(input: z.infer<typeof publicRequestSch
     if (existing) {
       if (existing.doctorId !== doctorId || existing.branchId !== input.branch || existing.serviceId !== input.service ||
           existing.preferredDate.toISOString().slice(0, 10) !== input.date || existing.timePreference !== input.time ||
-          existing.patientName !== input.name || existing.patientPhone !== input.phone || (existing.note ?? "") !== input.note) {
+          existing.age !== input.age || existing.address !== input.address || existing.patientName !== input.name || existing.patientPhone !== input.phone || (existing.note ?? "") !== input.note) {
         throw new SchedulingError("This request reference was already used with different details. Start a new request.", 409);
       }
       return { reference: existing.reference, createdAt: existing.createdAt.toISOString(), status: "pending" as const };
@@ -80,7 +82,7 @@ export async function submitPublicRequest(input: z.infer<typeof publicRequestSch
     const row = await tx.appointmentRequest.create({ data: {
       reference: `REQ-${randomUUID().toUpperCase()}`, idempotencyKey: input.idempotencyKey,
       branchId: input.branch, doctorId, serviceId: input.service, preferredDate: new Date(`${input.date}T00:00:00Z`),
-      timePreference: input.time, patientName: input.name, patientPhone: input.phone, note: input.note || null,
+      timePreference: input.time, patientName: input.name, patientPhone: input.phone, age:input.age,address:input.address, note: input.note || null,
     } });
     await tx.auditEvent.create({ data: { branchId: row.branchId, action: "appointment-request.submitted", subject: "appointment-request", subjectId: row.id } });
     // Anonymous callers receive no database IDs or other request records.
@@ -98,7 +100,7 @@ export async function listPendingRequests(access: AccessContext) {
   ]);
   return { total, requests: rows.map((row) => ({ id: row.id, reference: row.reference, branchId: row.branchId, branchName: row.branch.name,
     doctorId: row.doctorId, doctorName: row.doctor?.user.name ?? null, serviceId: row.serviceId, serviceName: row.service?.name ?? "Service no longer available", date: row.preferredDate.toISOString().slice(0, 10),
-    timePreference: row.timePreference, name: row.patientName, phone: row.patientPhone, note: row.note,
+    timePreference: row.timePreference, name: row.patientName, phone: row.patientPhone, age:row.age,address:row.address, note: row.note,
     createdAt: row.createdAt.toISOString() })) };
 }
 
@@ -139,7 +141,7 @@ export async function reviewRequestPatient(access: AccessContext, id: string) {
     }
     const possible = matches.length || await tx.patient.count({ where: { OR: [{ phone: request.patientPhone }, { name: { equals: request.patientName, mode: "insensitive" } }] } });
     if (possible) throw new SchedulingError("Possible existing patient. Verify the patient card in Patients and link the correct record to this branch before booking.", 409);
-    const patient = await createRegisteredPatient(tx, access.userId, request.branchId, { name: request.patientName, phone: request.patientPhone, confirmPossibleDuplicate: false });
+    const patient = await createRegisteredPatient(tx, access.userId, request.branchId, { name: request.patientName, phone: request.patientPhone, age:request.age,address:request.address, confirmPossibleDuplicate: false });
     return { patientId: patient.id };
   });
 }

@@ -1,6 +1,14 @@
 # Ale Dental — project brain
 
-Last updated: 2026-12-15 (Asia/Kathmandu)
+Last updated: 2026-12-19 (Asia/Kathmandu)
+
+## 19 December 2026 booking, laboratory and settings
+
+Public booking now collects age, address and a short problem separately. Reception can review them, and new registrations inherit age and address. Existing patients are unchanged. The shared web date picker uses Bikram Sambat and preserves Gregorian ISO values for storage, with AD fallback for unsupported dates. The calendar defaults to BS. Public and workspace headers have a persistent theme switch. Footer selection uses dark text on orange.
+
+System Settings → Clinic edits the homepage headline, introduction and featured services. Blank fields restore built-in content. The same custom text is used in both languages. The existing Laboratory signature PNG appears on released reports, direct reports and the template. Reports split by department and panel. Direct lab entry stores staff/community results separately without a patient, visit or bill. Staff directory reset links are restricted to the central superadmin, expire after 30 minutes and revoke sessions on redemption.
+
+Apply migration 202612190001_direct_lab_booking and regenerate Prisma before using the changes. Verified locally with synthetic PGlite data, including booking persistence, staff reset redemption and reuse rejection, mobile booking and review, dark-mode persistence, landing page publication, and two-page Chromium PDFs for two departments on both direct and released patient reports. Both released pages included the test signature. The staff directory issued a reset link in Chromium after increasing the disposable PGlite connection limit. Mobile review contrast, theme placement and BS invoice labels were refined. Type checking and all 70 unit tests passed. No production changes. Docker remained paused.
 
 ## 15 December 2026 direct Card ID and barcode login
 

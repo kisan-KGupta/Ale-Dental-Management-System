@@ -11,7 +11,7 @@ export const savedPublicBooking: PublicBookingAdapter = {
       const errors: FieldErrors = {};
       for (const issue of body.issues ?? []) {
         const field = issue.path?.[0] as keyof FieldErrors;
-        if (["branch", "service", "date", "time", "name", "phone", "note", "acknowledged"].includes(field)) errors[field] = issue.message;
+        if (["branch", "service", "date", "time", "name", "phone","age","address", "note", "acknowledged"].includes(field)) errors[field] = issue.message;
       }
       return { ok: false, message: body.error || "We could not send your request. Please try again.", ...(Object.keys(errors).length ? { errors } : {}) };
     }

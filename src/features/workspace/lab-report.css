@@ -238,3 +238,5 @@ html[data-lab-print-header="hide"] .investigation-watermark { display:none; }
 .lab-report-page { color:#172451; }
 .dynamic-lab-sheet .reference-letterhead { display:block; margin-block-end:3mm; }
 .dynamic-lab-sheet .investigation-identity :is(th,td) { line-height:1.25; }
+
+@media print { .dynamic-lab-sheet + .dynamic-lab-sheet {break-before:page!important;page-break-before:always!important} }

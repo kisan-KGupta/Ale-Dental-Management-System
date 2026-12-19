@@ -1,4 +1,8 @@
 "use client";
+import {formatDate as displayBs} from "@/lib/dates";
+
+import {BsDate} from "@/components/bs-date";
+
 
 import { useRouter } from "next/navigation";
 import { useState, useMemo, type FormEvent, useEffect, useRef } from "react";
@@ -1180,7 +1184,7 @@ export function LiveBilling({
           {selectedPatient && canWrite && options.branch.id === branchId && (
             <div>
               <button type="button" className="import-visit-btn" disabled={balance?.key !== balanceKey} onClick={() => setFollowUpRecipient(balanceKey)}>
-                <Calendar size={15} /> Follow-up reminder{balance?.key === balanceKey && balance.nextFollowUpDate ? ` · ${balance.nextFollowUpDate}` : ""}
+                <Calendar size={15} /> Follow-up reminder{balance?.key === balanceKey && balance.nextFollowUpDate ? ` · ${displayBs(balance.nextFollowUpDate)}` : ""}
               </button>
             </div>
           )}
@@ -1818,7 +1822,7 @@ export function LiveBilling({
           ==================================================================== */}
       {activeTab === "invoices" && (
         <div className="billing-register-view">
-          <div className="register-filter-bar"><label>From date <input type="date" value={fromDate} max={toDate || undefined} onChange={e => setFromDate(e.target.value)} /></label><label>Through date <input type="date" value={toDate} min={fromDate || undefined} onChange={e => setToDate(e.target.value)} /></label>
+          <div className="register-filter-bar"><label>From date <BsDate type="date" value={fromDate} max={toDate || undefined} onChange={e => setFromDate(e.target.value)} /></label><label>Through date <BsDate type="date" value={toDate} min={fromDate || undefined} onChange={e => setToDate(e.target.value)} /></label>
             <div className="register-search-box">
               <Search size={16} />
               <input
@@ -1892,7 +1896,6 @@ export function LiveBilling({
                   {filteredInvoices.map((inv) => {
                     const isPaid = BigInt(inv.outstandingPaisa) <= BigInt(0);
                     const isPartial = !isPaid && BigInt(inv.paidPaisa) > BigInt(0);
-                    const bsInvDate = adToBs(inv.invoiceDate);
 
                     return (
                       <tr key={inv.id}>
@@ -1900,10 +1903,7 @@ export function LiveBilling({
                           <strong>{inv.reference}</strong>
                         </td>
                         <td>
-                          <span>{inv.invoiceDate}</span>
-                          <small style={{ display: "block", color: "#64748b", fontSize: "11px" }}>
-                            {bsInvDate?.formattedEn} BS
-                          </small>
+                          <span>{displayBs(inv.invoiceDate)}</span>
                         </td>
                         <td>
                           <strong>{inv.patientName}</strong>
@@ -2054,7 +2054,7 @@ export function LiveBilling({
                   {statement.invoices.map((inv) => (
                     <tr key={inv.id}>
                       <td><strong>{inv.reference}</strong></td>
-                      <td>{inv.invoiceDate}</td>
+                      <td>{displayBs(inv.invoiceDate)}</td>
                       <td>{inv.category || "DENTAL"}</td>
                       <td style={{ textAlign: "right" }}>{npr(inv.totalPaisa)}</td>
                       <td style={{ textAlign: "right", color: "#059669" }}>{npr(inv.paidPaisa)}</td>
@@ -2086,7 +2086,7 @@ export function LiveBilling({
               <span className="billing-kicker">DAILY RECONCILIATION</span>
               <h2>Cashier Day-Close Report</h2>
               <p>
-                Summary of collections for {todayAd} AD ({todayBs?.formattedEn} BS) at{" "}
+                Summary of collections for {todayBs?.formattedNp??todayAd} at{" "}
                 {branches.find((b) => b.id === branchId)?.name}.
               </p>
             </div>
@@ -2160,7 +2160,7 @@ export function LiveBilling({
                 <h2>{selected.reference}</h2>
                 <p>
                   Patient: <strong>{selected.patientName}</strong> ({selected.patientNumber}) · Date:{" "}
-                  {selected.invoiceDate} · Branch: {selected.branchName}
+                  {displayBs(selected.invoiceDate)} · Branch: {selected.branchName}
                 </p>
               </div>
               <button
@@ -2281,7 +2281,7 @@ export function LiveBilling({
                     <div key={r.id} className="receipt-chip">
                       <div>
                         <strong>{r.reference}</strong> · <span className="method">{r.method}</span>
-                        <small>{r.paidDate} · by {r.receivedBy}</small>
+                        <small>{displayBs(r.paidDate)} · by {r.receivedBy}</small>
                       </div>
                       <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                         <span className="amount">{npr(r.amountPaisa)}</span>
@@ -2455,7 +2455,7 @@ export function LiveBilling({
             <div style={{ fontSize: "12px", lineHeight: "1.6", borderBottom: "1px solid #e2e8f0", paddingBottom: "10px" }}>
               <p><strong>Patient:</strong> {receipt.patientName} ({receipt.patientNumber})</p>
               <p><strong>Invoice Ref:</strong> {receipt.invoiceReference}</p>
-              <p><strong>Payment Date:</strong> {receipt.paidDate}</p>
+              <p><strong>Payment Date:</strong> {displayBs(receipt.paidDate)}</p>
               <p><strong>Payment Mode:</strong> {receipt.method}</p>
               <p><strong>Collected by:</strong> {receipt.receivedBy}</p>
             </div>

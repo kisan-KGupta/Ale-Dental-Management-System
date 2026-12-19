@@ -354,11 +354,11 @@ export function DoctorDashboardView({
           <div className="doc-date-strip">
             <div className="doc-date-ad">
               <Calendar size={14} />
-              <span>{currentDate} AD</span>
+              <span>{bsInfo?.formattedNp??currentDate}</span>
             </div>
             {bsInfo && (
               <span className="doc-date-bs">
-                {bsInfo.formattedNp} ({bsInfo.dayNameNp})
+                {bsInfo.dayNameNp}
               </span>
             )}
           </div>

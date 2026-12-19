@@ -1,3 +1,4 @@
+import {loadSystemSettings} from "@/server/settings/settings";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AccessError, requireAccess } from "@/server/access/access";
@@ -19,5 +20,5 @@ export default async function LabPrintTemplate() {
     throw error;
   }
 
-  return <FunctionalLabReport returnUrl="/app/live-lab" />;
+  return <FunctionalLabReport signature={(await loadSystemSettings()).laboratory.signatureImage} returnUrl="/app/live-lab" />;
 }

@@ -33,8 +33,9 @@ export function validateBooking(
   if (!/^9[78]\d{8}$/.test(normalizePhone(input.phone)))
     errors.phone =
       "Enter a 10-digit Nepal mobile number starting with 97 or 98.";
+  if(input.age && (!/^\d{1,3}$/.test(input.age)||Number(input.age)>130)) errors.age="Enter an age from 0 to 130.";
   if (input.note.length > 300)
-    errors.note = "Keep your note within 300 characters.";
+    errors.note = "Keep the problem description within 300 characters.";
   if (!input.acknowledged)
     errors.acknowledged = "Please acknowledge that this is a demo request.";
   return errors;

@@ -1,4 +1,7 @@
 "use client";
+import {formatDate as displayBs} from "@/lib/dates";
+import {BsDate} from "@/components/bs-date";
+
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -175,7 +178,7 @@ export function LiveVisits({
 
           <label>
             Date in Nepal
-            <input
+            <BsDate
               type="date"
               value={date}
               onChange={(event) => {
@@ -254,7 +257,7 @@ export function LiveVisits({
                   </h2>
                   <p>
                     👨‍⚕️ Attending: <strong>{selected.doctorName}</strong> · 📍{" "}
-                    <strong>{selected.branchName}</strong> · 📅 {selected.date}
+                    <strong>{selected.branchName}</strong> · 📅 {displayBs(selected.date)}
                   </p>
                 </div>
               </div>

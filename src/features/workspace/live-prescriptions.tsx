@@ -1,4 +1,6 @@
 "use client";
+import {formatDate as displayBs} from "@/lib/dates";
+
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
@@ -59,7 +61,7 @@ export function LivePrescriptions({ visitId, canPrescribe, visit }: { visitId: s
 
   const printable = prescriptions.find((item) => item.id === printId);
   const render = (prescription: Prescription, currentVisit: boolean) => <article className="live-clinical-note" key={prescription.id}>
-    <p><strong>{prescription.date}</strong> · Dentist {prescription.doctorName} · Recorded by {prescription.authorName}</p>
+    <p><strong>{displayBs(prescription.date)}</strong> · Dentist {prescription.doctorName} · Recorded by {prescription.authorName}</p>
     <ol className="live-treatment-items">{prescription.medicines.map((medicine, index) => <li key={`${prescription.id}-${index}`}>
       <strong>{medicine.name}</strong> · {medicine.dosage} · {medicine.frequency} · {medicine.duration}
       {medicine.instructions && <p>{medicine.instructions}</p>}
@@ -91,7 +93,7 @@ export function LivePrescriptions({ visitId, canPrescribe, visit }: { visitId: s
     <h4>Previous prescriptions at this branch</h4>
     {!loading && (history.length ? history.map((item) => render(item, false)) : <p>No previous prescriptions available.</p>)}
     {printable && <LivePrintSheet title="Prescription" branch={visit.branchName} onClose={() => setPrintId("")}>
-      <dl className="live-print-details"><dt>Patient</dt><dd>{visit.patientNumber} · {visit.patientName}</dd><dt>Visit date</dt><dd>{visit.date}</dd><dt>Prescription date</dt><dd>{printable.date}</dd><dt>Visit reference</dt><dd>{visitId}</dd><dt>Prescriber / dentist</dt><dd>{printable.doctorName}</dd><dt>Recorded by</dt><dd>{printable.authorName}</dd></dl>
+      <dl className="live-print-details"><dt>Patient</dt><dd>{visit.patientNumber} · {visit.patientName}</dd><dt>Visit date</dt><dd>{displayBs(visit.date)}</dd><dt>Prescription date</dt><dd>{displayBs(printable.date)}</dd><dt>Visit reference</dt><dd>{visitId}</dd><dt>Prescriber / dentist</dt><dd>{printable.doctorName}</dd><dt>Recorded by</dt><dd>{printable.authorName}</dd></dl>
       <table><thead><tr><th>Medicine</th><th>Dosage</th><th>Frequency</th><th>Duration</th><th>Instructions</th></tr></thead><tbody>{printable.medicines.map((medicine, index) => <tr key={index}><td>{medicine.name}</td><td>{medicine.dosage}</td><td>{medicine.frequency}</td><td>{medicine.duration}</td><td>{medicine.instructions || "—"}</td></tr>)}</tbody></table>
       {printable.notes && <p><strong>Clinical instructions / note:</strong> {printable.notes}</p>}
       <p>Prescriber review and signing policy pending clinic approval.</p>

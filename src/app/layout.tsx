@@ -1,3 +1,4 @@
+import {ThemeToggle} from "@/components/theme-toggle";
 import type { Metadata } from "next";
 import "./globals.css";
 import { DemoSessionProvider } from "@/features/workspace/demo-session";
@@ -18,8 +19,10 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body>
+        <script dangerouslySetInnerHTML={{__html:'try{document.documentElement.dataset.theme=localStorage.getItem("ale-theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light")}catch{}'}}/>
+        <ThemeToggle/>
         <DemoSessionProvider>
           <LanguageProvider>{children}</LanguageProvider>
         </DemoSessionProvider>

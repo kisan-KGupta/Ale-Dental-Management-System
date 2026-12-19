@@ -1,4 +1,6 @@
 "use client";
+import {BsDate} from "@/components/bs-date";
+
 
 import { useEffect, useRef, useState } from "react";
 import {
@@ -256,7 +258,7 @@ export function ScheduleAppointmentModal({
               </label>
               <div className="ws-input-wrap">
                 <Calendar size={15} />
-                <input
+                <BsDate
                   id="apt-date"
                   type="date"
                   value={date}
@@ -464,7 +466,7 @@ export function RescheduleAppointmentModal({
 
             <div className="ws-field">
               <label htmlFor="resched-date">New date</label>
-              <input
+              <BsDate
                 id="resched-date"
                 type="date"
                 value={date}

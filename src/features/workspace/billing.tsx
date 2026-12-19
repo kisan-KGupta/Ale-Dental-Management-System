@@ -1,4 +1,6 @@
 "use client";
+import {BsDate} from "@/components/bs-date";
+
 
 import { useState } from "react";
 import { Plus, Printer, Search } from "lucide-react";
@@ -325,8 +327,8 @@ function InvoiceEditor({
             </select>
           </label>
           <label>
-            Invoice date (AD)
-            <input
+            Invoice date (BS)
+            <BsDate
               type="date"
               required
               max={demoDay}
@@ -532,8 +534,8 @@ function PaymentEditor({
           />
         </label>
         <label>
-          Payment date (AD)
-          <input
+          Payment date (BS)
+          <BsDate
             required
             type="date"
             min={invoice.date}

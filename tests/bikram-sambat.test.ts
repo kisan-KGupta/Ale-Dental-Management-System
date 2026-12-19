@@ -59,3 +59,8 @@ test("Bikram Sambat: out of range dates safely return null without throwing", ()
   assert.equal(bsToAd(2080, 13, 1), null);
   assert.equal(bsToAd(2080, 1, 45), null);
 });
+
+test("Bhadra 2083 and new year 2084 start on the expected days", () => {
+  assert.equal(bsToAd(2083, 5, 1), "2026-08-17");
+  assert.equal(adToBs("2027-04-14")?.formattedEn, "2084-01-01");
+});

@@ -45,7 +45,7 @@ export default async function LabReportPage({ params }: { params: Promise<{ id: 
           <LabReportPrint defaultFormat={settings.laboratory.reportFormat} defaultHeader={settings.laboratory.printHeaderByDefault} />
         </div>
 
-        <ReleasedLabSheet order={order} />
+        <ReleasedLabSheet signature={settings.laboratory.signatureImage} order={order} />
       </div>
     </main>
   );

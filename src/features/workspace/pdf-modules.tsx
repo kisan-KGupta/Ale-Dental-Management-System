@@ -1,4 +1,6 @@
 "use client";
+import {BsDate} from "@/components/bs-date";
+
 
 import { useState } from "react";
 import {
@@ -1090,7 +1092,7 @@ export function FollowUpsView({
               </label>
               <label>
                 Follow-Up Date
-                <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
+                <BsDate type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
               </label>
               <label>
                 Purpose / Clinical Notes

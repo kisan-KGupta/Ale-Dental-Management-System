@@ -1,4 +1,6 @@
 "use client";
+import {BsDate} from "@/components/bs-date";
+
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -21,7 +23,7 @@ import {
   AlertCircle,
   CheckCircle2,
 } from "lucide-react";
-import { adToBs, toNepaliDigits } from "@/lib/bikram-sambat";
+import { adToBs, bsToAd, getBsMonthDays, toNepaliDigits } from "@/lib/bikram-sambat";
 import { nepalToday } from "@/lib/dates";
 import "./live-calendar-view.css";
 
@@ -113,7 +115,7 @@ export function LiveCalendarView({
   const router = useRouter();
   const [, startTransition] = useTransition();
 
-  const [dateMode, setDateMode] = useState<DateMode>("AD");
+  const [dateMode, setDateMode] = useState<DateMode>("BS");
   const [viewMode, setViewMode] = useState<ViewMode>("week");
   const [selectedDate, setSelectedDate] = useState<string>(initialDate || nepalToday());
   const [selectedDoctorId, setSelectedDoctorId] = useState<string>("");
@@ -155,6 +157,12 @@ export function LiveCalendarView({
 
   // Navigate date
   function navigateDate(days: number) {
+    const bs=adToBs(selectedDate);
+    if(dateMode==="BS" && bs && Math.abs(days)===30){
+      const offset=bs.month-1+Math.sign(days);
+      const next=bsToAd(bs.year+Math.floor(offset/12),(offset+12)%12+1,1);
+      if(next){setSelectedDate(next);return}
+    }
     const cur = new Date(`${selectedDate}T00:00:00Z`);
     cur.setUTCDate(cur.getUTCDate() + days);
     const nextDate = cur.toISOString().slice(0, 10);
@@ -188,33 +196,16 @@ export function LiveCalendarView({
   // Month days calculation
   const monthDays = useMemo(() => {
     const [y, m] = selectedDate.split("-").map(Number);
-    const firstDay = new Date(Date.UTC(y, m - 1, 1));
-    const lastDay = new Date(Date.UTC(y, m, 0));
-    const startOffset = firstDay.getUTCDay();
-    const totalDays = lastDay.getUTCDate();
-
-    const days = [];
-    // Leading days from previous month
-    for (let i = startOffset - 1; i >= 0; i--) {
-      const d = new Date(Date.UTC(y, m - 1, -i));
-      const iso = d.toISOString().slice(0, 10);
-      days.push({ iso, dayNumber: d.getUTCDate(), isCurrentMonth: false, bs: adToBs(iso) });
-    }
-    // Current month days
-    for (let i = 1; i <= totalDays; i++) {
-      const d = new Date(Date.UTC(y, m - 1, i));
-      const iso = d.toISOString().slice(0, 10);
-      days.push({ iso, dayNumber: i, isCurrentMonth: true, bs: adToBs(iso) });
-    }
-    // Trailing days to fill 35 or 42 grid
-    const remaining = (7 - (days.length % 7)) % 7;
-    for (let i = 1; i <= remaining; i++) {
-      const d = new Date(Date.UTC(y, m, i));
-      const iso = d.toISOString().slice(0, 10);
-      days.push({ iso, dayNumber: i, isCurrentMonth: false, bs: adToBs(iso) });
-    }
-    return days;
-  }, [selectedDate]);
+    const bs=dateMode==="BS"?adToBs(selectedDate):null;
+    const start=bs?new Date(bsToAd(bs.year,bs.month,1)!):new Date(Date.UTC(y,m-1,1));
+    const count=bs?getBsMonthDays(bs.year,bs.month):new Date(Date.UTC(y,m,0)).getUTCDate();
+    const offset=start.getUTCDay();
+    return Array.from({length:Math.ceil((count+offset)/7)*7},(_,i)=>{
+      const d=new Date(start.getTime()+(i-offset)*86400000);
+      const iso=d.toISOString().slice(0,10);
+      return {iso,dayNumber:d.getUTCDate(),isCurrentMonth:i>=offset&&i<offset+count,bs:adToBs(iso)};
+    });
+  }, [selectedDate,dateMode]);
 
   // Current selected date BS display
   const currentBs = useMemo(() => adToBs(selectedDate), [selectedDate]);
@@ -388,11 +379,9 @@ export function LiveCalendarView({
             <strong>
               {dateMode === "AD" ? selectedDate : currentBs ? currentBs.formattedNp : selectedDate}
             </strong>
-            {currentBs && (
+            {dateMode==="AD" && currentBs && (
               <span className="calendar-dual-label">
-                {dateMode === "AD"
-                  ? `${toNepaliDigits(currentBs.year)} ${currentBs.monthNameNp} ${toNepaliDigits(currentBs.day)} BS`
-                  : `${selectedDate} AD`}
+                {`${toNepaliDigits(currentBs.year)} ${currentBs.monthNameNp} ${toNepaliDigits(currentBs.day)} BS`}
               </span>
             )}
           </div>
@@ -677,8 +666,8 @@ export function LiveCalendarView({
                   }}
                 >
                   <div className="month-cell-header">
-                    <span className="month-ad-day">{cell.dayNumber}</span>
-                    {cell.bs && (
+                    <span className="month-ad-day">{dateMode==="BS"&&cell.bs?toNepaliDigits(cell.bs.day):cell.dayNumber}</span>
+                    {dateMode==="AD" && cell.bs && (
                       <span className="month-bs-day">
                         {toNepaliDigits(cell.bs.day)} {cell.bs.monthNameNp}
                       </span>
@@ -740,8 +729,8 @@ export function LiveCalendarView({
                     return (
                       <tr key={app.id}>
                         <td>
-                          <strong>{app.date}</strong>
-                          {bs && <small className="bs-sub">{bs.formattedNp}</small>}
+                          <strong>{dateMode==="BS"?adToBs(app.date)?.formattedNp??app.date:app.date}</strong>
+                          {dateMode==="AD" && bs && <small className="bs-sub">{bs.formattedNp}</small>}
                         </td>
                         <td>
                           <span className="time-badge">{app.startTime}–{app.endTime}</span>
@@ -832,8 +821,8 @@ export function LiveCalendarView({
                 </div>
                 <div>
                   <label>Date & Time</label>
-                  <strong>{selectedAppointment.date} ({selectedAppointment.startTime}–{selectedAppointment.endTime})</strong>
-                  {adToBs(selectedAppointment.date) && (
+                  <strong>{dateMode==="BS"?adToBs(selectedAppointment.date)?.formattedNp??selectedAppointment.date:selectedAppointment.date} ({selectedAppointment.startTime}–{selectedAppointment.endTime})</strong>
+                  {dateMode==="AD" && adToBs(selectedAppointment.date) && (
                     <small>{adToBs(selectedAppointment.date)?.formattedNp}</small>
                   )}
                 </div>
@@ -965,18 +954,13 @@ export function LiveCalendarView({
 
               <div className="form-row">
                 <div className="form-group">
-                  <label>Date (AD) *</label>
-                  <input
+                  <label>Date (BS) *</label>
+                  <BsDate
                     type="date"
                     required
                     value={formDate}
                     onChange={(e) => setFormDate(e.target.value)}
                   />
-                  {adToBs(formDate) && (
-                    <small className="date-hint">
-                      BS: {adToBs(formDate)?.formattedNp}
-                    </small>
-                  )}
                 </div>
 
                 <div className="form-group">
@@ -1085,17 +1069,12 @@ export function LiveCalendarView({
 
               <div className="form-group">
                 <label>New Date *</label>
-                <input
+                <BsDate
                   type="date"
                   required
                   value={formDate}
                   onChange={(e) => setFormDate(e.target.value)}
                 />
-                {adToBs(formDate) && (
-                  <small className="date-hint">
-                    BS: {adToBs(formDate)?.formattedNp}
-                  </small>
-                )}
               </div>
 
               <div className="form-row">

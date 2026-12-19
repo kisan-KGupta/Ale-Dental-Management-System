@@ -1,4 +1,6 @@
 "use client";
+import {BsDate} from "@/components/bs-date";
+
 
 import { csvCell } from "@/lib/csv";
 import Link from "next/link";
@@ -644,7 +646,7 @@ export function Workspace({
                     <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
                       <label className="ws-date-picker">
                         <CalendarDays size={16} />
-                        <input
+                        <BsDate
                           type="date"
                           aria-label="Appointment date"
                           value={date}

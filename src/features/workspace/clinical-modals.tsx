@@ -1,4 +1,6 @@
 "use client";
+import {BsDate} from "@/components/bs-date";
+
 
 import { useEffect, useRef, useState } from "react";
 import {
@@ -163,7 +165,7 @@ export function AddClinicalNoteModal({
               <label htmlFor="note-date">
                 Visit date <span className="req">*</span>
               </label>
-              <input
+              <BsDate
                 id="note-date"
                 type="date"
                 value={date}
@@ -229,7 +231,7 @@ export function AddClinicalNoteModal({
 
             <div className="ws-field">
               <label htmlFor="note-next-visit">Recommended next visit / Recall</label>
-              <input
+              <BsDate
                 id="note-next-visit"
                 type="date"
                 value={nextVisitDate}

@@ -33,13 +33,14 @@ function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
-export async function reissueStaffSetup(access: AccessContext, email: string) {
+export async function reissueStaffSetup(access: AccessContext, email: string, reset = false) {
+  if(reset && (!access.isCentral || access.roleCode!=="SUPER_ADMIN" || !access.permissions.has("staff.manage"))) throw new AccessError(403,"Only the superadmin can reset passwords.");
   const staff = await prisma.user.findUnique({
     where: { email },
     include: { accounts: true, role: true },
   });
   if (
-    !staff?.active || staff.accounts.length ||
+    !staff?.active || (reset ? staff.id===access.userId || !staff.accounts.some(a=>a.providerId==="credential") : staff.accounts.length) ||
     (staff.role.code === "DENTIST" && (!access.isCentral || staff.email.endsWith("@aledental.invalid"))) ||
     (!access.isCentral &&
       (staff.branchId !== access.branchId || staff.role.scope !== "BRANCH"))
@@ -50,7 +51,7 @@ export async function reissueStaffSetup(access: AccessContext, email: string) {
   await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${staff.id} FOR UPDATE`;
     const current = await tx.user.findUnique({ where: { id: staff.id }, include: { role: true, branch: true, accounts: { select: { id: true } } } });
-    if (!current?.active || !current.role.active || current.branch?.active === false || current.accounts.length ||
+    if (!current?.active || !current.role.active || current.branch?.active === false || current.email !== email || (reset ? !current.accounts.length : current.accounts.length) ||
       (!access.isCentral && (current.branchId !== access.branchId || current.role.scope !== "BRANCH" || current.role.code === "DENTIST"))) {
       throw new StaffSetupError("No pending staff account was found for this email.");
     }
@@ -58,7 +59,7 @@ export async function reissueStaffSetup(access: AccessContext, email: string) {
     await tx.staffSetupToken.create({
       data: {
         userId: staff.id,
-        tokenHash: hashToken(token),
+        tokenHash: (reset?"reset:":"")+hashToken(token),
         expiresAt: new Date(Date.now() + 30 * 60 * 1000),
       },
     });
@@ -66,7 +67,7 @@ export async function reissueStaffSetup(access: AccessContext, email: string) {
       data: {
         actorId: access.userId,
         branchId: staff.branchId,
-        action: "staff.setup_reissued",
+        action: reset?"staff.reset_issued":"staff.setup_reissued",
         subject: "user",
         subjectId: staff.id,
       },
@@ -186,9 +187,9 @@ export async function createStaff(access: AccessContext, input: CreateStaffInput
 export async function setStaffPassword(input: SetPasswordInput) {
   const now = new Date();
   const tokenHash = hashToken(input.token);
-  const candidate = await prisma.staffSetupToken.findUnique({
-    where: { tokenHash },
-    select: { userId: true, usedAt: true, expiresAt: true },
+  const candidate = await prisma.staffSetupToken.findFirst({
+    where: { tokenHash:{in:[tokenHash, 'reset:'+tokenHash]} },
+    select: { tokenHash:true,userId: true, usedAt: true, expiresAt: true },
   });
   if (!candidate || candidate.usedAt || candidate.expiresAt <= now) {
     throw new StaffSetupError("This setup link is invalid or expired.");
@@ -197,14 +198,16 @@ export async function setStaffPassword(input: SetPasswordInput) {
   await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${candidate.userId} FOR UPDATE`;
     const setup = await tx.staffSetupToken.findUnique({
-      where: { tokenHash },
+      where: { tokenHash:candidate.tokenHash },
       include: { user: { include: { role: true, branch: true, accounts: true } } },
     });
+    const reset=candidate.tokenHash.startsWith("reset:");
+    const account=setup?.user.accounts.find(a=>a.providerId==="credential");
     if (
       !setup || setup.usedAt || setup.expiresAt <= now ||
       !setup.user.active || !setup.user.role.active ||
       (setup.user.branch && !setup.user.branch.active) ||
-      setup.user.accounts.length
+      (reset ? !account : setup.user.accounts.length)
     ) {
       throw new StaffSetupError("This setup link is invalid or expired.");
     }
@@ -215,7 +218,10 @@ export async function setStaffPassword(input: SetPasswordInput) {
     if (claimed.count !== 1) {
       throw new StaffSetupError("This setup link is invalid or expired.");
     }
-    await tx.account.create({
+    if(reset && account){
+      await tx.account.update({where:{id:account.id},data:{password:passwordHash}});
+      await tx.session.deleteMany({where:{userId:setup.userId}});
+    } else await tx.account.create({
       data: {
         id: randomUUID(),
         providerId: "credential",
@@ -228,7 +234,7 @@ export async function setStaffPassword(input: SetPasswordInput) {
       data: {
         actorId: setup.userId,
         branchId: setup.user.branchId,
-        action: "staff.password_set",
+        action: reset?"staff.password_reset":"staff.password_set",
         subject: "user",
         subjectId: setup.userId,
       },

@@ -3,6 +3,7 @@ import { z } from "zod";
 export const systemSettingsSchema = z.object({
   clinic: z.object({
     name: z.string().trim().min(1).max(100),
+    landingTitle:z.string().trim().max(110).default(""),landingIntro:z.string().trim().max(500).default(""),landingServices:z.string().trim().max(1600).default(""),
     legalName: z.string().trim().max(120).default("Ale Dental Private Limited"),
     tagline: z.string().trim().max(200).default("Modern Multi-Branch Dental Clinic"),
     panNumber: z.string().trim().max(30).default("609823412"),
@@ -135,6 +136,7 @@ export type SystemSettings = z.infer<typeof systemSettingsSchema>;
 export const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
   clinic: {
     name: "Ale Dental",
+    landingTitle:"",landingIntro:"",landingServices:"",
     legalName: "Ale Dental Private Limited",
     tagline: "Quality Dental Care Across Nepal",
     panNumber: "609823412",

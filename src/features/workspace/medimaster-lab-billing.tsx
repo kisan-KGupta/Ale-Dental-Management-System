@@ -1,4 +1,6 @@
 "use client";
+import {BsDate} from "@/components/bs-date";
+
 
 import React, { useState, useMemo } from "react";
 import {
@@ -736,8 +738,8 @@ export function MediMasterLabBilling({
                 </div>
 
                 <div className="mm-field-group">
-                  <label htmlFor="mm-date-ad">Date (AD)</label>
-                  <input
+                  <label htmlFor="mm-date-ad">Date (BS)</label>
+                  <BsDate
                     id="mm-date-ad"
                     type="date"
                     value={dateAd}

@@ -1,4 +1,6 @@
 "use client";
+import {BsDate} from "@/components/bs-date";
+
 
 import Link from "next/link";
 import {
@@ -72,7 +74,7 @@ export function BookingForm({
     time: "flexible",
     name: "",
     phone: "",
-    note: "",
+    age:"",address:"",note: "",
     acknowledged: false,
     ...(live ? { website: "" } : {}),
   });
@@ -126,7 +128,7 @@ export function BookingForm({
       step === 0
         ? ["branch", "service", "date", "time"]
         : step === 1
-          ? ["name", "phone", "note", "acknowledged"]
+          ? ["name", "phone","age","address", "note", "acknowledged"]
           : (Object.keys(input) as (keyof AppointmentInput)[]);
     const nextErrors: FieldErrors = {};
     relevant.forEach((key) => {
@@ -381,7 +383,7 @@ export function BookingForm({
               </Field>
               <div className="form-two">
                 <Field name="date" label="Preferred date" error={errors.date}>
-                  <input
+                  <BsDate
                     {...fieldProps("date")}
                     type="date"
                     min={today}
@@ -443,24 +445,9 @@ export function BookingForm({
                   10 digits starting with 97 or 98. +977 is also accepted.
                 </span>
               </Field>
-              <Field
-                name="note"
-                label="Address & Notes (ठेगाना र थप जानकारी)"
-                error={errors.note}
-              >
-                <textarea
-                  {...fieldProps("note")}
-                  value={input.note}
-                  onChange={(event) => update("note", event.target.value)}
-                  maxLength={300}
-                  rows={3}
-                  placeholder="A short scheduling preference, for example."
-                />
-                <span className="field-hint">
-                  {input.note.length}/300 · Please leave out medical or
-                  sensitive details.
-                </span>
-              </Field>
+              <Field name="age" label="Age (years) · उमेर" error={errors.age}><input {...fieldProps("age")} inputMode="numeric" maxLength={3} value={input.age??""} onChange={e=>update("age",e.target.value)} /></Field>
+              <Field name="address" label="Address · ठेगाना" error={errors.address}><input {...fieldProps("address")} autoComplete="street-address" maxLength={200} value={input.address??""} onChange={e=>update("address",e.target.value)} /></Field>
+              <Field name="note" label="Problem · समस्या" error={errors.note}><textarea {...fieldProps("note")} value={input.note} onChange={e=>update("note",e.target.value)} maxLength={300} rows={3} placeholder="Brief reason for your visit" /></Field>
               <label className="checkbox-label">
                 <input
                   {...fieldProps("acknowledged")}
@@ -538,9 +525,9 @@ export function BookingForm({
                     <dt>Phone</dt>
                     <dd>{input.phone}</dd>
                   </div>
-                  {input.note && (
+                  <div><dt>Age</dt><dd>{input.age||'—'}</dd></div><div><dt>Address</dt><dd>{input.address||'—'}</dd></div>{input.note && (
                     <div>
-                      <dt>Note</dt>
+                      <dt>Problem</dt>
                       <dd>{input.note}</dd>
                     </div>
                   )}
@@ -549,7 +536,7 @@ export function BookingForm({
               <div className="info-note">
                 <Icon name="shield" />
                 <p>
-                  {live ? "Your contact details will be saved for authorized branch staff. Please do not include medical or sensitive details. Staff must confirm a slot before the appointment is booked." : "This creates a temporary demo receipt in this browser. Nothing is sent to the clinic."}
+                  {live ? "Your contact details will be saved for authorized branch staff. Keep the problem brief and leave out sensitive history. Staff must confirm a slot before the appointment is booked." : "This creates a temporary demo receipt in this browser. Nothing is sent to the clinic."}
                 </p>
               </div>
             </>

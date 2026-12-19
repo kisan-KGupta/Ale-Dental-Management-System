@@ -34,7 +34,7 @@ export default async function LiveAppointmentsPage({ searchParams }: { searchPar
   }) : null;
   const request = query.requestId && selectedBranchId && access.permissions.has("appointments.write") ? await prisma.appointmentRequest.findFirst({
     where: { id: query.requestId, branchId: selectedBranchId, status: "PENDING" },
-    select: { id: true, doctorId: true, patientName: true, patientPhone: true, preferredDate: true, timePreference: true, serviceId: true, service: { select: { name: true } } },
+    select: { id: true, doctorId: true, patientName: true, patientPhone: true, age:true,address:true,note:true,preferredDate: true, timePreference: true, serviceId: true, service: { select: { name: true } } },
   }) : null;
   const scopedAccess = { ...access, branchId: selectedBranchId ?? null };
   const [appointments, options, viewer] = await Promise.all([
@@ -65,7 +65,7 @@ export default async function LiveAppointmentsPage({ searchParams }: { searchPar
         initialOptions={options}
         initialPatient={initialPatient}
         initialDoctorId={options.doctors.find(doctor => doctor.id === query.doctorId)?.id}
-        initialRequest={request ? { doctorId: request.doctorId, id: request.id, name: request.patientName, phone: request.patientPhone, date: request.preferredDate.toISOString().slice(0, 10), timePreference: request.timePreference, serviceId: request.serviceId, serviceName: request.service?.name ?? "" } : null}
+        initialRequest={request ? { doctorId: request.doctorId, id: request.id, name: request.patientName, phone: request.patientPhone,age:request.age,address:request.address,note:request.note, date: request.preferredDate.toISOString().slice(0, 10), timePreference: request.timePreference, serviceId: request.serviceId, serviceName: request.service?.name ?? "" } : null}
         canWrite={access.permissions.has("appointments.write")}
         canReadVisits={access.permissions.has("clinical.read")}
         canWriteVisits={access.permissions.has("clinical.write")}
