@@ -2,6 +2,10 @@
 
 Last updated: 2026-12-19 (Asia/Kathmandu)
 
+## 19 December 2026 CI image delivery
+
+CI now builds the release image with the verified Android APK, exports it and uploads a private Actions artifact for the commit. The VPS worker verifies the successful run, artifact digest, archive checksum and image revision before loading it. It no longer builds the app on the VPS. After a verified backup it may apply only the reviewed 202612190001_direct_lab_booking SQL checksum. Other pending migrations stop the release for review. The worker then checks database state, owner login configuration and booking API health, retaining app rollback. Operators must update the installed worker once with deploy/install-auto-deploy.sh after pulling this change. Local Docker remains paused. All 21 deployment tests passed locally, including simulated image download verification, backup ordering, migration rejection and rollback. Production installation is pending.
+
 ## 19 December 2026 Docker migration permissions
 
 The VPS manual build succeeded, but Prisma reported EACCES reading /app/prisma/schema.prisma as nextjs. Runtime copies now assign ownership to nextjs:nodejs, preserving restrictive file modes while allowing the application user to read its files. A build check reads the schema and every migration SQL as nextjs. Local Docker remains paused. Production migration and activation remain pending.

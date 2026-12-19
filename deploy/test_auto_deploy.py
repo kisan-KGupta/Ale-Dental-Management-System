@@ -1,5 +1,6 @@
 """Exercise the release decisions without a Docker daemon or a real checkout."""
 import io
+import zipfile
 import json
 from pathlib import Path
 import tempfile
@@ -29,6 +30,8 @@ class DeploymentTests(unittest.TestCase):
         self.tip = self.mock("remote_tip", return_value=SHA)
         self.run_cmd = self.mock("run")
         self.read = self.mock("read", side_effect=[SHA, "", "app-container", "sha256:old"])
+        self.plan = self.mock("migration_plan", return_value=[])
+        self.apply = self.mock("apply_migrations")
         self.build = self.mock("build")
         self.check = self.mock("preflight")
         self.backup = self.mock("backup")
@@ -69,7 +72,7 @@ class DeploymentTests(unittest.TestCase):
         self.assertFalse((self.state / "blocked").exists())
 
     def test_failed_preparation_leaves_current_app_and_stops_retries(self):
-        for step in [self.build, self.check, self.backup]:
+        for step in [self.build, self.plan, self.check, self.backup, self.apply]:
             with self.subTest(step=step):
                 self.read.side_effect = [SHA, "", "app-container", "sha256:old"]
                 step.side_effect = RuntimeError("preparation failed")
@@ -86,6 +89,16 @@ class DeploymentTests(unittest.TestCase):
         self.execute()
         self.launch.assert_not_called()
         self.assertFalse((self.state / "live").exists())
+
+    def test_reviewed_migration_runs_after_backup_before_preflight(self):
+        order = []
+        self.plan.return_value = ["reviewed"]
+        self.backup.side_effect = lambda _: order.append("backup")
+        self.apply.side_effect = lambda names: order.append(("migrate", names))
+        self.check.side_effect = lambda: order.append("check")
+        self.launch.side_effect = lambda _: order.append("launch")
+        self.execute()
+        self.assertEqual(order, ["backup", ("migrate", ["reviewed"]), "check", "launch"])
 
     def test_changed_runtime_files_stop_before_build(self):
         self.read.side_effect = [SHA, "src/data/notices.json"]
@@ -130,6 +143,53 @@ class ReleaseCommands(unittest.TestCase):
             with release.tarfile.open(archive) as bundle:
                 self.assertEqual(bundle.extractfile("public/ale-dental-1.0.1.apk").read(), apk)
                 self.assertNotIn("github-token", bundle.getnames())
+
+    def test_ci_image_is_downloaded_verified_and_loaded_without_building(self):
+        image = "sha256:" + "a" * 64
+        tar = b"synthetic docker image"
+        for wrong_digest, wrong_revision in [(False, False), (True, False), (False, True)]:
+            with self.subTest(wrong_digest=wrong_digest, wrong_revision=wrong_revision):
+                payload = io.BytesIO()
+                manifest = dict(sha=SHA, image_id=image, checksum=release.hashlib.sha256(tar).hexdigest())
+                with zipfile.ZipFile(payload, "w") as bundle:
+                    bundle.writestr("manifest.json", json.dumps(manifest))
+                    bundle.writestr("image.tar", tar)
+                data = payload.getvalue()
+                artifact = dict(id=12, name="ale-dental-image-" + SHA, expired=False,
+                                digest="sha256:" + release.hashlib.sha256(data).hexdigest())
+                if wrong_digest:
+                    artifact["digest"] = "sha256:" + "0" * 64
+                with tempfile.TemporaryDirectory() as tmp,                     patch.object(release, "successful_run", return_value=dict(id=42)),                     patch.object(release, "github", side_effect=[
+                        io.BytesIO(json.dumps(dict(artifacts=[artifact])).encode()), io.BytesIO(data)]),                     patch.object(release, "read", return_value=NEWER if wrong_revision else SHA),                     patch.object(release, "run") as command:
+                    if wrong_digest or wrong_revision:
+                        with self.assertRaises(RuntimeError):
+                            release.build(SHA, Path(tmp))
+                        if wrong_digest:
+                            command.assert_not_called()
+                        else:
+                            self.assertEqual(command.call_count, 1)
+                    else:
+                        release.build(SHA, Path(tmp))
+                        self.assertEqual(command.call_args_list[0].args[:3],
+                                         ("docker", "image", "load"))
+                        self.assertEqual(command.call_args_list[1].args,
+                                         ("docker", "image", "tag", image, release.CANDIDATE))
+
+    def test_unknown_migration_or_changed_sql_blocks_automatic_deploy(self):
+        name = next(iter(release.REVIEWED_MIGRATIONS))
+        checksum = release.REVIEWED_MIGRATIONS[name]
+        for names, digest, valid in [(name, checksum, True),
+                                     ("unreviewed", checksum, False),
+                                     (name, "changed", False)]:
+            output = ("Following migration have not yet been applied:\n" + names +
+                      "\n\nTo apply migrations in production run prisma migrate deploy")
+            with tempfile.TemporaryDirectory() as tmp, patch.object(release, "STATE", Path(tmp)),                 patch.object(release.subprocess, "run",
+                             return_value=subprocess.CompletedProcess([], 1, output)),                 patch.object(release, "read", return_value=digest + "  migration.sql"):
+                if valid:
+                    self.assertEqual(release.migration_plan(), [name])
+                else:
+                    with self.assertRaises(RuntimeError):
+                        release.migration_plan()
 
     def test_missing_parent_image_can_be_recovered_without_commit(self):
         config = {"WorkingDir": "/app", "User": "nextjs",

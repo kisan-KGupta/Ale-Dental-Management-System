@@ -15,6 +15,9 @@ for service in postgres app; do
   }
 done
 as_owner python3 -B deploy/auto_deploy.py --check
+# Replace the installed worker only after any current release has stopped.
+systemctl stop ale-dental-deploy.timer 2>/dev/null || true
+systemctl stop ale-dental-deploy.service 2>/dev/null || true
 install -D -m 0755 deploy/auto_deploy.py /usr/local/libexec/ale-dental-deploy.py
 cat >/etc/systemd/system/ale-dental-deploy.service <<EOF
 [Unit]

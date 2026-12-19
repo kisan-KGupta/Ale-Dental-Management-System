@@ -4,7 +4,7 @@ This guide covers deploying Ale Dental on an Ubuntu/Debian Linux VPS using eithe
 
 ## Automatic updates on the existing Docker VPS
 
-Push to `feat/antigravity-erp-ui-completion`. The [VPS checks workflow](https://github.com/kisan-KGupta/Ale-Dental-Management-System/actions/workflows/ale-vps.yml) runs tests and builds the web application. The VPS polls GitHub every 90 seconds and deploys only a successful push for the current branch tip. A green workflow means the checks passed. The server journal records deployment and rollback results. Expo app store releases are separate.
+Push to `feat/antigravity-erp-ui-completion`. The [VPS checks workflow](https://github.com/kisan-KGupta/Ale-Dental-Management-System/actions/workflows/ale-vps.yml) runs tests and builds the web application. The VPS polls GitHub every 90 seconds and deploys only a successful push for the current branch tip. GitHub uploads the tested Docker image as a private Actions artifact. The VPS downloads and verifies it without rebuilding. A green workflow means the checks passed. The server journal records deployment and rollback results. Expo app store releases are separate.
 
 Keep the repository private. For the existing root-owned HTTPS checkout, generate a fine-grained GitHub token limited to this repository with read-only Contents and Actions. Run this first block and paste the token only at the hidden prompt. Renew it before expiry.
 
@@ -44,25 +44,26 @@ Press Ctrl+C to exit the log viewer. The timer stays enabled after logout and re
 
 ### Release behaviour
 
-- The VPS builds from a Git archive of the checked commit. The old app stays up during the build. Changes to Compose or tracked runtime data require manual review. A new push supersedes an older build before switchover.
-- The candidate image runs `prisma migrate status` and checks the configured Super Admin ID. Missing owner configuration or unapplied migrations block release. For the December upgrade, follow the login and patient visibility instructions below first. To review a pending migration in the candidate image use `sudo docker compose -f compose.prod.yaml -f /var/lib/ale-dental-deploy/image.yaml run --rm --no-deps -T app npx prisma migrate status`. Verify that the override selects `ale-dental-release:candidate`. After a verified backup and migration review, run the same command with `deploy` in place of `status`. The service never seeds, resets, migrates or restores your database.
+- GitHub builds from a Git archive of the checked commit, bundles the verified Android APK and uploads the image. The VPS verifies the workflow, artifact digest, archive checksum and image revision before loading it. The old app stays up during the build. Changes to Compose or tracked runtime data require manual review. A new push supersedes an older build before switchover.
+- The candidate image checks migration status. After a verified backup, the worker can apply the reviewed booking/direct lab migration automatically when its SQL checksum matches the installed allowlist. Other pending migrations stop the release. Missing owner configuration also blocks release. Database changes are never rolled back automatically.
 - The service preserves the running app image before building a candidate. If Docker cannot find its image ID, it snapshots the running container for rollback. If commit also fails, it recovers the container filesystem using export/import and preserves the app startup settings. These snapshots stay on the VPS and can include its environment configuration. Keep Docker access restricted to server administrators.
 - Before replacing the app, the service saves a PostgreSQL dump and archives `private/` and `src/data/`. It checks that the archives can be listed and keeps seven snapshots in `/var/lib/ale-dental-deploy/backups/`. Protect this directory as patient data. Keep independent off-server backups and test restores. Monitor free disk space and Docker build cache.
 - Compose replaces only the app container. A short interruption is possible. The service checks the booking API on port 3000, then fast-forwards the VPS checkout. A failed switch or health check triggers a restart of the previous image. Database changes are never rolled back automatically.
 
-### December booking and direct lab migration
+### Upgrade the existing VPS worker once
 
-For the root-owned checkout, wait until CI passes and the timer has built the candidate. Check the service journal for a stop at migration `202612190001_direct_lab_booking`. Run the following in the VPS console as root, substituting the full SHA from the successful workflow. This uses the reviewed helper from that commit without switching the running checkout.
+After pulling the new code in the root-owned checkout, run the installer once. It replaces the installed worker and starts the timer. Future pushes build on GitHub and deploy automatically. Wait for an existing manual deployment to finish before running this.
 
 ```bash
 cd /var/www/ale-dental
-sha=FULL_REVIEWED_COMMIT_SHA
-git fetch --no-tags origin refs/heads/feat/antigravity-erp-ui-completion &&
-test "$(git rev-parse FETCH_HEAD)" = "$sha" &&
-git show "$sha:deploy/release_booking_lab.py" | python3 -B - "$sha"
+systemctl stop ale-dental-deploy.timer
+systemctl stop ale-dental-deploy.service
+git pull --ff-only origin feat/antigravity-erp-ui-completion &&
+bash deploy/install-auto-deploy.sh
+journalctl -fu ale-dental-deploy.service
 ```
 
-The helper checks the blocked revision, remote tip, workflow, image label, migration list and SQL checksum. It uses the installed service's verified backup routine before applying the migration. It then retries the normal service and checks its live revision. If the migration already succeeded, the helper skips the database write. Stop and review any unexpected status. The timer itself remains read-only during preflight.
+The existing repository token needs read access to Contents and Actions. Image artifacts expire after 30 days, so deploy a new successful push if an old artifact expires. Only the reviewed migration `202612190001_direct_lab_booking` is enabled for automatic application. Its checksum is in the installed worker. Database or backup errors stop the rollout and preserve the existing app. The older `release_booking_lab.py` helper remains available for operator recovery.
 
 ### Check status or retry a failed release
 
