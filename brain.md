@@ -2,6 +2,10 @@
 
 Last updated: 2026-12-19 (Asia/Kathmandu)
 
+## 19 December 2026 Docker migration permissions
+
+The VPS manual build succeeded, but Prisma reported EACCES reading /app/prisma/schema.prisma as nextjs. Runtime copies now assign ownership to nextjs:nodejs, preserving restrictive file modes while allowing the application user to read its files. A build check reads the schema and every migration SQL as nextjs. Local Docker remains paused. Production migration and activation remain pending.
+
 ## 19 December 2026 booking, laboratory and settings
 
 Release follow-up: GitHub Actions passed for 4abc157. Public booking still served the previous UI on recheck. The VPS timer checks migration status without applying SQL. Added the operator-only deploy/release_booking_lab.py and documented the console command in docs/VPS_DEPLOYMENT.md. All 18 deployment tests passed locally with simulated service and database calls. The production migration and rollout remain unverified.

@@ -27,24 +27,26 @@ ENV HOSTNAME=0.0.0.0
 RUN addgroup --system --gid 1001 nodejs \
   && adduser --system --uid 1001 nextjs
 
-COPY --from=builder /app/package.json ./package.json
-COPY --from=builder /app/package-lock.json ./package-lock.json
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/.next ./.next
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/prisma ./prisma
-COPY --from=builder /app/prisma.config.ts ./prisma.config.ts
-COPY --from=builder /app/next.config.ts ./next.config.ts
-COPY --from=builder /app/src/generated ./src/generated
-COPY --from=builder /app/tsconfig.json ./tsconfig.json
-COPY --from=builder /app/src/server/lab/branch-price-list.ts ./src/server/lab/
-COPY --from=builder /app/src/features/workspace/medimaster-test-catalog.ts ./src/features/workspace/
-COPY --from=builder /app/src/data ./src/data
+COPY --from=builder --chown=nextjs:nodejs /app/package.json ./package.json
+COPY --from=builder --chown=nextjs:nodejs /app/package-lock.json ./package-lock.json
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules ./node_modules
+COPY --from=builder --chown=nextjs:nodejs /app/.next ./.next
+COPY --from=builder --chown=nextjs:nodejs /app/public ./public
+COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
+COPY --from=builder --chown=nextjs:nodejs /app/prisma.config.ts ./prisma.config.ts
+COPY --from=builder --chown=nextjs:nodejs /app/next.config.ts ./next.config.ts
+COPY --from=builder --chown=nextjs:nodejs /app/src/generated ./src/generated
+COPY --from=builder --chown=nextjs:nodejs /app/tsconfig.json ./tsconfig.json
+COPY --from=builder --chown=nextjs:nodejs /app/src/server/lab/branch-price-list.ts ./src/server/lab/
+COPY --from=builder --chown=nextjs:nodejs /app/src/features/workspace/medimaster-test-catalog.ts ./src/features/workspace/
+COPY --from=builder --chown=nextjs:nodejs /app/src/data ./src/data
 
 RUN mkdir -p /app/private /app/src/data \
   && chown -R nextjs:nodejs /app/private /app/src/data /app/.next
 
 USER nextjs
+# Fail the build if restrictive host permissions make migration files unreadable.
+RUN node -e 'const fs=require("node:fs"); fs.readFileSync("prisma/schema.prisma"); for (const dir of fs.readdirSync("prisma/migrations")) { const file="prisma/migrations/"+dir+"/migration.sql"; if(fs.existsSync(file)) fs.readFileSync(file); }'
 EXPOSE 3000
 
 CMD ["npx", "next", "start", "-H", "0.0.0.0", "-p", "3000"]
